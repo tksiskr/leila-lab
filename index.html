@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 216｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 217｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -230,7 +230,7 @@ body.leilaFullView>#view{height:100%;min-height:0;overflow:hidden;box-shadow:non
 body.leilaFullView #viewModeToggle .viewExit{display:block}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 216</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 217</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -310,7 +310,8 @@ body.leilaFullView #viewModeToggle .viewExit{display:block}
   <option value="sunset">夕暮れ</option><option value="moon">月夜</option><option value="dawn">明け方</option>
 </select></label>
 <details id="lab210Guide" class="leilaCard">
-  <summary>LAB216：湯船の入口まわりを調整（以前の追加内容も見る）</summary>
+  <summary>LAB217：露天風呂の行き帰りに着替え（以前の追加内容も見る）</summary>
+  <p>テラスの板張りから洗い場の石床へ渡ると装甲だけになり、板張りへ戻ると衣装とアクセサリーを着け直します。テラスだけに出るときは着たままです。</p>
   <p>縁のじゃれ合いでは、ベッド版と同じ距離と足の位置で犬が寄り添います。ほかの3種類も湯船の縁に近づけました。</p>
   <p>「湯船でずっと」は東テラスから入口へ直行し、ベッドと同じように4種類をその場で切り替えます。通常の洗い場と入浴は変わりません。</p>
   <p>入口の床を洗い場と同じ高さにそろえ、湯船の底をベッドと同じ高さだけ下げました。縁のじゃれ合いでは、レイラが洗い場の床に腰掛け、犬が湯船の底から前足をかけます。</p>
@@ -3962,7 +3963,7 @@ for (const item of accessories) {
 const braceletAxis = groups.handP.position.clone().normalize();
 bracelet.position.copy(braceletAxis).multiplyScalar(.003);
 bracelet.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),braceletAxis);
-let wornAccessory = null;
+let wornAccessory = null, bathAccessoryOff=false;
 
 function fitAccessoriesToArmor() {
   const ray = new T.Raycaster();
@@ -4086,9 +4087,14 @@ function wearAccessory(item) {
     wornAccessory.preview.visible = true;
   }
   wornAccessory = item;
-  if(item){item.preview.visible=false;item.model.visible=true;}
+  if(item){item.preview.visible=false;item.model.visible=!bathAccessoryOff;}
   const select=$('wardrobe-accessory');
   if(select)select.value=item?item.key??String(accessories.indexOf(item)):'';
+}
+
+function setBathAccessoryOff(off){
+  bathAccessoryOff=off;
+  if(wornAccessory)wornAccessory.model.visible=!off;
 }
 
 const paintParts = [
@@ -5112,9 +5118,9 @@ const leilaTee = (() => {
   check.onclick=()=>garment.wear(!garment.visible);
   foldedTee.visible=!saved;
   button.onclick=()=>requestWardrobe(true);
-  garment.wear=on=>{
+  garment.wear=(on,persist=true)=>{
     set(on);foldedTee.visible=!on;
-    try{localStorage.setItem(key,on?'1':'0');}catch{}
+    if(persist)try{localStorage.setItem(key,on?'1':'0');}catch{}
   };
   // LAB172: a strapless pattern measured with the tee's armor sampler.
   // It does not use the tee's armholes or shoulder weights.
@@ -5522,7 +5528,7 @@ const leilaSkirt=(()=>{
   let saved=false;try{saved=localStorage.getItem(key)==='1';}catch{}
   set(saved);button.disabled=check.disabled=false;button.onclick=()=>requestWardrobe(true,'skirt');
   check.onclick=()=>skirt.wear(!skirt.visible);
-  skirt.wear=on=>{set(on);try{localStorage.setItem(key,on?'1':'0');}catch{}};
+  skirt.wear=(on,persist=true)=>{set(on);if(persist)try{localStorage.setItem(key,on?'1':'0');}catch{}};
   return skirt;
 })();
 
@@ -7211,7 +7217,7 @@ const wardrobe109=(()=>{
     }
   }
   const signature=(o)=>keys.map(k=>o[k]).join('|');
-  let current=empty(), previousDay='';
+  let current=empty(), previousDay='', bathClothesOff=false;
   function sync(){
     for(const {prefix,which,select,base} of controls){
       for(const opt of base)if(registry[opt.value]?.seasonal&&prefix==='wardrobe'){
@@ -7225,31 +7231,44 @@ const wardrobe109=(()=>{
       registry.santa.fold.visible=show;
       putFold(registry.santa,show);folds.instanceMatrix.needsUpdate=true;
     }
-    $('wardrobe-readout').textContent=summary(current)||'装甲のみ';
+    $('wardrobe-readout').textContent=bathClothesOff?'装甲のみ（入浴中）':summary(current)||'装甲のみ';
     $('wardrobe-season').textContent=available('santa')?'期間限定のサンタ衣装が並んでいます。':'';
   }
-  function apply(outfit){
-    current=normalize(outfit,true);
-    const lower=current.bottom||current.set;
+  function refreshMeshes(){
+    const lower=bathClothesOff?'':current.bottom||current.set;
     pants.cover(lower,registry[lower]?.coverHem);
     visible.clear();
     for(const row of Object.values(registry)){
-      const wearing=current[row.slot]===row.id;
+      const selected=current[row.slot]===row.id, wearing=selected&&!bathClothesOff;
       if(row.id==='tee'||row.id==='skirt'){
-        if(row.mesh.visible!==wearing)row.mesh.wear(wearing);
+        if(row.mesh.visible!==wearing)row.mesh.wear(wearing,false);
       }else{
         row.mesh.visible=wearing;
         if(row.bottom)row.bottom.visible=wearing;
       }
       if(row.fold){
-        row.fold.visible=!wearing&&(!row.seasonal||available(row.id));
+        row.fold.visible=!selected&&(!row.seasonal||available(row.id));
         if(row.foldIndex!==undefined)putFold(row,row.fold.visible);
       }
       if(wearing)visible.add(row);
     }
     folds.instanceMatrix.needsUpdate=true;
-    try{localStorage.setItem(storageKey,JSON.stringify(current));}catch{}
     sync();
+  }
+  function apply(outfit){
+    current=normalize(outfit,true);
+    refreshMeshes();
+    try{
+      localStorage.setItem(storageKey,JSON.stringify(current));
+      localStorage.setItem('leila.clothes.tee.v1',current.top==='tee'?'1':'0');
+      localStorage.setItem('leila.clothes.skirt.v1',current.bottom==='skirt'?'1':'0');
+    }catch{}
+  }
+  function maskForBath(off){
+    if(bathClothesOff===off)return;
+    bathClothesOff=off;
+    refreshMeshes();
+    setBathAccessoryOff(off);
   }
 
   // A set is treated as a single change. Separates keep their other slot;
@@ -7357,7 +7376,7 @@ const wardrobe109=(()=>{
       .map(row=>slot(current,row.slot,row.id)).filter(dressed);
     return options[Math.floor(Math.random()*options.length)]??null;
   }
-  return {registry,legacy,plan,apply,update,note,automatic,forClosetTap,summary,signature,available,current:()=>({...current})};
+  return {registry,legacy,plan,apply,maskForBath,update,note,automatic,forClosetTap,summary,signature,available,current:()=>({...current})};
 })();
 
 scene.remove(gl.scene);$('meshInfo').textContent=parts.length+' メッシュ / 仮関節 '+Object.keys(groups).length+' 個';$('status').textContent='';
@@ -17502,11 +17521,11 @@ const windowRest187=(()=>{
 
 // A single gated excursion: the indoor pathfinder never treats the exterior as a hallway.
 const terrace191=(()=>{
-  const z=2.25, h=Math.PI/2, inside=V(5.62,0,z), edge=V(7.28,0,z);
+  const z=2.25, h=Math.PI/2, inside=V(5.62,0,z), edge=V(7.28,0,z), bathBoundaryX=7.735;
   const door=terraceDoor191, deck=new T.Group();deck.name='東の小さなテラス';facility.add(deck);
   deck.position.set(6,0,z);
   const wood=mat(0x7a5e4a,.88), edgeMat=mat(0x394d51,.73), dark=mat(0x253b40,.74), bronze=mat(0x9c8864,.48);
-  const floor=block(deck,wood,.86,-.061,0,1.75,.122,2.36);floor.receiveShadow=true;
+  const floor=block(deck,wood,(bathBoundaryX-6)/2,-.061,0,bathBoundaryX-6,.122,2.36);floor.receiveShadow=true;
   for(let i=-5;i<=5;i++)block(deck,dark,.87,.002,i*.20,1.70,.003,.007);
   block(deck,edgeMat,1.72,-.065,0,.055,.13,2.37);
   const flanks=[-1,1].map(side=>{
@@ -17593,6 +17612,7 @@ const terrace191=(()=>{
   function finish(){
     if(!live)return;
     if(live.stage.playKey==='bathCycle'&&previewHas('dogPlayHold')&&developerPreview.option==='bathCycle')clearDevPreview();
+    wardrobe109.maskForBath(false);
     releaseDog(live);live=null;slide(0);
   }
   function tick(){
@@ -17609,6 +17629,10 @@ const terrace191=(()=>{
       if(live.dog&&lower.object.position.x>5.75)lower.object.position.copy(dogInside);
       finish();
     }
+    // The centre of her stance crosses the same line as the paving joint.
+    // Update in the render frame, so both walking directions and early
+    // exits are covered without relying on scheduled animation timings.
+    wardrobe109.maskForBath(!!live?.job&&root.position.x>=bathBoundaryX);
   }
   function doorPose(stage,u,closing){
     const reach=rearRamp(u,.02,.32)*(1-rearRamp(u,.49,.86));
@@ -17757,7 +17781,7 @@ const terrace191=(()=>{
   }
   function arrive(){if(roam.target.job){enterQuietRest('linger','露天から戻りました',7);return;}const paired=roam.visit.some(s=>s.type==='terrace191Visit'&&s.wasPaired);enterQuietRest('linger',paired?'ふたりがテラスから戻りました':'レイラがテラスから戻りました',7);}
   $('terrace191Try').onclick=()=>start(true);
-  return {start,choose,decorate,perform,tick,dog,arrive,live:()=>live,deck,inside,edge};
+  return {start,choose,decorate,perform,tick,dog,arrive,live:()=>live,deck,inside,edge,bathBoundaryX};
 })();
 
 // LAB211. The outdoor bath owns choreographed paths only while its terrace route is active.
@@ -17772,7 +17796,8 @@ const bath211=(()=>{
   const bathDX=1.52;
   const basin=(m,x,y,z,w,h,d)=>put(m,x+bathDX,y,z,w,h,d);
   // A single flat wash yard leads up to the actual stone threshold of the water.
-  const apron=put(stone,(7.685+lipX)/2,-.117,2.81,lipX-7.685,.234,3.60);
+  const apronStart=terrace191.bathBoundaryX;
+  const apron=put(stone,(apronStart+lipX)/2,-.117,2.81,lipX-apronStart,.234,3.60);
   apron.receiveShadow=true;apron.name='平らな洗い場と湯船の入口床';
   put(stone,10.25,-.125,4.32,5.12,.25,1.74).receiveShadow=true;
   basin(stone,10.84,-.14,.83,2.98,.28,.39).receiveShadow=true;
