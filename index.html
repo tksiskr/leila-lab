@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 215｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 216｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -230,7 +230,7 @@ body.leilaFullView>#view{height:100%;min-height:0;overflow:hidden;box-shadow:non
 body.leilaFullView #viewModeToggle .viewExit{display:block}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 215</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 216</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -310,7 +310,8 @@ body.leilaFullView #viewModeToggle .viewExit{display:block}
   <option value="sunset">夕暮れ</option><option value="moon">月夜</option><option value="dawn">明け方</option>
 </select></label>
 <details id="lab210Guide" class="leilaCard">
-  <summary>LAB215：「湯船でずっと」のつながり（以前の追加内容も見る）</summary>
+  <summary>LAB216：湯船の入口まわりを調整（以前の追加内容も見る）</summary>
+  <p>縁のじゃれ合いでは、ベッド版と同じ距離と足の位置で犬が寄り添います。ほかの3種類も湯船の縁に近づけました。</p>
   <p>「湯船でずっと」は東テラスから入口へ直行し、ベッドと同じように4種類をその場で切り替えます。通常の洗い場と入浴は変わりません。</p>
   <p>入口の床を洗い場と同じ高さにそろえ、湯船の底をベッドと同じ高さだけ下げました。縁のじゃれ合いでは、レイラが洗い場の床に腰掛け、犬が湯船の底から前足をかけます。</p>
   <p>東テラスの先に岩風呂と洗い場。「露天風呂へ」で犬が犬かきで渡ってレイラのそばへ。「露天の洗い場へ」では柄付きたわしで装甲を洗い、犬にはシャンプーとすすぎ。自律行動でも訪れます。</p>
@@ -17864,8 +17865,8 @@ const bath211=(()=>{
   const rimGate=at(9.66,0,2.93);
   // The three floor acts stay on the enlarged dry wash paving. Only the edge act
   // uses the concrete bed-height solver, fitted to the actual bath threshold.
-  const playCenter=at(9.89,0,2.27), edgeHome=at(lipX+.12,bottomY,2.14), edgeDogHome=at(lipX+.59,bottomY,2.13);
-  const playStand=at(9.77,0,2.32), playDogStand=at(9.48,0,2.46);
+  const playCenter=at(10.57,0,2.27), edgeHome=at(lipX+.12,bottomY,2.14), edgeDogHome=at(lipX+.59,bottomY,2.13);
+  const playStand=at(10.45,0,2.32), playDogStand=at(10.16,0,2.46);
   const playFrom=29.54, playTo=33.25, playEnd=36.95, extra=playEnd-playFrom;
   const range=(t,a,b,c,d)=>rearRamp(t,a,b)*(1-rearRamp(t,c,d));
   const t0=5.6,t1=10.0,t2=14.35;
@@ -21893,7 +21894,7 @@ const dogTumble=(()=>{
     if(Number.isFinite(headGap)&&headGap<.007)shift(groups.neck,V(0,clamp(.009-headGap,0,.102)*lay,0));
     for(const side of sofaSides){
       const sign=side==='P'?1:-1;
-      const goal=local(a,sign*.230,standingAnkleHeights[side],a.surface?.bath?.rim?.height===0?.045:-.057);
+      const goal=local(a,sign*.230,standingAnkleHeights[side],-.057);
       const existing=groups['foot'+side].getWorldPosition(V(0,0,0));
       goal.lerp(existing,1-lay);
       solveLeg(side,goal,a.yaw+sign*.19*lay);
@@ -21931,7 +21932,6 @@ const dogTumble=(()=>{
     const turned=pad.clone().applyAxisAngle(V(1,0,0),pitch);
     const offset=turned.clone().multiplyScalar(shepherdScale).applyAxisAngle(up,a.dogYaw);
     const fit=waist.clone().sub(offset).setY(a.surface?.bath?a.origin.y:0);
-    if(a.surface?.bath)fit.x=Math.max(fit.x,a.surface.bath.rim.maxX+.22);
     const release=1-reply;
     if(a.couch)fit.addScaledVector(frontward.clone().applyAxisAngle(up,a.yaw),.028*release**1.22);
     const gap=(a.couch?(a.couchNear?.080:.075)+.011*release**1.3:-.0035)+.0075*release**1.5;
@@ -21959,10 +21959,7 @@ const dogTumble=(()=>{
         return guide;
       });
       const seatOffset=a.couchNear?.080:0;
-      if(a.surface?.bath){
-        for(const p of paws)p.x=Math.min(p.x,a.surface.bath.rim.maxX-.03);
-        paws.push(local(a,.121,.038,.34),local(a,-.105,.044,.36));
-      }else paws.push(local(a,seatOffset+.121,.038,a.couch?.127:.047),local(a,seatOffset-.105,.044,a.couch?.127:.047));
+      paws.push(local(a,seatOffset+.121,.038,a.couch?.127:.047),local(a,seatOffset-.105,.044,a.couch?.127:.047));
       data.steps=paws.map(p=>obj.worldToLocal(p));
     }
     if(a.couch&&pin>.005){
