@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 218｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 219｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -77,6 +77,12 @@ body{background:var(--lab900-bg);color:var(--lab900-text)}
 .lab900Telemetry{display:flex;align-items:flex-end;flex-direction:column;gap:2px;flex:none;font:inherit;font-variant-numeric:tabular-nums;font-size:.74rem;line-height:1.3;white-space:nowrap;color:var(--lab900-muted)}
 .lab900Telemetry #worldClock{color:var(--lab900-amber);font-size:.86rem;font-weight:650}
 .lab900Telemetry span:empty{display:none}
+.lab219HeaderTools{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+#lab219Update{min-height:44px;padding:4px 9px;max-width:7.7rem;border:1px solid #55758f;border-radius:8px;background:#223c56;color:var(--lab900-text);font:650 clamp(.67rem,2.6vw,.8rem)/1.2 system-ui,sans-serif;touch-action:manipulation}
+#lab219Update:focus-visible{outline:2px solid var(--lab900-cyan);outline-offset:2px}
+#lab219Update:disabled{opacity:.65}
+@media(max-width:420px){.lab219HeaderTools{gap:6px}.lab219HeaderTools .lab900Telemetry #fps{display:none}}
+@media(max-width:350px){.lab219HeaderTools .lab900Telemetry{display:none}}
 #view{box-shadow:0 1px 0 #405677}
 #controlScroll>section{width:min(100%,72rem);margin-inline:auto;gap:8px;padding:11px max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #controlScroll>section #destination:empty{display:none}
@@ -230,9 +236,9 @@ body.leilaFullView>#view{height:100%;min-height:0;overflow:hidden;box-shadow:non
 body.leilaFullView #viewModeToggle .viewExit{display:block}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 218</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 219</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
-  <div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div>
+  <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
   <svg class="viewEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
   <svg class="viewExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
@@ -310,7 +316,8 @@ body.leilaFullView #viewModeToggle .viewExit{display:block}
   <option value="sunset">夕暮れ</option><option value="moon">月夜</option><option value="dawn">明け方</option>
 </select></label>
 <details id="lab210Guide" class="leilaCard">
-  <summary>LAB218：犬をタップすると、レイラが追いかけてじゃれ合う（以前の追加内容も見る）</summary>
+  <summary>LAB219：上のボタンから最新版を読み込む（以前の追加内容も見る）</summary>
+  <p>画面上部の「最新版を読み込む」で、ページを閉じずに更新できます。進行中の動作は終了しますが、端末に保存済みの設定は残ります。</p>
   <p>床にいる犬をタップすると、レイラが追いかけ、近くの安全な場所で正面・背後・レイラの勝ち・ヘソ天ごろごろのどれかに移ります。</p>
   <p>テラスの板張りから洗い場の石床へ渡ると装甲だけになり、板張りへ戻ると衣装とアクセサリーを着け直します。テラスだけに出るときは着たままです。</p>
   <p>縁のじゃれ合いでは、ベッド版と同じ距離と足の位置で犬が寄り添います。ほかの3種類も湯船の縁に近づけました。</p>
@@ -502,6 +509,18 @@ body.leilaFullView #viewModeToggle .viewExit{display:block}
   </div>
 </aside></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><script>
 (()=>{
+  const refresh=document.getElementById('lab219Update');
+  const refreshLabel=refresh.textContent;
+  refresh.addEventListener('click',()=>{
+    if(refresh.disabled)return;
+    refresh.disabled=true;refresh.textContent='読み込み中…';
+    const next=new URL(window.location.href);
+    next.searchParams.set('_update',String(Date.now()));
+    window.location.replace(next.href);
+  });
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted){refresh.disabled=false;refresh.textContent=refreshLabel;}
+  });
   const status=document.getElementById('status'), help=document.getElementById('lab130BootHelp');
   let phase='3Dライブラリ';
   const show=(reason)=>{
