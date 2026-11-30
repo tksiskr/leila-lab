@@ -95,6 +95,8 @@ body{background:var(--lab900-bg);color:var(--lab900-text)}
 #controlScroll>section>.actionButtons button:active,#controlScroll>section>.cameraButtons button:active,#controlScroll>section>#roomLights:active,#controlScroll>section>#paintOpen:active{background:#314c6c}
 #controlScroll>section button:focus-visible,#controlScroll>section select:focus-visible,#controlScroll>section summary:focus-visible{outline:2px solid var(--lab900-cyan);outline-offset:2px}
 #controlScroll>section>#paintOpen{justify-self:start}
+.studio-menu-link{display:inline-flex;align-items:center;justify-self:start;min-height:44px;margin-block:4px;padding:8px 12px;border:1px solid #506785;border-radius:9px;background:#17273e;color:var(--lab900-text);font-weight:600}
+.studio-menu-link:focus-visible{outline:2px solid var(--lab900-cyan);outline-offset:2px}
 #lab900Toolbar{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap;min-width:0}
 #lab900Toolbar:empty{display:none}
 #lab900Toolbar>*{max-width:100%;min-width:0}
@@ -282,6 +284,7 @@ body.leilaFullView #viewModeToggle .viewExit{display:block}
 <div class="leilaDeck">
   <div class="leilaCard" role="group" aria-labelledby="controls-actions">
     <h2 id="controls-actions">行動</h2><div class="actionButtons"><button id="autoWait" class="primary">自律行動</button><button id="standWait" class="primary">その場で待つ</button><button id="danceLoop" class="primary">ずっと踊る</button><button id="capoeiraPlay" class="primary" type="button" disabled>カポエイラ演舞</button><button id="capoeiraRushPlay" class="primary" type="button" disabled>助走つき演舞</button><button id="terrace191Try" class="primary" type="button">テラスへ</button><button id="bath211Try" class="primary" type="button">露天風呂へ</button><button id="bath211Wash" class="primary" type="button">露天の洗い場へ</button><button id="roomLights" type="button" class="primary" hidden>電灯を消す</button><button data-menu-hidden hidden id="offerHandButton" class="primary">手を差し出す</button></div>
+    <a class="studio-menu-link" href="./editor.html" target="_blank" rel="noopener" aria-label="LEILA STUDIO モーションエディター（新しいタブ）">LEILA STUDIO（モーションエディター）</a>
     <details id="charm220Panel">
       <summary>日常のしぐさ 10種</summary>
       <label for="charm220Pick">しぐさを選ぶ <select id="charm220Pick"></select></label>
