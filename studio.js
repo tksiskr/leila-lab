@@ -151,6 +151,7 @@ function updateSelection() {
   const descendants = new Set(partTree(clip.parts, part).map(p => p.id));
   options(el('parent-part'), [['', 'なし'], ...clip.parts.filter(p => !descendants.has(p.id))
     .map(p => [p.id, p.label])], part.parent);
+  renderPartSize(part);
   renderPartFields(part);
 }
 
@@ -656,6 +657,65 @@ el('glb-file').onchange = async event => {
   } catch (error) { message(error.message); }
 };
 
+function renderPartSize(part) {
+  const clipId = current.id;
+  const multiplier = ['glb', 'group'].includes(part.shape);
+  const unit = multiplier ? '倍' : 'cm';
+  const factor = multiplier ? 1 : 100;
+  const format = value => (value * factor).toLocaleString('ja-JP', {maximumFractionDigits: 3}) + ' ' + unit;
+
+  const rows = ['横', '縦', '奥行き'].map((axis, index) => {
+    const label = document.createElement('label');
+    const caption = document.createElement('span');
+    caption.textContent = axis;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = '0';
+    input.max = '1000';
+    input.step = '1';
+    // A logarithmic range gives small details more room while still allowing large props.
+    input.value = Math.round((Math.log10(part.scale[index]) + 3) * 200);
+    input.disabled = comparing;
+    input.setAttribute('aria-label', axis + 'の寸法');
+    const output = document.createElement('span');
+    output.className = 'size-value';
+    const scaleAtThumb = () => 10 ** (Number(input.value) / 200 - 3);
+    const isCurrent = () => current?.id === clipId && selected === part.id && container.contains(input);
+    function showValue(value) {
+      output.textContent = format(value);
+      input.setAttribute('aria-valuetext', output.textContent);
+    }
+    showValue(part.scale[index]);
+
+    input.oninput = () => {
+      if (!isCurrent() || comparing) return;
+      const value = scaleAtThumb();
+      const clip = getClip();
+      const parts = clip.parts.map(item => item.id !== part.id ? item : {
+        ...item, scale: item.scale.map((size, i) => i === index ? value : size)
+      });
+      showValue(value);
+      preview.setClip({...clip, parts});
+    };
+    input.onchange = () => {
+      if (!isCurrent() || comparing) return;
+      const restoreFocus = document.activeElement === input;
+      updatePart(item => { item.scale[index] = scaleAtThumb(); });
+      if (restoreFocus) container.querySelectorAll('input')[index]?.focus({preventScroll:true});
+    };
+    input.onpointercancel = () => {
+      if (isCurrent()) {
+        preview.setClip(comparing ? null : getClip());
+        updateSelection();
+      }
+    };
+    label.append(caption, input, output);
+    return label;
+  });
+  const container = el('size-controls');
+  container.replaceChildren(...rows);
+}
+
 function renderPartFields(part) {
   const container = el('part-fields');
   const degrees = 180 / Math.PI;
@@ -691,13 +751,13 @@ function renderPartFields(part) {
     field('発光', 'number', part.glow, (p, value) => { p.glow = value; }, 0, 5, 'any');
   }
   for (const [key, title, unit] of [
-    ['position', '位置', 100], ['rotation', '角度', degrees], ['scale', '寸法／倍率', ['glb', 'group'].includes(part.shape) ? 1 : 100],
+    ['position', '位置', 100], ['rotation', '角度', degrees],
     ['pivot', '支点', 100], ['deploy', '展開時の回転', degrees], ['extension', '展開時の移動', 100]
   ]) {
     const suffix = unit === degrees ? ' °' : unit === 100 ? ' cm' : ' 倍';
     ['横', '縦', '奥行き'].forEach((axis, index) => {
       field(title + '・' + axis + suffix, 'number', Number((part[key][index] * unit).toFixed(3)),
-        (p, value) => { p[key][index] = value / unit; }, (key === 'scale' ? .001 : -100) * unit, 100 * unit, 'any');
+        (p, value) => { p[key][index] = value / unit; }, -100 * unit, 100 * unit, 'any');
     });
   }
   for (const [key, title, min, max] of [
@@ -767,7 +827,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.9');
+previewUrl.searchParams.set('studio-preview', '0.10');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

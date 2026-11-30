@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.9">
-  <script type="module" src="./studio.js?v=0.9"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.10">
+  <script type="module" src="./studio.js?v=0.10"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1 id="studio-heading">LEILA STUDIO</h1>
       <h1 id="workshop-heading" hidden>小道具づくり</h1>
-      <span class="version">v0.9</span>
+      <span class="version">v0.10</span>
     </div>
     <div class="controls">
       <button id="workshop-open" class="primary" type="button" disabled>小道具づくりを開く</button>
@@ -146,6 +146,10 @@
               <button type="button" id="smaller">小さく</button><button type="button" id="larger">大きく</button>
               <button type="button" id="appear-here">ここで出す</button><button type="button" id="hide-here">ここで消す</button>
             </div>
+            <fieldset class="part-size">
+              <legend>寸法</legend>
+              <div id="size-controls"></div>
+            </fieldset>
             <details>
               <summary>位置・見た目・出現時間</summary>
               <div id="part-fields" class="part-fields"></div>
