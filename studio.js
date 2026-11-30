@@ -1,7 +1,10 @@
-import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart} from './studio-data.js';
+import {loadCapture} from './studio-capture.js';
+import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart} from './studio-data.js?v=0.4';
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
+const captureToken = launch.get('capture');
+const recording = loadCapture(captureToken);
 const frame = el('preview');
 const status = el('status');
 const timeline = el('time');
@@ -67,7 +70,8 @@ function revise(fn) {
 }
 
 function workingRange() {
-  if (el('scope').value === 'all') return {start: 0, end: current.duration, fade: 0};
+  if (el('scope').value === 'all') return current.captured ? {start: 0, end: 3599, fade: 0} :
+    {start: 0, end: current.duration, fade: 0};
   if (el('scope').value === 'range') return {
     start: Math.min(rangeStart, rangeEnd), end: Math.max(rangeStart, rangeEnd), fade: .3
   };
@@ -133,6 +137,7 @@ function refreshEdit() {
   const clip = getClip();
   preview.setClip(comparing ? null : clip);
   el('motion-speed').value = String(clip.speed);
+  el('motion-speed').disabled = Boolean(current.captured);
   el('undo').disabled = !past.length;
   el('redo').disabled = !future.length;
   el('reset-clip').disabled = !Object.hasOwn(project.clips, current.id);
@@ -155,7 +160,7 @@ function setCompare(enabled) {
 }
 
 function seek(time) {
-  position = Math.max(0, Math.min(current.duration, time));
+  position = Math.max(current.start ?? 0, Math.min(current.duration, time));
   preview.seek(position);
   updateTimeline();
 }
@@ -178,7 +183,8 @@ function tick(now) {
     const elapsed = Math.min(.1, (now - previousTime) / 1000) * Number(el('speed').value) * (comparing ? 1 : getClip().speed);
     const next = position + elapsed;
     if (next >= current.duration && el('loop').getAttribute('aria-pressed') === 'true') {
-      seek(next % current.duration);
+      const start = current.start ?? 0;
+      seek(start + (next - start) % (current.duration - start));
     } else {
       seek(next);
       if (position >= current.duration) {
@@ -194,27 +200,32 @@ function tick(now) {
 function open(id) {
   pause();
   drag = null;
-  current = preview.catalog.find(clip => clip.id === id);
+  current = catalog.find(clip => clip.id === id);
   preview.open(id);
+  timeline.min = current.start ?? 0;
   timeline.max = current.duration;
+  el('capture-note').hidden = !current.captured;
   selected = '';
-  position = rangeStart = 0;
+  position = rangeStart = current.start ?? 0;
   rangeEnd = current.duration;
   updateRange();
   updateTimeline();
   setCompare(false);
 }
 
+let catalog;
 window.addEventListener('leila-studio-ready', async () => {
   preview = frame.contentWindow.leilaStudioPreview;
   if (!preview) return;
   clearTimeout(loadingTimer);
-  if (!preview.catalog.length) {
+  const captured = recording && preview.addCapture(recording);
+  catalog = captured ? [captured, ...preview.catalog] : preview.catalog;
+  if (!catalog.length) {
     status.textContent = 'モーション素材が見つかりません。更新して再試行してください。';
     return;
   }
   const categories = new Map();
-  for (const clip of preview.catalog) {
+  for (const clip of catalog) {
     if (!categories.has(clip.group)) {
       const category = document.createElement('optgroup');
       category.label = clip.group;
@@ -229,7 +240,7 @@ window.addEventListener('leila-studio-ready', async () => {
     if (await loadStudio('applied')) message('この端末の通常版に保存済みの修正があります。');
   } catch (error) { message('自動保存を読み込めません。' + error.message); }
   const requested = launch.get('motion');
-  const inherited = preview.catalog.find(clip => clip.id === requested);
+  const inherited = catalog.find(clip => clip.id === requested);
   open(inherited?.id ?? preview.catalog.find(clip => clip.id === 'dog/pet')?.id ?? preview.catalog[0].id);
   if (inherited) {
     const time = Number(launch.get('time'));
@@ -241,6 +252,7 @@ window.addEventListener('leila-studio-ready', async () => {
     el(id).disabled = false;
   }
   status.hidden = true;
+  if (captureToken && !captured) message('LABの動きを読み込めませんでした。LABから開き直してください。');
 });
 
 window.addEventListener('leila-studio-selection', ({detail}) => {
@@ -251,7 +263,7 @@ el('motion').addEventListener('change', event => open(event.target.value));
 timeline.addEventListener('input', () => { pause(); seek(Number(timeline.value)); });
 playButton.addEventListener('click', () => {
   if (playing) { pause(); return; }
-  if (position >= current.duration) seek(0);
+  if (position >= current.duration) seek(current.start ?? 0);
   playing = true;
   playButton.textContent = '一時停止';
   animation = requestAnimationFrame(tick);
@@ -586,7 +598,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.3');
+previewUrl.searchParams.set('studio-preview', '0.4');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

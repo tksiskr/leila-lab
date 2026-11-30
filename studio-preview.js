@@ -1,4 +1,5 @@
 import {partWeight} from './studio-data.js';
+import {captureObjects} from './studio-capture.js';
 
 // Runs inside the preview frame. All motion sampling comes from LEILA LAB.
 const capoeiraLabels = {
@@ -108,7 +109,7 @@ export function mountStudioPreview(runtime) {
     if (!clip) return;
     const center = clip.focus ?? root.position;
     orbit.target.copy(center);
-    orbit.target.y = clip.group === 'ベッド' ? .65 : .58;
+    orbit.target.y = (clip.captured ? center.y : 0) + (clip.group === 'ベッド' ? .65 : .58);
     const offsets = {
       front: [0, .48, 2.65], side: [2.65, .48, 0], back: [0, .48, -2.65], top: [0, 3.1, .005]
     };
@@ -126,12 +127,36 @@ export function mountStudioPreview(runtime) {
     dirty = true;
   }
 
+  function addCapture(recording) {
+    const {motion, label, frames} = recording;
+    const first = frames[0].time, last = frames.at(-1).time;
+    const position = new T.Vector3(), rotation = new T.Quaternion();
+    const captured = {id: motion, group: 'LABから取り込んだ動き', label,
+      start: first, duration: Math.max(first + .001, last), fps: 15, captured: true,
+      sample(at) {
+        let i = frames.findIndex(frame => frame.time >= at);
+        if (i < 0) i = frames.length - 1;
+        const a = frames[Math.max(0, i - 1)], b = frames[i];
+        const span = b.time - a.time;
+        const weight = span > 0 ? T.MathUtils.clamp((at - a.time) / span, 0, 1) : 0;
+        for (const [key, joint] of Object.entries(captureObjects(root, groups, shepherd))) {
+          const from = a.pose[key] ?? b.pose[key], to = b.pose[key] ?? from;
+          if (!from) continue;
+          joint.position.fromArray(from).lerp(position.fromArray(to), weight);
+          joint.quaternion.fromArray(from, 3).normalize().slerp(rotation.fromArray(to, 3).normalize(), weight);
+        }
+      }
+    };
+    clips.set(motion, captured);
+    return captured;
+  }
+
   function sample() {
     overlay.restore();
     dog.position.copy(dogPosition);
     dog.rotation.y = -.55;
     clip.sample(time);
-    if (shepherd.ready && !clip.id.startsWith('dog/pet')) {
+    if (shepherd.ready && !clip.captured && !clip.id.startsWith('dog/pet')) {
       shepherd.time = time;
       shepherd.pose(0, 0, null);
     }
@@ -146,8 +171,8 @@ export function mountStudioPreview(runtime) {
     clip = clips.get(id);
     if (!clip) return;
     selected = null;
-    time = 0;
-    clip.sample(0);
+    time = clip.start ?? 0;
+    clip.sample(time);
     const center = clip.focus ?? root.position;
     const dogOffset = new T.Vector3(.72, 0, clip.group === 'ソファー' ? .72 : .30)
       .applyAxisAngle(new T.Vector3(0, 1, 0), root.rotation.y);
@@ -266,7 +291,7 @@ export function mountStudioPreview(runtime) {
   window.leilaStudioPreview = {
     catalog: [...clips.values()].map(({id, group, label, duration, fps}) => ({id, group, label, duration, fps})),
     anchors: Object.keys(groups),
-    open, seek, view,
+    open, seek, view, addCapture,
     setClip(value) { edits = value; dirty = true; },
     partTransform(spec, anchor, parent) {
       if (!clip || !edits) return null;

@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.3">
-  <script type="module" src="./studio.js?v=0.3"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.4">
+  <script type="module" src="./studio.js?v=0.4"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1>LEILA STUDIO</h1>
-      <span class="version">v0.3</span>
+      <span class="version">v0.4</span>
     </div>
     <div class="controls">
       <button id="refresh" type="button">更新</button>
@@ -34,6 +34,7 @@
           <label for="motion">モーション</label>
           <select id="motion"></select>
         </div>
+        <p id="capture-note" hidden>LABで再生された直近12秒までの姿勢です。修正はLABで同じ動作をするときに反映されます。</p>
         <div class="timeline">
           <input id="time" type="range" min="0" value="0" step="any" aria-label="再生位置">
           <output id="timecode" for="time"></output>

@@ -5,7 +5,7 @@ const vector = (value, limit = 100) => Array.isArray(value) && value.length === 
 const number = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const name = value => typeof value === 'string' && /^[\w/-]{1,80}$/.test(value) &&
   !value.split('/').some(key => ['constructor', '__proto__', 'prototype'].includes(key));
-const clipName = value => typeof value === 'string' && /^(dance\/\d{2}|capoeira\/[A-Za-z0-9 ]+|bed\/(lounge|sleep|sleepAlternate)|sofa\/(sit|seated)|dog\/pet(?:-left)?)$/.test(value);
+const clipName = value => typeof value === 'string' && /^(dance\/\d{2}|capoeira\/[A-Za-z0-9 ]+|bed\/(lounge|sleep|sleepAlternate)|sofa\/(sit|seated)|dog\/pet(?:-left)?|live\/[\w-]+(?:\/[\w-]+)*)$/.test(value);
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const glb = /^data:model\/gltf-binary;base64,[A-Za-z0-9+/]+={0,2}$/;
 
