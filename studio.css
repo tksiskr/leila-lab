@@ -93,3 +93,19 @@ body.fullscreen .preview-column { position: static; }
   main { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(23rem, 1fr); align-items: start; }
   .stage { height: min(82dvh, 60rem); }
 }
+
+#placement-guide {
+  position: absolute;
+  z-index: 1;
+  bottom: .65rem;
+  left: .65rem;
+  right: .65rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .35rem .55rem;
+  border: 1px solid var(--edge);
+  border-radius: .55rem;
+  background: #0d161e;
+}

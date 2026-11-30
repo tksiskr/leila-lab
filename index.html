@@ -25335,7 +25335,7 @@ if(!studioPreview){
       const [motion,time]=studioRenderedKnown;
       const url=new URL(link.href);
       url.searchParams.set('embedded','1');
-      url.searchParams.set('v','0.7');
+      url.searchParams.set('v','0.8');
       if(motion&&Number.isFinite(time)){
         url.searchParams.set('motion',motion);
         url.searchParams.set('time',Math.max(0,time).toFixed(3));
@@ -25367,7 +25367,7 @@ if(!studioPreview){
 }
 
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js?v=0.7');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.8');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};
@@ -25414,7 +25414,7 @@ if(studioPreview){
     overlay:studioOverlay,stagePet,dogBondPoint,
     T,root,scene,camera,orbit,renderer:r,groups,parts,rigKeys,shepherd,updateCutaway,
     stageDance,stageCapoeira,stageBed,stageSofa,danceClips,capoeiraClips,restClips,
-    bedCenter,sofaSeat,capoeiraCenter:capoeiraFloor.position,furnitureSitTime
+    bedCenter,sofaSeat,capoeiraCenter:capoeiraFloor.position,furnitureSitTime,placementSurfaces:[sofa,bed]
   });
 } else r.setAnimationLoop(t=>{if(studioDialog.open)return;studioReported=undefined;scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
 home121.cleanup();press137.tick();fresh126.tick();memo131.tick();drawer135.tick();

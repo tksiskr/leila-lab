@@ -17,7 +17,7 @@ const names = {
   thigh: '太もも', knee: '膝', shin: 'すね', foot: '足', dog: '犬'
 };
 
-let preview, current, position = 0, playing = false, previousTime = null, animation = 0;
+let preview, current, placing = false, position = 0, playing = false, previousTime = null, animation = 0;
 let loadingTimer;
 let project = emptyProject(), selected = '', tool = 'move', comparing = false, drag;
 let rangeStart = 0, rangeEnd = 0, draftWrite = Promise.resolve(), draftRevision = 0;
@@ -100,6 +100,7 @@ function addOffset(next, target, kind, offset, range) {
 }
 
 function setSelection(key) {
+  if (placing) setPlacement(false);
   selected = key ?? '';
   preview.select(selected);
   updateSelection();
@@ -130,6 +131,7 @@ function updateSelection() {
   if (!current) return;
   const clip = getClip(), part = partOf(clip);
   if (selected.startsWith('part-') && !part) {
+    if (placing) setPlacement(false);
     selected = '';
     preview.select('');
   }
@@ -221,6 +223,7 @@ function tick(now) {
 
 function open(id) {
   pause();
+  if (placing) setPlacement(false);
   drag = null;
   current = catalog.find(clip => clip.id === id);
   preview.open(id);
@@ -351,6 +354,7 @@ for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click', () => preview.view(button.dataset.view));
 }
 function setCameraMode(enabled) {
+  if (placing) setPlacement(false);
   preview.cameraMode(enabled);
   el('camera').setAttribute('aria-pressed', String(enabled));
   el('pick').setAttribute('aria-pressed', String(!enabled));
@@ -487,11 +491,34 @@ el('hide-here').onclick = () => updatePart(part => {
   part.end = position;
   part.start = Math.min(part.start, position);
 });
-function attachPart(anchor, parent) {
+function setPlacement(enabled) {
+  const part = partOf();
+  if (enabled && !part) return;
+  if (enabled) {
+    pause();
+    if (comparing) setCompare(false);
+    setCameraMode(false);
+  }
+  placing = enabled;
+  el('place-part').setAttribute('aria-pressed', String(enabled));
+  el('placement-guide').hidden = !enabled;
+  preview.setPlacement(enabled ? partTree(getClip().parts, part).map(item => item.id) : null);
+}
+el('place-part').onclick = () => setPlacement(!placing);
+el('cancel-placement').onclick = () => setPlacement(false);
+window.addEventListener('leila-studio-place', ({detail}) => {
+  if (!placing) return;
+  setPlacement(false);
+  attachPart(detail.anchor, detail.parent, detail.point);
+});
+
+function attachPart(anchor, parent, point) {
   const spec = partOf();
   if (!spec) return;
+  if (placing) setPlacement(false);
   if (comparing) setCompare(false);
-  const transform = preview.partTransform(spec, anchor, parent);
+  const transform = preview.partTransform(spec, anchor, parent, point);
+  if (!transform) return;
   updatePart(part => Object.assign(part, transform, {anchor, parent}));
 }
 el('anchor').onchange = event => attachPart(event.target.value, '');
@@ -706,7 +733,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.7');
+previewUrl.searchParams.set('studio-preview', '0.8');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

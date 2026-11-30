@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.7">
-  <script type="module" src="./studio.js?v=0.7"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.8">
+  <script type="module" src="./studio.js?v=0.8"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1>LEILA STUDIO</h1>
-      <span class="version">v0.7</span>
+      <span class="version">v0.8</span>
     </div>
     <div class="controls">
       <button id="refresh" type="button">更新</button>
@@ -22,6 +22,7 @@
   <main>
     <div class="preview-column">
     <section class="stage" id="stage" aria-label="3Dプレビュー">
+      <div id="placement-guide" hidden><span role="status">取り付けたい点をタップ</span><button id="cancel-placement" type="button">キャンセル</button></div>
       <iframe id="preview" title="レイラの3Dプレビュー"></iframe>
       <p id="status" role="status">レイラとモーションを読み込んでいます…</p>
       <button id="fullscreen" type="button" disabled>全画面</button>
@@ -133,6 +134,7 @@
           </div>
           <div id="part-controls-selected" hidden>
             <div class="controls">
+              <button type="button" id="place-part" aria-pressed="false">画面で取り付け位置を選ぶ</button>
               <label>装着先 <select id="anchor"></select></label>
               <label>親パーツ <select id="parent-part"></select></label>
               <button type="button" id="save-part">まとめて素材に保存</button>

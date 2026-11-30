@@ -19,7 +19,7 @@ export function mountStudioPreview(runtime) {
   const {
     overlay, stagePet, dogBondPoint, T, root, camera, scene, orbit, renderer, groups, parts, rigKeys, shepherd,
     updateCutaway, stageDance, stageCapoeira, stageBed, stageSofa,
-    danceClips, capoeiraClips, restClips, bedCenter, sofaSeat, capoeiraCenter, furnitureSitTime
+    danceClips, capoeiraClips, restClips, bedCenter, sofaSeat, capoeiraCenter, furnitureSitTime, placementSurfaces
   } = runtime;
   const clips = new Map();
   function add(id, group, label, source, focus, sample) {
@@ -168,7 +168,11 @@ export function mountStudioPreview(runtime) {
     overlay.draw(edits, time);
   }
 
+  let placement, placementPress;
+  const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
+
   function open(id) {
+    placement = placementPress = null;
     if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
     drag = null;
     overlay.restore();
@@ -212,14 +216,7 @@ export function mountStudioPreview(runtime) {
     return true;
   }
 
-  function pick(event) {
-    setRay(event);
-    const candidates = [...parts, ...boneMarkers.filter(Boolean), ...overlay.pickables()];
-    if (shepherd.studioMesh) candidates.push(shepherd.studioMesh);
-    const hit = ray.intersectObjects(candidates, true).find(hit => visible(hit.object));
-    if (!hit) return null;
-    const part = partFor(hit.object);
-    if (part) return part;
+  function actorFor(hit) {
     if (hit.object !== shepherd.studioMesh) return rigKeys.get(hit.object.parent) ?? null;
     let key = 'dog', distance = .18 ** 2;
     for (const [name, bone] of Object.entries(shepherd.studioBones)) {
@@ -229,8 +226,38 @@ export function mountStudioPreview(runtime) {
     return key;
   }
 
+  function pick(event) {
+    setRay(event);
+    const candidates = [...parts, ...boneMarkers.filter(Boolean), ...overlay.pickables()];
+    if (shepherd.studioMesh) candidates.push(shepherd.studioMesh);
+    const hit = ray.intersectObjects(candidates, true).find(hit => visible(hit.object));
+    return hit ? partFor(hit.object) ?? actorFor(hit) : null;
+  }
+
+  function place(event) {
+    if (dirty) sample();
+    scene.updateMatrixWorld(true);
+    setRay(event);
+    const excluded = new Set(placement);
+    const candidates = [...parts, ...overlay.pickables(), ...placementSurfaces];
+    if (shepherd.studioMesh) candidates.push(shepherd.studioMesh);
+    const hit = ray.intersectObjects(candidates, true)
+      .find(item => visible(item.object) && !excluded.has(partFor(item.object)));
+    const point = hit?.point ?? ray.ray.intersectPlane(floor, new T.Vector3());
+    if (!point || point.length() > 75) return;
+    const parent = hit ? partFor(hit.object) ?? '' : '';
+    const anchor = hit && !parent ? actorFor(hit) ?? 'world' : 'world';
+    emit('place', {anchor, parent, point:point.toArray()});
+  }
+
   canvas.addEventListener('pointerdown', event => {
     if (cameraMode || !clip || event.button !== 0 || drag) return;
+    if (placement) {
+      if (placementPress) return;
+      placementPress = {id:event.pointerId, x:event.clientX, y:event.clientY};
+      canvas.setPointerCapture(event.pointerId);
+      return;
+    }
     // A selected whole-body target stays selected when dragging on its actor.
     const hit = pick(event);
     if (!(selected === 'root' && hit && overlay.target(hit) && !hit.startsWith('dog')) &&
@@ -266,6 +293,12 @@ export function mountStudioPreview(runtime) {
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     canvas.addEventListener(type, event => {
+      if (placementPress?.id === event.pointerId) {
+        const {x,y} = placementPress;
+        placementPress = null;
+        if (placement && type === 'pointerup' && Math.hypot(event.clientX - x, event.clientY - y) < 12) place(event);
+        return;
+      }
       if (drag?.id !== event.pointerId) return;
       drag = null;
       emit('edit-end', type === 'pointerup');
@@ -301,7 +334,11 @@ export function mountStudioPreview(runtime) {
     open, seek, view, addCapture,
     setRendering(active) { rendering = active; dirty = true; },
     setClip(value) { edits = value; dirty = true; },
-    partTransform(spec, anchor, parent) {
+    setPlacement(excluded) {
+      placement = excluded;
+      placementPress = null;
+    },
+    partTransform(spec, anchor, parent, point) {
       if (!clip || !edits) return null;
       if (dirty) sample();
       const part = overlay.part(spec.id);
@@ -312,6 +349,7 @@ export function mountStudioPreview(runtime) {
       const matrix = next.matrixWorld.clone().invert().multiply(part.matrixWorld);
       const position = new T.Vector3(), rotation = new T.Quaternion(), scale = new T.Vector3();
       matrix.decompose(position, rotation, scale);
+      if (point) next.worldToLocal(position.fromArray(point));
       position.addScaledVector(new T.Vector3().fromArray(spec.extension), -partWeight(spec, time));
       return {
         position: position.toArray(),
