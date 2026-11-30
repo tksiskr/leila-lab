@@ -1,6 +1,7 @@
 import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart} from './studio-data.js';
 
 const el = id => document.getElementById(id);
+const launch = new URLSearchParams(location.search);
 const frame = el('preview');
 const status = el('status');
 const timeline = el('time');
@@ -227,7 +228,14 @@ window.addEventListener('leila-studio-ready', async () => {
     project = await loadStudio() ?? emptyProject();
     if (await loadStudio('applied')) message('この端末の通常版に保存済みの修正があります。');
   } catch (error) { message('自動保存を読み込めません。' + error.message); }
-  open(preview.catalog.find(clip => clip.id === 'dog/pet')?.id ?? preview.catalog[0].id);
+  const requested = launch.get('motion');
+  const inherited = preview.catalog.find(clip => clip.id === requested);
+  open(inherited?.id ?? preview.catalog.find(clip => clip.id === 'dog/pet')?.id ?? preview.catalog[0].id);
+  if (inherited) {
+    const time = Number(launch.get('time'));
+    if (Number.isFinite(time)) seek(time);
+    setCameraMode(false);
+  }
   el('motion').value = current.id;
   for (const id of ['transport', 'view-controls', 'pose-controls', 'part-controls', 'save-controls', 'fullscreen']) {
     el(id).disabled = false;
@@ -544,7 +552,7 @@ el('apply').onclick = () => storageAction(async () => {
   await draftWrite;
   await saveStudio(snapshot, 'applied');
   try { localStorage.setItem('leila-studio-applied', Date.now().toString()); } catch {}
-  message('この端末の通常版に反映しました。ゲームを再読み込みすると確認できます。');
+  message('通常版に反映しました。LABのタブに戻って動きを確認できます。');
 });
 el('unapply').onclick = () => storageAction(async () => {
   await saveStudio(emptyProject(), 'applied');
@@ -578,7 +586,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.2');
+previewUrl.searchParams.set('studio-preview', '0.3');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

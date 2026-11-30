@@ -1,5 +1,6 @@
 :root {
   font-family: system-ui, sans-serif;
+  touch-action: manipulation;
   background: #0d161e;
   color: #edf5f7;
   --surface: #16232e;
@@ -8,8 +9,11 @@
 }
 
 * { box-sizing: border-box; }
+button, select, input, summary, label { touch-action: manipulation; }
+input, select { font-size: max(16px, 1em); }
 body { margin: 0; }
-button, select, summary { font: inherit; }
+button, select, summary { font-family: inherit; }
+button, summary { font-size: inherit; }
 button, select {
   min-height: 46px;
   padding: .45rem .85rem;
@@ -74,10 +78,11 @@ details .controls + .controls { margin-top: .5rem; }
 .controls label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .controls select { max-width: min(14rem, 70vw); }
 fieldset output { display: inline-block; margin-top: .45rem; color: #b4c5d0; }
+.save-guide { margin: .75rem 0 0; color: #b4c5d0; }
 #save-status, #asset-status { display: block; }
 .part-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .55rem; }
 .part-fields label { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
-.part-fields input { width: 5.5rem; min-height: 40px; font: inherit; accent-color: var(--accent); }
+.part-fields input { width: 5.5rem; min-height: 40px; font-family: inherit; accent-color: var(--accent); }
 .part-fields input[type="checkbox"] { width: 1.5rem; }
 .preview-column { position: sticky; top: 0; z-index: 2; }
 body.fullscreen .preview-column { position: static; }

@@ -236,6 +236,8 @@ body.leilaFullView>.lab900Header,body.leilaFullView>#controlPane,
 body.leilaFullView #threeFetchFallback,body.leilaFullView #viewModeToggle .viewEnter{display:none}
 body.leilaFullView>#view{height:100%;min-height:0;overflow:hidden;box-shadow:none}
 body.leilaFullView #viewModeToggle .viewExit{display:block}
+#studioFullLink{display:none;position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 54px);margin:0}
+body.leilaFullView #studioFullLink{display:inline-flex}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
     <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 220</div><h1 class="lab900Title">夜更けの研究室</h1></div>
@@ -244,7 +246,7 @@ body.leilaFullView #viewModeToggle .viewExit{display:block}
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
   <svg class="viewEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
   <svg class="viewExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
-</button><div id="lab122InviteHud" role="group" aria-labelledby="lab122InviteMessage" hidden>
+</button><a id="studioFullLink" class="studio-menu-link" href="./editor.html" target="_blank" rel="noopener" aria-label="LEILA STUDIOを開く（新しいタブ）">Studio</a><div id="lab122InviteHud" role="group" aria-labelledby="lab122InviteMessage" hidden>
 <p id="lab122InviteMessage" aria-live="polite"></p>
 <button id="lab122InviteYes" type="button">ついて行く</button><button id="lab122InviteNo" type="button">今はいい</button>
 </div><div id="waveReplyHint" role="status" hidden>👋 指を左右に振って返す</div><div id="threeFetchCue" role="group" aria-label="ボールを投げる" hidden><div id="threeFetchPad" aria-hidden="true">🥎 上へスワイプ</div><button type="button" id="threeFetchFallback">投げる</button></div></div><div id="controlPane"><div id="controlScroll" role="region" aria-label="操作メニュー" tabindex="0"><section><div id="status" role="status">読み込み中…</div><p id="lab130BootHelp" hidden>表示できないときはSafariでこのページを開き直してください。<button type="button" onclick="location.reload()">もう一度読み込む</button></p><div id="destination" aria-live="polite"></div><div class="lab900PhotoBar" role="group" aria-label="観測アルバム">
@@ -25204,6 +25206,9 @@ try{
       if(event.key==='leila-studio-applied')refreshStudio();
     });
     window.addEventListener('pageshow',refreshStudio);
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden)refreshStudio();
+    });
   }
 }catch(error){if(studioPreview)throw error;console.warn('LEILA STUDIO:',error);}
 
@@ -25226,8 +25231,25 @@ function studioMotionFrame(){
   return [];
 }
 
+if(!studioPreview){
+  for(const link of document.querySelectorAll('.studio-menu-link')){
+    const editorUrl=new URL(link.href);
+    const carryMotion=()=>{
+      const [motion,time]=studioMotionFrame();
+      const url=new URL(editorUrl);
+      if(motion&&Number.isFinite(time)){
+        url.searchParams.set('motion',motion);
+        url.searchParams.set('time',Math.max(0,time).toFixed(3));
+      }
+      link.href=url.href;
+    };
+    link.addEventListener('click',carryMotion);
+    link.addEventListener('auxclick',carryMotion);
+  }
+}
+
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js?v=0.2');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.3');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};
