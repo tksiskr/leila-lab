@@ -17,7 +17,7 @@ const names = {
   thigh: '太もも', knee: '膝', shin: 'すね', foot: '足', dog: '犬'
 };
 
-let preview, current, placing = false, position = 0, playing = false, previousTime = null, animation = 0;
+let preview, current, placing = false, focusingPart = false, position = 0, playing = false, previousTime = null, animation = 0;
 let loadingTimer;
 let project = emptyProject(), selected = '', tool = 'move', comparing = false, drag;
 let rangeStart = 0, rangeEnd = 0, draftWrite = Promise.resolve(), draftRevision = 0;
@@ -103,6 +103,14 @@ function addOffset(next, target, kind, offset, range) {
   else clip.edits.push({target, tool: kind, offset, ...range});
 }
 
+function setPartFocus(enabled) {
+  focusingPart = enabled;
+  el('part-focus').setAttribute('aria-pressed', String(enabled));
+  preview.setPartFocus(enabled);
+}
+
+el('part-focus').onclick = () => setPartFocus(!focusingPart);
+
 function setSelection(key) {
   finishNudge();
   if (placing) setPlacement(false);
@@ -153,8 +161,10 @@ function updateSelection() {
   options(el('part-list'), [['', '選択なし'], ...propOptions(clip.parts)], part?.id ?? '');
   el('part-controls-selected').hidden = !part;
   el('delete-part').disabled = !part;
+  el('part-focus').disabled = comparing;
   el('delete-part').textContent = part?.shape === 'group' ? '小道具を外す' : '外す';
   if (!part) {
+    if (focusingPart) setPartFocus(false);
     setTransformPopup(false);
     return;
   }
@@ -1038,7 +1048,7 @@ window.visualViewport?.addEventListener('resize', keepTransformOnScreen);
 window.visualViewport?.addEventListener('scroll', keepTransformOnScreen);
 
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.12');
+previewUrl.searchParams.set('studio-preview', '0.13');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

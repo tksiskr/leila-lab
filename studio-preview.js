@@ -305,6 +305,37 @@ export function mountStudioPreview(runtime) {
     });
   }
 
+  let focusPart = false;
+  const ghostMaterial = new T.MeshBasicMaterial({
+    name: 'Studio preview surroundings',
+    color: 0xa7b6c6, opacity: .13, transparent: true, depthWrite: false
+  });
+  const editorMeshes = new Set([marker, ...boneMarkers]);
+
+  function renderFocus(part) {
+    const unchanged = new Set();
+    part.traverse(node => unchanged.add(node));
+    const materials = new Map(), mirrors = [];
+    scene.traverseVisible(node => {
+      if (!node.isMesh || unchanged.has(node) || editorMeshes.has(node)) return;
+      if (node.isReflector) {
+        mirrors.push(node);
+        node.visible = false;
+        return;
+      }
+      const original = node.material;
+      const fade = material => material?.visible && material.opacity > ghostMaterial.opacity ? ghostMaterial : material;
+      materials.set(node, original);
+      node.material = Array.isArray(original) ? original.map(fade) : fade(original);
+    });
+    try {
+      renderer.render(scene, camera);
+    } finally {
+      for (const [node, material] of materials) node.material = material;
+      for (const mirror of mirrors) mirror.visible = true;
+    }
+  }
+
   let rendering = true;
   renderer.setAnimationLoop(() => {
     if (!rendering) return;
@@ -325,13 +356,16 @@ export function mountStudioPreview(runtime) {
     }
     if (skeleton.visible) updateSkeleton();
     updateCutaway();
-    renderer.render(scene, camera);
+    const part = focusPart && overlay.part(selected);
+    if (part) renderFocus(part);
+    else renderer.render(scene, camera);
   });
 
   window.leilaStudioPreview = {
     catalog: [...clips.values()].map(({id, group, label, duration, fps}) => ({id, group, label, duration, fps})),
     anchors: Object.keys(groups),
     open, seek, view, addCapture,
+    setPartFocus(value) { focusPart = value; dirty = true; },
     setRendering(active) { rendering = active; dirty = true; },
     setClip(value) { edits = value; dirty = true; },
     setPlacement(excluded) {
