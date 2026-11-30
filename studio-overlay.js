@@ -1,4 +1,4 @@
-import {editWeight, partWeight} from './studio-data.js';
+import {editWeight, partWeight, partRotation} from './studio-data.js?v=0.14';
 
 // Both players apply this layer after the original animation has posed the models.
 export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, scene, GLTFLoader, reachHand, solveLeg}) {
@@ -235,7 +235,7 @@ export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, 
       const deployment = partWeight(p, time);
       group.position.fromArray(p.position).addScaledVector(offset.fromArray(p.extension), deployment);
       group.scale.fromArray(p.scale);
-      group.rotation.fromArray(p.rotation);
+      group.rotation.fromArray(partRotation(p, time));
       pivot.position.fromArray(p.pivot);
       model.position.copy(pivot.position).negate();
       pivot.rotation.set(...p.deploy.map(angle => angle * deployment));

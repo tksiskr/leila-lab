@@ -9,12 +9,53 @@ const clipName = value => typeof value === 'string' && /^(dance\/\d{2}|capoeira\
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const glb = /^data:model\/gltf-binary;base64,[A-Za-z0-9+/]+={0,2}$/;
 
+function validPartTurns(turns) {
+  return turns === undefined || (Array.isArray(turns) && turns.length <= 2400 &&
+    turns.every((key,i) => key && number(key.time, 0, 3600) && vector(key.offset) &&
+      (i === 0 || key.time > turns[i - 1].time)));
+}
+
+export const partTurnTime = time => Math.round(time * 10000) / 10000;
+
+function turnAt(part, time) {
+  time = partTurnTime(time);
+  const turns = part.turns;
+  if (turns) for (let i = turns.length - 1; i >= 0; i--) {
+    if (turns[i].time <= time) return turns[i];
+  }
+  return null;
+}
+
+export function partRotation(part, time) {
+  const key = turnAt(part, time);
+  return key ? part.rotation.map((value,axis) => value + key.offset[axis]) : part.rotation;
+}
+
+export function adjustPartRotation(part, delta, time = null) {
+  const apply = (source, limit) => source.map((value,axis) =>
+    Math.max(-limit, Math.min(limit, value + delta[axis])));
+  if (time === null) {
+    part.rotation = apply(part.rotation, 100);
+    return;
+  }
+  const frame = partTurnTime(time);
+  const last = turnAt(part, frame);
+  const next = apply(last?.offset ?? [0,0,0], 100);
+  if (last?.time === frame) {
+    last.offset = next;
+  } else {
+    part.turns ??= [];
+    const index = part.turns.findIndex(key => key.time > frame);
+    part.turns.splice(index < 0 ? part.turns.length : index, 0, {time:frame, offset:next});
+  }
+}
+
 function validPart(p) {
   return p && name(p.id) && typeof p.label === 'string' && p.label.length <= 80 &&
     ['box', 'sphere', 'cylinder', 'cone', 'ring', 'prism', 'group', 'glb'].includes(p.shape) &&
     (p.shape !== 'glb' || (typeof p.data === 'string' && p.data.length <= 28_000_000 && glb.test(p.data))) &&
     name(p.anchor) && (p.parent === '' || name(p.parent)) &&
-    vector(p.position) && vector(p.rotation) && vector(p.scale) && p.scale.every(n => n >= .001) &&
+    vector(p.position) && vector(p.rotation) && validPartTurns(p.turns) && vector(p.scale) && p.scale.every(n => n >= .001) &&
     vector(p.pivot) && vector(p.deploy) && vector(p.extension) && color(p.color) &&
     number(p.opacity, 0, 1) && number(p.glow, 0, 5) && typeof p.visible === 'boolean' &&
     number(p.start, 0, 3600) && number(p.end, p.start, 3600) && number(p.open, 0, 3600) &&

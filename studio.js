@@ -1,5 +1,5 @@
 import {captureKey, loadCapture} from './studio-capture.js?v=0.5';
-import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree} from './studio-data.js?v=0.7';
+import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree, partRotation, partTurnTime, adjustPartRotation} from './studio-data.js?v=0.14';
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
@@ -177,6 +177,7 @@ function updateSelection() {
     .map(p => [p.id, p.label])], part.parent);
   renderPartSize(part);
   renderPartFields(part);
+  updatePartTurns();
 }
 
 function refreshEdit() {
@@ -217,6 +218,7 @@ function seek(time) {
 
 function updateTimeline() {
   timeline.value = position;
+  updatePartTurns();
   el('timecode').textContent = position.toFixed(2) + ' / ' + current.duration.toFixed(2) + ' 秒';
 }
 
@@ -473,23 +475,49 @@ el('scope').onchange = updateRange;
 el('range-start').onclick = () => { rangeStart = position; updateRange(); };
 el('range-end').onclick = () => { rangeEnd = position; updateRange(); };
 
-function applyDelta(next, target, kind, delta, range) {
+function selectedTurnTime() {
+  return el('turn-from-here').checked ? position : null;
+}
+
+function updatePartTurns() {
+  const part = partOf();
+  const time = partTurnTime(position);
+  const turns = part?.turns ?? [];
+  el('turn-key-remove').disabled = !turns.some(key => key.time === time);
+  el('turn-key-count').textContent = turns.length ? '角度の切り替え ' + turns.length + '件' : '';
+  if (!part) return;
+  const rotation = partRotation(part, position);
+  for (const input of el('part-fields').querySelectorAll('[data-part-angle]')) {
+    if (input !== document.activeElement) {
+      input.value = Number((rotation[Number(input.dataset.partAngle)] * 180 / Math.PI).toFixed(3));
+    }
+  }
+}
+el('turn-key-remove').onclick = () => updatePart(part => {
+  const time = partTurnTime(position);
+  part.turns = part.turns.filter(key => key.time !== time);
+});
+
+function applyDelta(next, target, kind, delta, range, turnTime = selectedTurnTime()) {
   const part = next.clips[current.id]?.parts.find(p => p.id === target);
-  if (part) {
-    const key = kind === 'turn' ? 'rotation' : 'position';
-    part[key] = part[key].map((value, axis) => Math.max(-100, Math.min(100, value + delta[axis])));
-  } else addOffset(next, target, kind, delta, range);
+  if (!part) {
+    addOffset(next, target, kind, delta, range);
+  } else if (kind === 'turn') {
+    adjustPartRotation(part, delta, turnTime);
+  } else {
+    part.position = part.position.map((value, axis) => Math.max(-100, Math.min(100, value + delta[axis])));
+  }
 }
 
 window.addEventListener('leila-studio-edit-start', ({detail}) => {
   if (!current || comparing) return;
   pause();
-  drag = {...detail, range: workingRange(), next: null};
+  drag = {...detail, range: workingRange(), turnTime:selectedTurnTime(), next: null};
 });
 window.addEventListener('leila-studio-edit-change', ({detail: delta}) => {
   if (!drag) return;
   drag.next = structuredClone(project);
-  applyDelta(drag.next, drag.target, drag.tool, delta, drag.range);
+  applyDelta(drag.next, drag.target, drag.tool, delta, drag.range, drag.turnTime);
   preview.setClip(drag.next.clips[current.id]);
 });
 window.addEventListener('leila-studio-edit-end', ({detail: finished}) => {
@@ -513,8 +541,8 @@ function nudgeOffset(button) {
 
 function tickNudge() {
   if (!nudgeHold) return;
-  const {next, target, kind, offset, range} = nudgeHold;
-  applyDelta(next, target, kind, offset, range);
+  const {next, target, kind, offset, range, turnTime} = nudgeHold;
+  applyDelta(next, target, kind, offset, range, turnTime);
   preview.setClip(next.clips[current.id]);
 }
 
@@ -545,7 +573,7 @@ for (const button of nudges.querySelectorAll('button')) {
     const pointer = event.pointerId;
     button.setPointerCapture(pointer);
     nudgeHold = {button, pointer, next:structuredClone(project), target:selected,
-      kind:tool, offset:nudgeOffset(button), range:workingRange()};
+      kind:tool, offset:nudgeOffset(button), range:workingRange(), turnTime:selectedTurnTime()};
     button.classList.add('is-repeating');
     tickNudge();
     scheduleNudge(nudgeDelay);
@@ -831,6 +859,7 @@ function renderPartFields(part) {
     };
     label.append(input);
     fields.push(label);
+    return input;
   }
   field('名前', 'text', part.label, (p, value) => { p.label = value; });
   field('表示', 'checkbox', part.visible, (p, value) => { p.visible = value; });
@@ -839,8 +868,16 @@ function renderPartFields(part) {
     field('不透明度', 'number', part.opacity, (p, value) => { p.opacity = value; }, 0, 1, 'any');
     field('発光', 'number', part.glow, (p, value) => { p.glow = value; }, 0, 5, 'any');
   }
+  ['横', '縦', '奥行き'].forEach((axis, index) => {
+    const input = field('角度・' + axis + ' °', 'number', 0, (p, value) => {
+      const delta = [0,0,0];
+      delta[index] = value / degrees - partRotation(p, position)[index];
+      adjustPartRotation(p, delta, selectedTurnTime());
+    }, -100 * degrees, 100 * degrees, 'any');
+    input.dataset.partAngle = index;
+  });
   for (const [key, title, unit] of [
-    ['position', '位置', 100], ['rotation', '角度', degrees],
+    ['position', '位置', 100],
     ['pivot', '支点', 100], ['deploy', '展開時の回転', degrees], ['extension', '展開時の移動', 100]
   ]) {
     const suffix = unit === degrees ? ' °' : unit === 100 ? ' cm' : ' 倍';
@@ -1006,7 +1043,7 @@ function setTransformPopup(open, restoreFocus = false) {
   const opener = el('transform-open');
   opener.setAttribute('aria-expanded', String(open));
   if (open) {
-    el('transform-content').append(el('transform-mode'), el('nudges'));
+    el('transform-content').append(el('transform-mode'), el('nudges'), el('part-turn-controls'));
     transformPopup.hidden = false;
     moveTransformPopup(popupPosition?.x ?? 12, popupPosition?.y ?? 64);
     transformHandle.focus({preventScroll:true});
@@ -1016,6 +1053,7 @@ function setTransformPopup(open, restoreFocus = false) {
     transformPopup.hidden = true;
     el('transform-mode-home').append(el('transform-mode'));
     el('nudge-home').append(el('nudges'));
+    el('part-turn-home').append(el('part-turn-controls'));
     if (restoreFocus) opener.focus({preventScroll:true});
   }
 }
@@ -1048,7 +1086,7 @@ window.visualViewport?.addEventListener('resize', keepTransformOnScreen);
 window.visualViewport?.addEventListener('scroll', keepTransformOnScreen);
 
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.13');
+previewUrl.searchParams.set('studio-preview', '0.14');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

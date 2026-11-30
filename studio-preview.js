@@ -1,4 +1,4 @@
-import {partWeight} from './studio-data.js';
+import {partWeight, partRotation} from './studio-data.js?v=0.14';
 import {captureObjects} from './studio-capture.js';
 
 // Runs inside the preview frame. All motion sampling comes from LEILA LAB.
@@ -385,9 +385,13 @@ export function mountStudioPreview(runtime) {
       matrix.decompose(position, rotation, scale);
       if (point) next.worldToLocal(position.fromArray(point));
       position.addScaledVector(new T.Vector3().fromArray(spec.extension), -partWeight(spec, time));
+      const currentRotation = partRotation(spec, time);
+      const rotationOffset = currentRotation.map((value, axis) => value - spec.rotation[axis]);
+      const baseRotation = new T.Euler().setFromQuaternion(rotation).toArray().slice(0, 3)
+        .map((value, axis) => T.MathUtils.euclideanModulo(value - rotationOffset[axis] + Math.PI, 2 * Math.PI) - Math.PI);
       return {
         position: position.toArray(),
-        rotation: new T.Euler().setFromQuaternion(rotation).toArray().slice(0, 3),
+        rotation: baseRotation,
         scale: scale.toArray().map(value => Math.max(.001, value))
       };
     },
