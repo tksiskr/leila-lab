@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.6">
-  <script type="module" src="./studio.js?v=0.6"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.7">
+  <script type="module" src="./studio.js?v=0.7"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1>LEILA STUDIO</h1>
-      <span class="version">v0.6</span>
+      <span class="version">v0.7</span>
     </div>
     <div class="controls">
       <button id="refresh" type="button">更新</button>
@@ -116,14 +116,16 @@
         </fieldset>
       </details>
       <details>
-        <summary>パーツ</summary>
+        <summary>パーツ・小道具</summary>
         <fieldset id="part-controls" disabled>
           <div class="controls">
-            <select id="shape" aria-label="追加するパーツの形"><option value="box">直方体</option><option value="sphere">球</option><option value="cylinder">円柱</option></select>
+            <button id="new-prop" type="button">小道具を作る</button>
+            <select id="shape" aria-label="追加するパーツの形"><option value="box">直方体</option><option value="sphere">球</option><option value="cylinder">円柱</option><option value="cone">円すい</option><option value="ring">輪</option><option value="prism">三角柱</option></select>
             <button id="add-part" type="button">形を追加</button>
             <button id="import-glb" type="button">GLBを読み込む</button>
             <input id="glb-file" type="file" accept=".glb,model/gltf-binary" hidden>
           </div>
+          <p>小道具を作って形を足し、まとまりを選んで装着先を指定します。</p>
           <div class="controls">
             <label>パーツ <select id="part-list"></select></label>
             <button id="delete-part" type="button">外す</button>
@@ -133,7 +135,7 @@
             <div class="controls">
               <label>装着先 <select id="anchor"></select></label>
               <label>親パーツ <select id="parent-part"></select></label>
-              <button type="button" id="save-part">素材に保存</button>
+              <button type="button" id="save-part">まとめて素材に保存</button>
             </div>
             <div class="controls">
               <button type="button" id="smaller">小さく</button><button type="button" id="larger">大きく</button>

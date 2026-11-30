@@ -11,7 +11,7 @@ const glb = /^data:model\/gltf-binary;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 function validPart(p) {
   return p && name(p.id) && typeof p.label === 'string' && p.label.length <= 80 &&
-    ['box', 'sphere', 'cylinder', 'glb'].includes(p.shape) &&
+    ['box', 'sphere', 'cylinder', 'cone', 'ring', 'prism', 'group', 'glb'].includes(p.shape) &&
     (p.shape !== 'glb' || (typeof p.data === 'string' && p.data.length <= 28_000_000 && glb.test(p.data))) &&
     name(p.anchor) && (p.parent === '' || name(p.parent)) &&
     vector(p.position) && vector(p.rotation) && vector(p.scale) && p.scale.every(n => n >= .001) &&
@@ -56,10 +56,26 @@ export function newPart(shape, label, end, anchor = 'world', data) {
   return {
     id: 'part-' + crypto.randomUUID(), label, shape, data, anchor, parent: '',
     position: [0, .12, .08], rotation: [0, 0, 0],
-    scale: shape === 'glb' ? [1, 1, 1] : [.12, .12, .12], pivot: [0, 0, 0],
+    scale: ['glb', 'group'].includes(shape) ? [1, 1, 1] : [.12, .12, .12], pivot: [0, 0, 0],
     deploy: [0, 0, 0], extension: [0, 0, 0], color: '#89cbbf',
     opacity: 1, glow: 0, visible: true, start: 0, end, open: 0, close: end, fade: .25
   };
+}
+
+export function partTree(parts, root) {
+  const result = [root];
+  for (let index = 0; index < result.length; index++) {
+    result.push(...parts.filter(part => part.parent === result[index].id));
+  }
+  return result;
+}
+
+export function copyPartTree(parts, root) {
+  const tree = partTree(parts, root);
+  const ids = new Map(tree.map(part => [part.id, 'part-' + crypto.randomUUID()]));
+  return tree.map(part => ({
+    ...structuredClone(part), id: ids.get(part.id), parent: ids.get(part.parent) ?? ''
+  }));
 }
 
 const smooth = n => { n = Math.min(1, Math.max(0, n)); return n * n * (3 - 2 * n); };

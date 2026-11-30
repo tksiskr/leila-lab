@@ -183,6 +183,7 @@ export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, 
       entry.style = '';
       generation++;
     };
+    if (p.shape === 'group') return entry;
     if (p.shape === 'glb') {
       fetch(p.data).then(response => response.arrayBuffer()).then(data => loader.parseAsync(data, ''))
         .then(asset => {
@@ -196,8 +197,15 @@ export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, 
           }
         });
     } else {
-      const geometry = p.shape === 'sphere' ? new T.SphereGeometry(.5, 24, 16) :
-        p.shape === 'cylinder' ? new T.CylinderGeometry(.5, .5, 1, 24) : new T.BoxGeometry(1, 1, 1);
+      let geometry;
+      switch (p.shape) {
+        case 'sphere': geometry = new T.SphereGeometry(.5, 24, 16); break;
+        case 'cylinder': geometry = new T.CylinderGeometry(.5, .5, 1, 24); break;
+        case 'cone': geometry = new T.ConeGeometry(.5, 1, 24); break;
+        case 'ring': geometry = new T.TorusGeometry(.38, .12, 12, 32); break;
+        case 'prism': geometry = new T.CylinderGeometry(.5, .5, 1, 3); break;
+        default: geometry = new T.BoxGeometry(1, 1, 1);
+      }
       register(new T.Mesh(geometry, new T.MeshStandardMaterial()));
     }
     return entry;

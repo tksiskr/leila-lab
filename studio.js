@@ -1,5 +1,5 @@
 import {captureKey, loadCapture} from './studio-capture.js?v=0.5';
-import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart} from './studio-data.js?v=0.4';
+import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree} from './studio-data.js?v=0.7';
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
@@ -112,6 +112,15 @@ function options(select, rows, value) {
 
 function partOf(clip = getClip()) { return clip.parts.find(part => part.id === selected); }
 
+function propOptions(parts) {
+  function list(parent, depth) {
+    return parts.filter(part => part.parent === parent).flatMap(part => [
+      [part.id, '　'.repeat(depth) + part.label], ...list(part.id, depth + 1)
+    ]);
+  }
+  return list('', 0);
+}
+
 function groupList() {
   return [...preview.anchors, 'dog/body', 'dog/head', 'dog/tail',
     ...Array.from({length: 4}, (_, i) => ['upper', 'knee', 'paw'].map(key => 'dog/' + key + i)).flat()];
@@ -130,16 +139,14 @@ function updateSelection() {
   for (const button of el('nudges').querySelectorAll('button')) button.disabled = !selected || comparing;
   el('mesh-visible').disabled = !preview.anchors.includes(selected) || comparing;
   el('mesh-visible').textContent = clip.hidden.includes(selected) ? '選んだ装甲を表示' : '選んだ装甲を隠す';
-  options(el('part-list'), [['', '選択なし'], ...clip.parts.map(p => [p.id, p.label])], part?.id ?? '');
+  options(el('part-list'), [['', '選択なし'], ...propOptions(clip.parts)], part?.id ?? '');
   el('part-controls-selected').hidden = !part;
   el('delete-part').disabled = !part;
+  el('delete-part').textContent = part?.shape === 'group' ? '小道具を外す' : '外す';
   if (!part) return;
   options(el('anchor'), [['world', 'その場に置く'], ['root', 'レイラ全体'], ['dog', '犬全体'],
     ...groupList().map(key => [key, label(key)])], part.anchor);
-  const descendants = new Set([part.id]);
-  for (let i = 0; i < clip.parts.length; i++) {
-    for (const p of clip.parts) if (descendants.has(p.parent)) descendants.add(p.id);
-  }
+  const descendants = new Set(partTree(clip.parts, part).map(p => p.id));
   options(el('parent-part'), [['', 'なし'], ...clip.parts.filter(p => !descendants.has(p.id))
     .map(p => [p.id, p.label])], part.parent);
   renderPartFields(part);
@@ -154,8 +161,10 @@ function refreshEdit() {
   el('undo').disabled = !past.length;
   el('redo').disabled = !future.length;
   el('reset-clip').disabled = !Object.hasOwn(project.clips, current.id);
-  const library = el('library').value || project.library.at(-1)?.id || '';
-  options(el('library'), [['', '選択なし'], ...project.library.map(p => [p.id, p.label])], library);
+  const roots = project.library.filter(part => !part.parent);
+  const selectedLibrary = el('library').value;
+  const library = roots.some(part => part.id === selectedLibrary) ? selectedLibrary : roots.at(-1)?.id ?? '';
+  options(el('library'), [['', '選択なし'], ...roots.map(p => [p.id, p.label])], library);
   updateLibraryButtons();
   updateSelection();
 }
@@ -488,41 +497,81 @@ function attachPart(anchor, parent) {
 el('anchor').onchange = event => attachPart(event.target.value, '');
 el('parent-part').onchange = event => attachPart(partOf().anchor, event.target.value);
 el('delete-part').onclick = () => revise(clip => {
-  clip.parts = clip.parts.filter(p => p.id !== selected);
-  for (const p of clip.parts) if (p.parent === selected) p.parent = '';
+  const part = partOf(clip);
+  if (part.shape === 'group') {
+    const ids = new Set(partTree(clip.parts, part).map(item => item.id));
+    clip.parts = clip.parts.filter(item => !ids.has(item.id));
+    return;
+  }
+  clip.parts = clip.parts.filter(p => p.id !== part.id);
+  for (const p of clip.parts) if (p.parent === part.id) p.parent = '';
 });
-el('save-part').onclick = () => revise((clip, next) => {
-  const part = structuredClone(partOf(clip));
-  part.id = 'part-' + crypto.randomUUID();
-  part.parent = '';
-  next.library.push(part);
-});
+
+el('save-part').onclick = () => {
+  const clip = getClip(), part = partOf(clip);
+  if (!part) return;
+  const tree = copyPartTree(clip.parts, part);
+  if (project.library.length + tree.length > 80) {
+    message('素材ライブラリーに保存できるパーツは合計80個までです。');
+    return;
+  }
+  revise((_, next) => { next.library.push(...tree); });
+  el('library').value = tree[0].id;
+  updateLibraryButtons();
+};
 el('library').onchange = updateLibraryButtons;
 el('delete-library').onclick = () => revise((_, next) => {
-  next.library = next.library.filter(part => part.id !== el('library').value);
+  const root = next.library.find(part => part.id === el('library').value);
+  if (!root) return;
+  const ids = new Set(partTree(next.library, root).map(part => part.id));
+  next.library = next.library.filter(part => !ids.has(part.id));
 });
 el('reuse-part').onclick = () => {
   const saved = project.library.find(part => part.id === el('library').value);
   if (!saved) return;
-  const part = structuredClone(saved);
-  part.id = 'part-' + crypto.randomUUID();
-  part.start = Math.min(part.start, current.duration);
-  part.end = Math.min(part.end, current.duration);
-  part.open = Math.min(part.open, current.duration);
-  part.close = Math.min(part.close, current.duration);
-  insertPart(part);
+  const tree = copyPartTree(project.library, saved);
+  const end = current.duration;
+  for (const part of tree) {
+    part.start = Math.min(part.start, end);
+    part.end = part.end === saved.end ? end : Math.min(part.end, end);
+    part.open = Math.min(part.open, end);
+    part.close = Math.min(part.close, end);
+  }
+  insertParts(tree);
 };
 
-function insertPart(part) {
-  if (getClip().parts.length >= 80) { message('このモーションに追加できるパーツは80個までです。'); return; }
-  revise(clip => { clip.parts.push(part); });
-  editSelection(part.id);
+function insertParts(parts) {
+  if (drag) return;
+  if (getClip().parts.length + parts.length > 80) {
+    message('このモーションに追加できるパーツは80個までです。');
+    return;
+  }
+  revise(clip => { clip.parts.push(...parts); });
+  editSelection(parts[0].id);
 }
 
+function assemblyOfSelection(clip = getClip()) {
+  let part = partOf(clip);
+  while (part && part.shape !== 'group') part = clip.parts.find(item => item.id === part.parent);
+  return part;
+}
+
+function addShape(shape, name, data) {
+  const assembly = shape !== 'group' && assemblyOfSelection();
+  const anchor = groupList().includes(selected) || ['root', 'dog'].includes(selected) ? selected : 'root';
+  const part = newPart(shape, name, current.duration, anchor, data);
+  if (assembly) {
+    part.parent = assembly.id;
+    const siblings = getClip().parts.filter(item => item.parent === assembly.id).length;
+    part.position = [Math.min(siblings, 5) * .1, 0, 0];
+  }
+  insertParts([part]);
+}
+
+el('new-prop').onclick = () => addShape('group', '新しい小道具');
 el('add-part').onclick = () => {
   const selector = el('shape');
-  const anchor = groupList().includes(selected) || ['root', 'dog'].includes(selected) ? selected : 'root';
-  insertPart(newPart(selector.value, selector.selectedOptions[0].textContent, current.duration, anchor));
+  addShape(selector.value, selector.selectedOptions[0].textContent);
 };
 el('import-glb').onclick = () => el('glb-file').click();
 el('glb-file').onchange = async event => {
@@ -542,7 +591,7 @@ el('glb-file').onchange = async event => {
       reader.readAsDataURL(file);
     });
     if (current.id !== clipId) throw new Error('読み込み中にモーションが変わりました。GLBを選び直してください。');
-    insertPart(newPart('glb', file.name.slice(0, 80), current.duration, 'root', data));
+    addShape('glb', file.name.slice(0, 80), data);
   } catch (error) { message(error.message); }
 };
 
@@ -575,11 +624,13 @@ function renderPartFields(part) {
   }
   field('名前', 'text', part.label, (p, value) => { p.label = value; });
   field('表示', 'checkbox', part.visible, (p, value) => { p.visible = value; });
-  field('色', 'color', part.color, (p, value) => { p.color = value; });
-  field('不透明度', 'number', part.opacity, (p, value) => { p.opacity = value; }, 0, 1, 'any');
-  field('発光', 'number', part.glow, (p, value) => { p.glow = value; }, 0, 5, 'any');
+  if (part.shape !== 'group') {
+    field('色', 'color', part.color, (p, value) => { p.color = value; });
+    field('不透明度', 'number', part.opacity, (p, value) => { p.opacity = value; }, 0, 1, 'any');
+    field('発光', 'number', part.glow, (p, value) => { p.glow = value; }, 0, 5, 'any');
+  }
   for (const [key, title, unit] of [
-    ['position', '位置', 100], ['rotation', '角度', degrees], ['scale', '寸法／倍率', part.shape === 'glb' ? 1 : 100],
+    ['position', '位置', 100], ['rotation', '角度', degrees], ['scale', '寸法／倍率', ['glb', 'group'].includes(part.shape) ? 1 : 100],
     ['pivot', '支点', 100], ['deploy', '展開時の回転', degrees], ['extension', '展開時の移動', 100]
   ]) {
     const suffix = unit === degrees ? ' °' : unit === 100 ? ' cm' : ' 倍';
@@ -655,7 +706,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.6');
+previewUrl.searchParams.set('studio-preview', '0.7');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;
