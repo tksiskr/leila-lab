@@ -5,24 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css">
-  <script type="module" src="./studio.js"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.2">
+  <script type="module" src="./studio.js?v=0.2"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1>LEILA STUDIO</h1>
-      <span class="version">v0.1 · モーション確認版</span>
+      <span class="version">v0.2</span>
     </div>
-    <button id="refresh" type="button">更新</button>
+    <div class="controls">
+      <button id="refresh" type="button">更新</button>
+    </div>
   </header>
 
   <main>
+    <div class="preview-column">
     <section class="stage" id="stage" aria-label="3Dプレビュー">
       <iframe id="preview" title="レイラの3Dプレビュー"></iframe>
       <p id="status" role="status">レイラとモーションを読み込んでいます…</p>
       <button id="fullscreen" type="button" disabled>全画面</button>
     </section>
+    </div>
 
     <section class="workspace" aria-label="モーション操作">
       <fieldset id="transport" disabled>
@@ -62,11 +66,105 @@
           </div>
           <div class="controls">
             <button type="button" id="camera" aria-pressed="true">カメラ操作</button>
-            <button type="button" id="pick" aria-pressed="false">部位を選ぶ</button>
+            <button type="button" id="pick" aria-pressed="false">編集する</button>
             <output id="selection" aria-live="polite">選択なし</output>
+          </div>
+          <div class="controls">
+            <button type="button" id="root">レイラ全体</button>
+            <button type="button" id="dog">犬全体</button>
+            <select id="body-target" aria-label="身体部位を選ぶ"><option value="">部位を選ぶ</option></select>
           </div>
         </fieldset>
         <p id="guide">1本指で回転、2本指で拡大・移動できます。</p>
+      </details>
+      <details open>
+        <summary>姿勢と位置</summary>
+        <fieldset id="pose-controls" disabled>
+          <div class="controls">
+            <button type="button" id="move" aria-pressed="true">移動</button>
+            <button type="button" id="turn" aria-pressed="false">角度</button>
+            <label>修正範囲
+              <select id="scope">
+                <option value="moment">今とその前後</option>
+                <option value="all">モーション全体</option>
+                <option value="range">指定した範囲</option>
+              </select>
+            </label>
+          </div>
+          <div id="range" class="controls" hidden>
+            <button type="button" id="range-start">ここから</button>
+            <button type="button" id="range-end">ここまで</button>
+            <output id="range-label"></output>
+          </div>
+          <div class="controls" id="nudges" aria-label="微調整">
+            <button type="button" data-nudge="0,-1">左</button><button type="button" data-nudge="0,1">右</button>
+            <button type="button" data-nudge="1,1">上</button><button type="button" data-nudge="1,-1">下</button>
+            <button type="button" data-nudge="2,1">手前</button><button type="button" data-nudge="2,-1">奥</button>
+          </div>
+          <div class="controls">
+            <button type="button" id="reset-target">選んだ部位を戻す</button>
+            <button type="button" id="reset-clip">このモーションを戻す</button>
+            <button type="button" id="compare" aria-pressed="false">修正前を見る</button>
+          </div>
+          <label class="speed">モーション自体の速度
+            <select id="motion-speed">
+              <option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option>
+              <option value="1">1倍</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option>
+            </select>
+          </label>
+        </fieldset>
+      </details>
+      <details>
+        <summary>パーツ</summary>
+        <fieldset id="part-controls" disabled>
+          <div class="controls">
+            <select id="shape" aria-label="追加するパーツの形"><option value="box">直方体</option><option value="sphere">球</option><option value="cylinder">円柱</option></select>
+            <button id="add-part" type="button">形を追加</button>
+            <button id="import-glb" type="button">GLBを読み込む</button>
+            <input id="glb-file" type="file" accept=".glb,model/gltf-binary" hidden>
+          </div>
+          <div class="controls">
+            <label>パーツ <select id="part-list"></select></label>
+            <button id="delete-part" type="button">外す</button>
+            <button id="mesh-visible" type="button">選んだ装甲を隠す</button>
+          </div>
+          <div id="part-controls-selected" hidden>
+            <div class="controls">
+              <label>装着先 <select id="anchor"></select></label>
+              <label>親パーツ <select id="parent-part"></select></label>
+              <button type="button" id="save-part">素材に保存</button>
+            </div>
+            <div class="controls">
+              <button type="button" id="smaller">小さく</button><button type="button" id="larger">大きく</button>
+              <button type="button" id="appear-here">ここで出す</button><button type="button" id="hide-here">ここで消す</button>
+            </div>
+            <details>
+              <summary>位置・見た目・出現時間</summary>
+              <div id="part-fields" class="part-fields"></div>
+            </details>
+          </div>
+          <div class="controls">
+            <label>保存した素材 <select id="library"></select></label>
+            <button type="button" id="reuse-part">追加</button>
+            <button type="button" id="delete-library">素材を削除</button>
+          </div>
+        </fieldset>
+      </details>
+      <details open>
+        <summary>保存と履歴</summary>
+        <fieldset id="save-controls" disabled>
+          <div class="controls">
+            <button type="button" id="undo">取り消す</button><button type="button" id="redo">やり直す</button>
+            <button type="button" id="save">手動保存</button><button type="button" id="restore">手動保存を開く</button>
+          </div>
+          <div class="controls">
+            <button type="button" id="export">ファイルに書き出す</button><button type="button" id="import">ファイルを開く</button>
+            <input id="project-file" type="file" accept="application/json,.json" hidden>
+            <button type="button" id="apply" class="primary">通常版に反映</button><button type="button" id="unapply">反映を解除</button>
+          </div>
+          <output id="save-status" role="status" aria-live="polite"></output>
+          <output id="asset-status" role="status" aria-live="polite"></output>
+        </fieldset>
       </details>
     </section>
   </main>

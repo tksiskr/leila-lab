@@ -1,3 +1,5 @@
+import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart} from './studio-data.js';
+
 const el = id => document.getElementById(id);
 const frame = el('preview');
 const status = el('status');
@@ -12,6 +14,144 @@ const names = {
 
 let preview, current, position = 0, playing = false, previousTime = null, animation = 0;
 let loadingTimer;
+let project = emptyProject(), selected = '', tool = 'move', comparing = false, drag;
+let rangeStart = 0, rangeEnd = 0, draftWrite = Promise.resolve(), draftRevision = 0;
+const past = [], future = [];
+const getClip = () => project.clips[current?.id] ?? emptyClip();
+const message = text => { el('save-status').textContent = text; };
+
+function label(key) {
+  if (key === 'root') return 'レイラ全体';
+  if (key === 'dog') return '犬全体';
+  if (key.startsWith('dog/')) {
+    const part = key.slice(4);
+    const paw = /^(upper|knee|paw)([0-3])$/.exec(part);
+    if (paw) return '犬・' + ['右前', '左前', '右後ろ', '左後ろ'][paw[2]] +
+      ({upper: '脚の付け根', knee: '脚の関節', paw: '足先'})[paw[1]];
+    return '犬・' + ({head: '頭', body: '胴', tail: 'しっぽ'})[part];
+  }
+  const side = key.match(/[PN]$/)?.[0];
+  const name = names[side ? key.slice(0, -1) : key];
+  return name ? (side === 'P' ? '左' : side === 'N' ? '右' : '') + name : key;
+}
+
+function keepDraft() {
+  const snapshot = project;
+  const revision = ++draftRevision;
+  draftWrite = draftWrite.catch(() => {}).then(() => saveStudio(snapshot)).then(() => {
+    if (revision === draftRevision) message('自動保存しました。');
+  }).catch(error => {
+    if (revision === draftRevision) message('自動保存できません。ファイルに書き出してください。' + error.message);
+  });
+  return draftWrite;
+}
+
+function commit(next) {
+  try { validateProject(next); }
+  catch (error) { message(error.message); return; }
+  past.push(project);
+  if (past.length > 35) past.shift();
+  future.length = 0;
+  project = next;
+  refreshEdit();
+  keepDraft();
+}
+
+function revise(fn) {
+  if (drag) return;
+  const next = structuredClone(project);
+  const clip = next.clips[current.id] ??= emptyClip();
+  fn(clip, next);
+  commit(next);
+}
+
+function workingRange() {
+  if (el('scope').value === 'all') return {start: 0, end: current.duration, fade: 0};
+  if (el('scope').value === 'range') return {
+    start: Math.min(rangeStart, rangeEnd), end: Math.max(rangeStart, rangeEnd), fade: .3
+  };
+  return {start: position, end: position, fade: .45};
+}
+
+function addOffset(next, target, kind, offset, range) {
+  const clip = next.clips[current.id] ??= emptyClip();
+  const previous = clip.edits.find(edit => edit.target === target && edit.tool === kind &&
+    edit.start === range.start && edit.end === range.end && edit.fade === range.fade);
+  if (previous) previous.offset = previous.offset.map((value, axis) => Math.min(10, Math.max(-10, value + offset[axis])));
+  else clip.edits.push({target, tool: kind, offset, ...range});
+}
+
+function setSelection(key) {
+  selected = key ?? '';
+  preview.select(selected);
+  updateSelection();
+}
+
+function options(select, rows, value) {
+  select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
+  select.value = value;
+}
+
+function partOf(clip = getClip()) { return clip.parts.find(part => part.id === selected); }
+
+function groupList() {
+  return [...preview.anchors, 'dog/body', 'dog/head', 'dog/tail',
+    ...Array.from({length: 4}, (_, i) => ['upper', 'knee', 'paw'].map(key => 'dog/' + key + i)).flat()];
+}
+
+function updateSelection() {
+  if (!current) return;
+  const clip = getClip(), part = partOf(clip);
+  if (selected.startsWith('part-') && !part) {
+    selected = '';
+    preview.select('');
+  }
+  el('selection').textContent = selected ? part?.label ?? label(selected) : '選択なし';
+  el('body-target').value = groupList().includes(selected) ? selected : '';
+  el('reset-target').disabled = !clip.edits.some(edit => edit.target === selected);
+  for (const button of el('nudges').querySelectorAll('button')) button.disabled = !selected || comparing;
+  el('mesh-visible').disabled = !preview.anchors.includes(selected) || comparing;
+  el('mesh-visible').textContent = clip.hidden.includes(selected) ? '選んだ装甲を表示' : '選んだ装甲を隠す';
+  options(el('part-list'), [['', '選択なし'], ...clip.parts.map(p => [p.id, p.label])], part?.id ?? '');
+  el('part-controls-selected').hidden = !part;
+  el('delete-part').disabled = !part;
+  if (!part) return;
+  options(el('anchor'), [['world', 'その場に置く'], ['root', 'レイラ全体'], ['dog', '犬全体'],
+    ...groupList().map(key => [key, label(key)])], part.anchor);
+  const descendants = new Set([part.id]);
+  for (let i = 0; i < clip.parts.length; i++) {
+    for (const p of clip.parts) if (descendants.has(p.parent)) descendants.add(p.id);
+  }
+  options(el('parent-part'), [['', 'なし'], ...clip.parts.filter(p => !descendants.has(p.id))
+    .map(p => [p.id, p.label])], part.parent);
+  renderPartFields(part);
+}
+
+function refreshEdit() {
+  if (!current) return;
+  const clip = getClip();
+  preview.setClip(comparing ? null : clip);
+  el('motion-speed').value = String(clip.speed);
+  el('undo').disabled = !past.length;
+  el('redo').disabled = !future.length;
+  el('reset-clip').disabled = !Object.hasOwn(project.clips, current.id);
+  const library = el('library').value || project.library.at(-1)?.id || '';
+  options(el('library'), [['', '選択なし'], ...project.library.map(p => [p.id, p.label])], library);
+  updateLibraryButtons();
+  updateSelection();
+}
+
+function updateLibraryButtons() {
+  el('reuse-part').disabled = el('delete-library').disabled = !el('library').value;
+}
+
+function setCompare(enabled) {
+  comparing = enabled;
+  el('compare').setAttribute('aria-pressed', String(enabled));
+  el('compare').textContent = enabled ? '修正後を見る' : '修正前を見る';
+  if (enabled) setCameraMode(true);
+  refreshEdit();
+}
 
 function seek(time) {
   position = Math.max(0, Math.min(current.duration, time));
@@ -34,7 +174,7 @@ function pause() {
 function tick(now) {
   if (!playing) return;
   if (previousTime !== null) {
-    const elapsed = Math.min(.1, (now - previousTime) / 1000) * Number(el('speed').value);
+    const elapsed = Math.min(.1, (now - previousTime) / 1000) * Number(el('speed').value) * (comparing ? 1 : getClip().speed);
     const next = position + elapsed;
     if (next >= current.duration && el('loop').getAttribute('aria-pressed') === 'true') {
       seek(next % current.duration);
@@ -52,15 +192,19 @@ function tick(now) {
 
 function open(id) {
   pause();
+  drag = null;
   current = preview.catalog.find(clip => clip.id === id);
   preview.open(id);
   timeline.max = current.duration;
-  el('selection').textContent = '選択なし';
-  position = 0;
+  selected = '';
+  position = rangeStart = 0;
+  rangeEnd = current.duration;
+  updateRange();
   updateTimeline();
+  setCompare(false);
 }
 
-window.addEventListener('leila-studio-ready', () => {
+window.addEventListener('leila-studio-ready', async () => {
   preview = frame.contentWindow.leilaStudioPreview;
   if (!preview) return;
   clearTimeout(loadingTimer);
@@ -78,16 +222,21 @@ window.addEventListener('leila-studio-ready', () => {
     }
     categories.get(clip.group).append(new Option(clip.label, clip.id));
   }
-  open(preview.catalog.find(clip => clip.id === 'sofa/sit')?.id ?? preview.catalog[0].id);
+  options(el('body-target'), [['', '部位を選ぶ'], ...groupList().map(key => [key, label(key)])], '');
+  try {
+    project = await loadStudio() ?? emptyProject();
+    if (await loadStudio('applied')) message('この端末の通常版に保存済みの修正があります。');
+  } catch (error) { message('自動保存を読み込めません。' + error.message); }
+  open(preview.catalog.find(clip => clip.id === 'dog/pet')?.id ?? preview.catalog[0].id);
   el('motion').value = current.id;
-  el('transport').disabled = el('view-controls').disabled = fullscreen.disabled = false;
+  for (const id of ['transport', 'view-controls', 'pose-controls', 'part-controls', 'save-controls', 'fullscreen']) {
+    el(id).disabled = false;
+  }
   status.hidden = true;
 });
 
 window.addEventListener('leila-studio-selection', ({detail}) => {
-  const side = detail?.match(/[PN]$/)?.[0];
-  const name = detail && names[side ? detail.slice(0, -1) : detail];
-  el('selection').textContent = name ? (side === 'P' ? '左' : side === 'N' ? '右' : '') + name : '選択なし';
+  if (current) setSelection(detail);
 });
 
 el('motion').addEventListener('change', event => open(event.target.value));
@@ -126,10 +275,14 @@ function setCameraMode(enabled) {
   el('camera').setAttribute('aria-pressed', String(enabled));
   el('pick').setAttribute('aria-pressed', String(!enabled));
   el('guide').textContent = enabled ? '1本指で回転、2本指で拡大・移動できます。'
-    : 'レイラや犬に触れると、選んだ部位が光ります。';
+    : '直したい部位を触り、そのまま指で動かします。';
 }
 el('camera').addEventListener('click', () => setCameraMode(true));
-el('pick').addEventListener('click', () => { pause(); setCameraMode(false); });
+el('pick').addEventListener('click', () => {
+  pause();
+  if (comparing) setCompare(false);
+  setCameraMode(false);
+});
 
 function setFullscreen(enabled) {
   document.body.classList.toggle('fullscreen', enabled);
@@ -138,17 +291,294 @@ function setFullscreen(enabled) {
 fullscreen.addEventListener('click', () => setFullscreen(!document.body.classList.contains('fullscreen')));
 window.addEventListener('keydown', event => { if (event.key === 'Escape') setFullscreen(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-el('refresh').addEventListener('click', () => {
+el('refresh').addEventListener('click', async () => {
+  await draftWrite;
   const url = new URL(location.href);
   url.searchParams.set('_update', String(Date.now()));
   location.replace(url);
 });
 
+function editSelection(key) {
+  pause();
+  if (comparing) setCompare(false);
+  setCameraMode(false);
+  setSelection(key);
+}
+for (const key of ['root', 'dog']) el(key).onclick = () => editSelection(key);
+el('body-target').onchange = event => editSelection(event.target.value);
+el('part-list').onchange = event => editSelection(event.target.value);
+
+for (const kind of ['move', 'turn']) el(kind).onclick = () => {
+  tool = kind;
+  preview.setTool(tool);
+  for (const key of ['move', 'turn']) el(key).setAttribute('aria-pressed', String(key === tool));
+  const captions = kind === 'turn'
+    ? ['左に向く', '右に向く', '上を向く', '下を向く', '右に傾く', '左に傾く']
+    : ['左', '右', '上', '下', '手前', '奥'];
+  [...el('nudges').children].forEach((button, index) => { button.textContent = captions[index]; });
+};
+
+function updateRange() {
+  el('range').hidden = el('scope').value !== 'range';
+  el('range-label').textContent = Math.min(rangeStart, rangeEnd).toFixed(2) + '〜' +
+    Math.max(rangeStart, rangeEnd).toFixed(2) + ' 秒';
+}
+el('scope').onchange = updateRange;
+el('range-start').onclick = () => { rangeStart = position; updateRange(); };
+el('range-end').onclick = () => { rangeEnd = position; updateRange(); };
+
+function applyDelta(next, target, kind, delta, range) {
+  const part = next.clips[current.id]?.parts.find(p => p.id === target);
+  if (part) {
+    const key = kind === 'turn' ? 'rotation' : 'position';
+    part[key] = part[key].map((value, axis) => value + delta[axis]);
+  } else addOffset(next, target, kind, delta, range);
+}
+
+window.addEventListener('leila-studio-edit-start', ({detail}) => {
+  if (!current || comparing) return;
+  pause();
+  drag = {...detail, range: workingRange(), next: null};
+});
+window.addEventListener('leila-studio-edit-change', ({detail: delta}) => {
+  if (!drag) return;
+  drag.next = structuredClone(project);
+  applyDelta(drag.next, drag.target, drag.tool, delta, drag.range);
+  preview.setClip(drag.next.clips[current.id]);
+});
+window.addEventListener('leila-studio-edit-end', ({detail: finished}) => {
+  const next = drag?.next;
+  drag = null;
+  if (finished && next) commit(next);
+  else refreshEdit();
+});
+window.addEventListener('leila-studio-asset-state', ({detail}) => {
+  el('asset-status').textContent = detail.length ? '読み込めないGLBがあります。画像とバッファを内蔵したGLBを選んでください。' : '';
+});
+
+for (const button of el('nudges').querySelectorAll('button')) {
+  button.onclick = () => {
+    pause();
+    const [axis, sign] = button.dataset.nudge.split(',').map(Number);
+    const offset = [0, 0, 0];
+    if (tool === 'turn') offset[[1, 0, 2][axis]] = sign * .05;
+    else offset[axis] = sign * .01;
+    revise((_, next) => applyDelta(next, selected, tool, offset, workingRange()));
+  };
+}
+el('compare').onclick = () => setCompare(!comparing);
+el('motion-speed').onchange = event => revise(clip => { clip.speed = Number(event.target.value); });
+el('reset-target').onclick = () => revise(clip => { clip.edits = clip.edits.filter(edit => edit.target !== selected); });
+el('reset-clip').onclick = () => {
+  if (confirm('このモーションの姿勢・パーツ・速度を元に戻しますか？')) {
+    revise((_, next) => { delete next.clips[current.id]; });
+  }
+};
+el('mesh-visible').onclick = () => revise(clip => {
+  if (clip.hidden.includes(selected)) clip.hidden = clip.hidden.filter(key => key !== selected);
+  else clip.hidden.push(selected);
+});
+el('undo').onclick = () => {
+  if (!past.length || drag) return;
+  future.push(project);
+  project = past.pop();
+  refreshEdit();
+  keepDraft();
+};
+el('redo').onclick = () => {
+  if (!future.length || drag) return;
+  past.push(project);
+  project = future.pop();
+  refreshEdit();
+  keepDraft();
+};
+
+function updatePart(fn) { revise(clip => { const part = partOf(clip); if (part) fn(part); }); }
+for (const [id, factor] of [['smaller', 1 / 1.1], ['larger', 1.1]]) {
+  el(id).onclick = () => updatePart(part => {
+    part.scale = part.scale.map(value => Math.min(100, Math.max(.001, value * factor)));
+  });
+}
+el('appear-here').onclick = () => updatePart(part => {
+  part.start = position;
+  part.end = Math.max(part.end, position);
+});
+el('hide-here').onclick = () => updatePart(part => {
+  part.end = position;
+  part.start = Math.min(part.start, position);
+});
+function attachPart(anchor, parent) {
+  const spec = partOf();
+  if (!spec) return;
+  if (comparing) setCompare(false);
+  const transform = preview.partTransform(spec, anchor, parent);
+  updatePart(part => Object.assign(part, transform, {anchor, parent}));
+}
+el('anchor').onchange = event => attachPart(event.target.value, '');
+el('parent-part').onchange = event => attachPart(partOf().anchor, event.target.value);
+el('delete-part').onclick = () => revise(clip => {
+  clip.parts = clip.parts.filter(p => p.id !== selected);
+  for (const p of clip.parts) if (p.parent === selected) p.parent = '';
+});
+el('save-part').onclick = () => revise((clip, next) => {
+  const part = structuredClone(partOf(clip));
+  part.id = 'part-' + crypto.randomUUID();
+  part.parent = '';
+  next.library.push(part);
+});
+el('library').onchange = updateLibraryButtons;
+el('delete-library').onclick = () => revise((_, next) => {
+  next.library = next.library.filter(part => part.id !== el('library').value);
+});
+el('reuse-part').onclick = () => {
+  const saved = project.library.find(part => part.id === el('library').value);
+  if (!saved) return;
+  const part = structuredClone(saved);
+  part.id = 'part-' + crypto.randomUUID();
+  part.start = Math.min(part.start, current.duration);
+  part.end = Math.min(part.end, current.duration);
+  part.open = Math.min(part.open, current.duration);
+  part.close = Math.min(part.close, current.duration);
+  insertPart(part);
+};
+
+function insertPart(part) {
+  if (getClip().parts.length >= 80) { message('このモーションに追加できるパーツは80個までです。'); return; }
+  revise(clip => { clip.parts.push(part); });
+  editSelection(part.id);
+}
+
+el('add-part').onclick = () => {
+  const selector = el('shape');
+  const anchor = groupList().includes(selected) || ['root', 'dog'].includes(selected) ? selected : 'root';
+  insertPart(newPart(selector.value, selector.selectedOptions[0].textContent, current.duration, anchor));
+};
+el('import-glb').onclick = () => el('glb-file').click();
+el('glb-file').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const clipId = current.id;
+  try {
+    if (file.size > 20_000_000) throw new Error('20MB以下のGLBを選んでください。');
+    const header = new DataView(await file.slice(0, 12).arrayBuffer());
+    if (header.byteLength < 12 || header.getUint32(0, true) !== 0x46546c67 ||
+        header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== file.size) throw new Error('GLB 2.0ファイルを選んでください。');
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.replace(/^data:[^,]*,/, 'data:model/gltf-binary;base64,'));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    if (current.id !== clipId) throw new Error('読み込み中にモーションが変わりました。GLBを選び直してください。');
+    insertPart(newPart('glb', file.name.slice(0, 80), current.duration, 'root', data));
+  } catch (error) { message(error.message); }
+};
+
+function renderPartFields(part) {
+  const container = el('part-fields');
+  const degrees = 180 / Math.PI;
+  const fields = [];
+  function field(title, type, value, change, min, max, step) {
+    const label = document.createElement('label');
+    label.textContent = title;
+    const input = document.createElement('input');
+    input.type = type;
+    if (type === 'checkbox') input.checked = value;
+    else input.value = value;
+    if (type === 'number') {
+      input.min = min;
+      input.max = max;
+      input.step = step;
+    }
+    if (type === 'text') input.maxLength = 80;
+    input.onchange = () => {
+      if (type === 'number' && (!input.value || !input.validity.valid)) {
+        input.value = value;
+        return;
+      }
+      updatePart(p => change(p, type === 'number' ? Number(input.value) : type === 'checkbox' ? input.checked : input.value));
+    };
+    label.append(input);
+    fields.push(label);
+  }
+  field('名前', 'text', part.label, (p, value) => { p.label = value; });
+  field('表示', 'checkbox', part.visible, (p, value) => { p.visible = value; });
+  field('色', 'color', part.color, (p, value) => { p.color = value; });
+  field('不透明度', 'number', part.opacity, (p, value) => { p.opacity = value; }, 0, 1, 'any');
+  field('発光', 'number', part.glow, (p, value) => { p.glow = value; }, 0, 5, 'any');
+  for (const [key, title, unit] of [
+    ['position', '位置', 100], ['rotation', '角度', degrees], ['scale', '寸法／倍率', part.shape === 'glb' ? 1 : 100],
+    ['pivot', '支点', 100], ['deploy', '展開時の回転', degrees], ['extension', '展開時の移動', 100]
+  ]) {
+    const suffix = unit === degrees ? ' °' : unit === 100 ? ' cm' : ' 倍';
+    ['横', '縦', '奥行き'].forEach((axis, index) => {
+      field(title + '・' + axis + suffix, 'number', Number((part[key][index] * unit).toFixed(3)),
+        (p, value) => { p[key][index] = value / unit; }, (key === 'scale' ? .001 : -100) * unit, 100 * unit, 'any');
+    });
+  }
+  for (const [key, title, min, max] of [
+    ['start', '出現する秒', 0, part.end], ['end', '消える秒', part.start, Math.max(part.end, current.duration)],
+    ['open', '展開する秒', 0, part.close], ['close', '収納する秒', part.open, Math.max(part.close, current.duration)],
+    ['fade', '展開・収納にかける秒', 0, 30]
+  ]) field(title, 'number', Number(part[key].toFixed(4)), (p, value) => { p[key] = value; }, min, max, 'any');
+  container.replaceChildren(...fields);
+}
+
+async function storageAction(action) {
+  try { await action(); }
+  catch (error) { message('保存データを扱えません。' + error.message); }
+}
+el('save').onclick = () => storageAction(async () => {
+  await draftWrite;
+  await saveStudio(project, 'manual');
+  message('手動保存しました。');
+});
+el('restore').onclick = () => storageAction(async () => {
+  const saved = await loadStudio('manual');
+  if (!saved) { message('手動保存はまだありません。'); return; }
+  commit(saved);
+});
+el('apply').onclick = () => storageAction(async () => {
+  const snapshot = project;
+  await draftWrite;
+  await saveStudio(snapshot, 'applied');
+  try { localStorage.setItem('leila-studio-applied', Date.now().toString()); } catch {}
+  message('この端末の通常版に反映しました。ゲームを再読み込みすると確認できます。');
+});
+el('unapply').onclick = () => storageAction(async () => {
+  await saveStudio(emptyProject(), 'applied');
+  try { localStorage.setItem('leila-studio-applied', Date.now().toString()); } catch {}
+  message('通常版への反映を解除しました。');
+});
+el('export').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'leila-studio-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+el('import').onclick = () => el('project-file').click();
+el('project-file').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  await storageAction(async () => {
+    if (file.size > 100_000_000) throw new Error('100MB以下のバックアップを選んでください。');
+    const restored = validateProject(JSON.parse(await file.text()));
+    pause();
+    commit(restored);
+  });
+};
+
 loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '');
+previewUrl.searchParams.set('studio-preview', '0.2');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

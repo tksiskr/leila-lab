@@ -1,0 +1,110 @@
+// This schema is shared by the editor, exported backups and the game.
+export const emptyProject = () => ({version: 1, clips: {}, library: []});
+const vector = (value, limit = 100) => Array.isArray(value) && value.length === 3 &&
+  value.every(n => Number.isFinite(n) && Math.abs(n) <= limit);
+const number = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+const name = value => typeof value === 'string' && /^[\w/-]{1,80}$/.test(value) &&
+  !value.split('/').some(key => ['constructor', '__proto__', 'prototype'].includes(key));
+const clipName = value => typeof value === 'string' && /^(dance\/\d{2}|capoeira\/[A-Za-z0-9 ]+|bed\/(lounge|sleep|sleepAlternate)|sofa\/(sit|seated)|dog\/pet(?:-left)?)$/.test(value);
+const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const glb = /^data:model\/gltf-binary;base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function validPart(p) {
+  return p && name(p.id) && typeof p.label === 'string' && p.label.length <= 80 &&
+    ['box', 'sphere', 'cylinder', 'glb'].includes(p.shape) &&
+    (p.shape !== 'glb' || (typeof p.data === 'string' && p.data.length <= 28_000_000 && glb.test(p.data))) &&
+    name(p.anchor) && (p.parent === '' || name(p.parent)) &&
+    vector(p.position) && vector(p.rotation) && vector(p.scale) && p.scale.every(n => n >= .001) &&
+    vector(p.pivot) && vector(p.deploy) && vector(p.extension) && color(p.color) &&
+    number(p.opacity, 0, 1) && number(p.glow, 0, 5) && typeof p.visible === 'boolean' &&
+    number(p.start, 0, 3600) && number(p.end, p.start, 3600) && number(p.open, 0, 3600) &&
+    number(p.close, p.open, 3600) && number(p.fade, 0, 30);
+}
+
+function validParts(parts) {
+  if (!Array.isArray(parts) || parts.length > 80 || !parts.every(validPart)) return false;
+  const byId = new Map(parts.map(p => [p.id, p]));
+  if (byId.size !== parts.length) return false;
+  return parts.every(part => {
+    const seen = new Set([part.id]);
+    while (part.parent) {
+      if (seen.has(part.parent) || !byId.has(part.parent)) return false;
+      seen.add(part.parent);
+      part = byId.get(part.parent);
+    }
+    return true;
+  });
+}
+
+export function validateProject(project) {
+  if (project?.version !== 1 || !project.clips || typeof project.clips !== 'object' ||
+    Array.isArray(project.clips) || !validParts(project.library)) throw new Error('LEILA STUDIOの保存形式を確認してください。');
+  for (const [id, clip] of Object.entries(project.clips)) {
+    if (!clipName(id) || !clip || !number(clip.speed, .25, 2) || !validParts(clip.parts) ||
+      !Array.isArray(clip.hidden) || clip.hidden.length > 150 || !clip.hidden.every(name) ||
+      !Array.isArray(clip.edits) || clip.edits.length > 1500 ||
+      !clip.edits.every(e => e && name(e.target) && ['move', 'turn'].includes(e.tool) &&
+        vector(e.offset, 10) && number(e.start, 0, 3600) && number(e.end, e.start, 3600) &&
+        number(e.fade, 0, 30))) throw new Error('モーションの設定に読み込めない値があります。');
+  }
+  return project;
+}
+
+export const emptyClip = () => ({speed: 1, edits: [], parts: [], hidden: []});
+
+export function newPart(shape, label, end, anchor = 'world', data) {
+  return {
+    id: 'part-' + crypto.randomUUID(), label, shape, data, anchor, parent: '',
+    position: [0, .12, .08], rotation: [0, 0, 0],
+    scale: shape === 'glb' ? [1, 1, 1] : [.12, .12, .12], pivot: [0, 0, 0],
+    deploy: [0, 0, 0], extension: [0, 0, 0], color: '#89cbbf',
+    opacity: 1, glow: 0, visible: true, start: 0, end, open: 0, close: end, fade: .25
+  };
+}
+
+const smooth = n => { n = Math.min(1, Math.max(0, n)); return n * n * (3 - 2 * n); };
+
+export function editWeight(edit, time) {
+  if (time < edit.start) return edit.fade ? smooth(1 - (edit.start - time) / edit.fade) : 0;
+  if (time > edit.end) return edit.fade ? smooth(1 - (time - edit.end) / edit.fade) : 0;
+  return 1;
+}
+
+export function partWeight(part, time) {
+  if (time < part.open || time > part.close) return 0;
+  const fade = Math.min(part.fade, (part.close - part.open) / 2);
+  if (!fade) return 1;
+  return smooth(Math.min((time - part.open) / fade, (part.close - time) / fade));
+}
+
+let database;
+function openDatabase() {
+  database ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('leila-studio', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('projects');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => { database = undefined; reject(request.error); };
+    request.onblocked = () => reject(new Error('保存を開けません。'));
+  });
+  return database;
+}
+
+async function storage(mode, operation) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('projects', mode);
+    const request = operation(transaction.objectStore('projects'));
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+export async function loadStudio(key = 'draft') {
+  const project = await storage('readonly', store => store.get(key));
+  return project ? validateProject(project) : null;
+}
+
+export async function saveStudio(project, key = 'draft') {
+  validateProject(project);
+  await storage('readwrite', store => store.put(project, key));
+}

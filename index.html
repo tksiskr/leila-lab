@@ -573,6 +573,9 @@ if(studioPreview){
 }
 
 let cinemaOwnsView=false;
+let studioProject=null;
+const studioSpeed=id=>studioProject?.clips[id]?.speed??1;
+const studioPetId=side=>side>0?'dog/pet-left':'dog/pet';
 try{
 const [T,{Reflector},{GLTFLoader},{OrbitControls}] = await Promise.all([
   import('three'),
@@ -10470,6 +10473,8 @@ const afterPlayCheck149=(()=>{
   return {start,advance};
 })();
 function advanceRoam(dt) {
+  if(roam.phase==='seated')dt*=studioSpeed('sofa/seated');
+  else if(roam.phase==='bed')dt*=studioSpeed('bed/'+roam.bedPose);
   if(charm220.step(dt,true))return;
   if(afterPlayCheck149.advance(dt)||cool134.advance(dt))return;
   if(windowBuddy144.holding()||windowChime176.watching()){roam.elapsed+=dt;applyQuietPose();return;}
@@ -13957,7 +13962,7 @@ function settleWardrobeDoor(dt){
 
 function advanceDestinationRoute(dt) {
   const stage = roam.visit[roam.visitIndex];
-  roam.elapsed = Math.min(stage.time,roam.elapsed+dt);
+  roam.elapsed = Math.min(stage.time,roam.elapsed+dt*(stage.type==='sit'?studioSpeed('sofa/sit'):1));
   const progress = roam.elapsed/stage.time;
   switch (stage.type) {
     case 'walk':
@@ -14900,6 +14905,7 @@ function beginDanceOutro() {
 }
 
 function advanceDance(dt) {
+  dt*=studioSpeed((dance.capoeira?'capoeira/':'dance/')+dance.id);
   if (dance.outro) {
     const outro=dance.outro;
     outro.elapsed+=dt;
@@ -16698,6 +16704,11 @@ function createShepherd() {
         const crown=V(-.10,t<0?mix(.736,.730,-t):mix(.736,.738,t),.410+t*.020);
         return bones[headIndex].localToWorld(crown.sub(skull));
       };
+      d.studioMesh=model;
+      d.studioBones=Object.fromEntries([
+        ['body',bodyIndex],['head',headIndex],['tail',tailIndex],
+        ...limbIndices.flatMap((indices,i)=>indices.map((index,j)=>[['upper','knee','paw'][j]+i,index]))
+      ].map(([name,index])=>[name,bones[index]]));
       updateModelPose();
       d.ready=true;
       dog.visible=true;
@@ -18425,7 +18436,7 @@ function updateShepherd(dt){
           b.settledAt=obj.position.clone();
         }
         obj.position.lerp(b.settledAt,1-Math.exp(-dt*7));
-        b.ready+=dt;
+        b.ready+=dt*studioSpeed(studioPetId(b.side));
         if(!b.logged){
           b.logged=true;lab900LifeNote('dogBond');
           $('destination').textContent='犬がひんやりした装甲にすり寄り、レイラは手のひらで温もりを確かめています';
@@ -18874,6 +18885,9 @@ function advanceDogBond(){
 function petDogWhileStanding(){
   const d=shepherd,b=d.bond;
   if(!b||mode!=='roam'||roam.phase!=='dogBond'||reaction||contact||handLink)return;
+  sampleDogPet(d,b);
+}
+function sampleDogPet(d,b){
   const amount=rearRamp(b.ready,.06,1.04)*(1-rearRamp(b.ready,11.3,12.43));
   if(amount<.001)return;
   const stroke=Math.sin(b.ready*4.3), side=b.side>0?'P':'N';
@@ -25172,8 +25186,48 @@ const charm220=(()=>{
   return {step,stepDog,interrupt:()=>{if(active||queue.length)finish(false,true);}};
 })();
 
+// Loading user corrections is optional. A storage failure still leaves the game playable.
+let studioOverlay;
+try{
+  const [{createStudioOverlay},{loadStudio}]=await Promise.all([import('./studio-overlay.js'),import('./studio-data.js')]);
+  studioOverlay=createStudioOverlay({T,root,groups,parts,rigKeys,shepherd,scene,GLTFLoader,reachHand,solveLeg});
+  if(!studioPreview){
+    let revision=0;
+    const refreshStudio=()=>{
+      const current=++revision;
+      loadStudio('applied').then(project=>{
+        if(current===revision)studioProject=project;
+      }).catch(error=>console.warn('LEILA STUDIO 保存:',error));
+    };
+    refreshStudio();
+    window.addEventListener('storage',event=>{
+      if(event.key==='leila-studio-applied')refreshStudio();
+    });
+    window.addEventListener('pageshow',refreshStudio);
+  }
+}catch(error){if(studioPreview)throw error;console.warn('LEILA STUDIO:',error);}
+
+function studioMotionFrame(){
+  if(mode==='dance' && !dance.outro && !dance.step && (!dance.rush || dance.rush.entryDone && !dance.rush.finish)){
+    const id=(dance.capoeira?'capoeira/':'dance/')+dance.id;
+    const duration=(dance.capoeira?capoeiraClips:danceClips)[dance.id]?.duration;
+    if(duration)return [id,Math.min(dance.elapsed,duration)];
+  }
+  if(mode!=='roam')return [];
+  if(roam.phase==='bed' && restClips?.[roam.bedPose]){
+    return ['bed/'+roam.bedPose,(roam.elapsed-roam.bedChangedAt)%restClips[roam.bedPose].duration];
+  }
+  if(roam.phase==='seated' && restClips){
+    return ['sofa/seated',roam.elapsed%restClips.seated.duration];
+  }
+  const stage=roam.phase==='route' && roam.visit?.[roam.visitIndex];
+  if(stage?.type==='sit')return ['sofa/sit',furnitureSitTime*Math.min(1,roam.elapsed/stage.time)];
+  if(roam.phase==='dogBond' && shepherd.bond?.ready)return [studioPetId(shepherd.bond.side),shepherd.bond.ready];
+  return [];
+}
+
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.2');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};
@@ -25197,7 +25251,27 @@ if(studioPreview){
     root.rotation.y=sofaHeading;
     sitAtSofa(amount,time);
   };
+  const stagePet=(time,side)=>{
+    root.position.copy(dogBondPoint);
+    root.rotation.y=0;
+    blendSofaPose(standingWaitPose,1);
+    settleStandingFeet();
+    const d=shepherd;
+    d.object.position.copy(dogBondPoint).add(V(side>0?.42:-.30,0,-.25));
+    d.object.rotation.y=-side*.12;
+    if(!d.ready)return;
+    d.change('bond');
+    const bond={side,ready:time};
+    d.bond=bond;
+    d.time=d.t=time;
+    d.wag=.24+.76*rearRamp(time,0,.85);
+    d.pose(0,0,leilaFaceForDog());
+    sampleDogPet(d,bond);
+    d.bond=null;
+    d.change('idle');
+  };
   mountStudioPreview({
+    overlay:studioOverlay,stagePet,dogBondPoint,
     T,root,scene,camera,orbit,renderer:r,groups,parts,rigKeys,shepherd,updateCutaway,
     stageDance,stageCapoeira,stageBed,stageSofa,danceClips,capoeiraClips,restClips,
     bedCenter,sofaSeat,capoeiraCenter:capoeiraFloor.position,furnitureSitTime
@@ -25239,7 +25313,15 @@ updateLabMusic();updateWorld(dt);mineral210.tick(dt);studioClock142.tick();hourg
  cinema.tick(dt);orbit.update();updateCutaway();updateContactShadows();
  if(!surfaceBlend)updateShepherd(dt);
  dogWater125.flow(dt);terrace191.tick();bath211.tick(dt,terrace191.live());
- nightGuide137.tick(dt);bell210.tick(dt);dogWater125.look();petDogWhileStanding();petDogFromSofa();if(!bedWarmth())dogDream.comfort();settleWardrobeDoor(dt);wardrobe109.update(dt,dogTumble.skirtRear());r.render(scene,camera);frames++;if(t-last>1000){$('fps').textContent=Math.round(frames*1000/(t-last))+' FPS';frames=0;last=t}});
+ nightGuide137.tick(dt);bell210.tick(dt);dogWater125.look();petDogWhileStanding();petDogFromSofa();if(!bedWarmth())dogDream.comfort();settleWardrobeDoor(dt);wardrobe109.update(dt,dogTumble.skirtRear());
+ if(studioOverlay && studioProject){
+   const [id,time]=studioMotionFrame();
+   try{
+     studioOverlay.draw(studioProject.clips[id],time);
+     r.render(scene,camera);
+   }finally{studioOverlay.restore();}
+ }else r.render(scene,camera);
+ frames++;if(t-last>1000){$('fps').textContent=Math.round(frames*1000/(t-last))+' FPS';frames=0;last=t}});
 
 try {
 // Observation Album: no continuous capture/rendering, and no network or cloud storage.

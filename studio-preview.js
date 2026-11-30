@@ -1,3 +1,5 @@
+import {partWeight} from './studio-data.js';
+
 // Runs inside the preview frame. All motion sampling comes from LEILA LAB.
 const capoeiraLabels = {
   'Armada': 'アルマーダ',
@@ -14,7 +16,7 @@ const capoeiraLabels = {
 
 export function mountStudioPreview(runtime) {
   const {
-    T, root, camera, scene, orbit, renderer, groups, parts, rigKeys, shepherd,
+    overlay, stagePet, dogBondPoint, T, root, camera, scene, orbit, renderer, groups, parts, rigKeys, shepherd,
     updateCutaway, stageDance, stageCapoeira, stageBed, stageSofa,
     danceClips, capoeiraClips, restClips, bedCenter, sofaSeat, capoeiraCenter, furnitureSitTime
   } = runtime;
@@ -23,6 +25,9 @@ export function mountStudioPreview(runtime) {
     clips.set(id, {id, group, label, duration: source.duration, fps: source.fps, focus, sample});
   }
 
+  const pet = {duration: 12.5, fps: 30};
+  add('dog/pet', '犬とのふれあい', '右手で犬を撫でる', pet, dogBondPoint, time => stagePet(time, -1));
+  add('dog/pet-left', '犬とのふれあい', '左手で犬を撫でる', pet, dogBondPoint, time => stagePet(time, 1));
   for (const [id, clip] of Object.entries(danceClips)) {
     add('dance/' + id, 'ダンス', 'ダンス ' + id, clip, null, time => stageDance(clip, time));
   }
@@ -55,7 +60,45 @@ export function mountStudioPreview(runtime) {
   const ray = new T.Raycaster();
   const boneMarkers = Object.values(groups).map(joint =>
     joint.children.find(child => child.isMesh && child.geometry.type === 'SphereGeometry'));
-  let clip, time = 0, selected = null, cameraMode = true, dirty = true, dogWasReady = false;
+  const skeleton = new T.LineSegments(new T.BufferGeometry(),
+    new T.LineBasicMaterial({color: 0xffcf82, depthTest: false}));
+  const links = Object.values(groups).filter(joint => joint.parent !== root)
+    .map(joint => [joint.parent, joint]);
+  const skeletonPositions = new T.BufferAttribute(new Float32Array((links.length + 10) * 6), 3);
+  skeleton.geometry.setAttribute('position', skeletonPositions);
+  skeleton.renderOrder = 99;
+  skeleton.frustumCulled = false;
+  skeleton.visible = false;
+  scene.add(skeleton);
+
+  function updateSkeleton() {
+    const position = new T.Vector3();
+    let index = 0;
+    function segment(from, to) {
+      for (const joint of [from, to]) {
+        joint.getWorldPosition(position);
+        skeletonPositions.setXYZ(index++, position.x, position.y, position.z);
+      }
+    }
+    for (const [from, to] of links) segment(from, to);
+    const bones = shepherd.studioBones;
+    if (bones) {
+      segment(bones.body, bones.head);
+      segment(bones.body, bones.tail);
+      for (let i = 0; i < 4; i++) {
+        segment(bones['upper' + i], bones['knee' + i]);
+        segment(bones['knee' + i], bones['paw' + i]);
+      }
+    }
+    skeleton.geometry.setDrawRange(0, index);
+    skeletonPositions.needsUpdate = true;
+  }
+  const dogPosition = new T.Vector3();
+  let clip, time = 0, selected = null, tool = 'move', cameraMode = true;
+  let dirty = true, dogWasReady = false, overlayGeneration = -1, edits, drag;
+  const emit = (name, detail) => {
+    window.parent.dispatchEvent(new window.parent.CustomEvent('leila-studio-' + name, {detail}));
+  };
 
   orbit.enableDamping = false;
   orbit.addEventListener('change', () => { dirty = true; });
@@ -80,64 +123,177 @@ export function mountStudioPreview(runtime) {
   function seek(value) {
     if (!clip) return;
     time = T.MathUtils.clamp(value, 0, clip.duration);
-    clip.sample(time);
     dirty = true;
   }
 
+  function sample() {
+    overlay.restore();
+    dog.position.copy(dogPosition);
+    dog.rotation.y = -.55;
+    clip.sample(time);
+    if (shepherd.ready && !clip.id.startsWith('dog/pet')) {
+      shepherd.time = time;
+      shepherd.pose(0, 0, null);
+    }
+    overlay.draw(edits, time);
+  }
+
   function open(id) {
+    if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
+    drag = null;
+    overlay.restore();
+    edits = null;
     clip = clips.get(id);
     if (!clip) return;
     selected = null;
-    seek(0);
+    time = 0;
+    clip.sample(0);
     const center = clip.focus ?? root.position;
     const dogOffset = new T.Vector3(.72, 0, clip.group === 'ソファー' ? .72 : .30)
       .applyAxisAngle(new T.Vector3(0, 1, 0), root.rotation.y);
-    dog.position.copy(center).add(dogOffset).y = 0;
-    dog.rotation.y = -.55;
+    dogPosition.copy(center).add(dogOffset).y = 0;
     view('front');
   }
 
-  canvas.addEventListener('pointerdown', event => {
-    if (cameraMode || !clip || event.button !== 0) return;
+  function selectedObject() { return selected && (overlay.part(selected) ?? overlay.target(selected)); }
+
+  function setRay(event) {
     const bounds = canvas.getBoundingClientRect();
-    root.updateWorldMatrix(true, true);
-    dog.updateWorldMatrix(true, true);
     camera.updateWorldMatrix(true, false);
     ray.setFromCamera(new T.Vector2(
       2 * (event.clientX - bounds.left) / bounds.width - 1,
       1 - 2 * (event.clientY - bounds.top) / bounds.height
     ), camera);
-    const hits = ray.intersectObjects(parts.filter(mesh => mesh.visible), false);
-    const dogHit = shepherd.ready && ray.intersectObjects(shepherd.hitMeshes.filter(mesh => mesh.visible), false)[0];
-    selected = dogHit && (!hits[0] || dogHit.distance < hits[0].distance) ?
-      'dog' : rigKeys.get(hits[0]?.object.parent) ?? null;
-    window.parent.dispatchEvent(new window.parent.CustomEvent('leila-studio-selection', {detail: selected}));
+  }
+
+  function partFor(object) {
+    while (object) {
+      if (object.userData.studioPart) return object.userData.studioPart;
+      object = object.parent;
+    }
+    return null;
+  }
+
+  function visible(object) {
+    while (object) {
+      if (!object.visible) return false;
+      object = object.parent;
+    }
+    return true;
+  }
+
+  function pick(event) {
+    setRay(event);
+    const candidates = [...parts, ...boneMarkers.filter(Boolean), ...overlay.pickables()];
+    if (shepherd.studioMesh) candidates.push(shepherd.studioMesh);
+    const hit = ray.intersectObjects(candidates, true).find(hit => visible(hit.object));
+    if (!hit) return null;
+    const part = partFor(hit.object);
+    if (part) return part;
+    if (hit.object !== shepherd.studioMesh) return rigKeys.get(hit.object.parent) ?? null;
+    let key = 'dog', distance = .18 ** 2;
+    for (const [name, bone] of Object.entries(shepherd.studioBones)) {
+      const next = bone.getWorldPosition(new T.Vector3()).distanceToSquared(hit.point);
+      if (next < distance) { distance = next; key = 'dog/' + name; }
+    }
+    return key;
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (cameraMode || !clip || event.button !== 0 || drag) return;
+    // A selected whole-body target stays selected when dragging on its actor.
+    const hit = pick(event);
+    if (!(selected === 'root' && hit && overlay.target(hit) && !hit.startsWith('dog')) &&
+        !(selected === 'dog' && hit?.startsWith('dog'))) selected = hit;
+    emit('selection', selected);
     dirty = true;
+    const object = selectedObject();
+    if (!object) return;
+    const part = overlay.part(selected);
+    const plane = new T.Plane().setFromNormalAndCoplanarPoint(
+      camera.getWorldDirection(new T.Vector3()), object.getWorldPosition(new T.Vector3())
+    );
+    const start = ray.ray.intersectPlane(plane, new T.Vector3());
+    if (!start) return;
+    const point = part ? part.parent.worldToLocal(start.clone()) : start;
+    drag = {id: event.pointerId, key: selected, plane, point, x: event.clientX, y: event.clientY,
+      inverse: root.getWorldQuaternion(new T.Quaternion()).invert(), part: Boolean(part)};
+    canvas.setPointerCapture(event.pointerId);
+    emit('edit-start', {target: selected, tool});
   });
 
+  canvas.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    setRay(event);
+    const point = ray.ray.intersectPlane(drag.plane, new T.Vector3());
+    if (!point) return;
+    if (drag.part) overlay.part(drag.key)?.parent.worldToLocal(point);
+    const delta = point.sub(drag.point);
+    if (!drag.part) delta.applyQuaternion(drag.inverse);
+    const offset = tool === 'turn'
+      ? [(event.clientY - drag.y) * .008, (event.clientX - drag.x) * .008, 0] : delta.toArray();
+    emit('edit-change', offset.map(value => T.MathUtils.clamp(value, -2, 2)));
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, event => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+      emit('edit-end', type === 'pointerup');
+    });
+  }
+
   renderer.setAnimationLoop(() => {
-    if (shepherd.ready !== dogWasReady) {
+    if (shepherd.ready !== dogWasReady || overlay.generation !== overlayGeneration) {
       dogWasReady = shepherd.ready;
+      overlayGeneration = overlay.generation;
+      emit('asset-state', overlay.failures);
       dirty = true;
     }
     if (!dirty || !clip) return;
     dirty = false;
-    if (shepherd.ready) {
-      shepherd.time = time;
-      shepherd.pose(0, 0, null);
+    sample();
+    const object = selectedObject();
+    marker.visible = Boolean(object);
+    if (object) {
+      object.getWorldPosition(marker.position);
+      if (selected === 'dog' || selected === 'root') marker.position.y += .45;
     }
-    marker.visible = Boolean(selected);
-    if (selected === 'dog') marker.position.copy(dog.position).y += .55;
-    else if (selected) groups[selected].getWorldPosition(marker.position);
+    if (skeleton.visible) updateSkeleton();
     updateCutaway();
     renderer.render(scene, camera);
   });
 
   window.leilaStudioPreview = {
     catalog: [...clips.values()].map(({id, group, label, duration, fps}) => ({id, group, label, duration, fps})),
+    anchors: Object.keys(groups),
     open, seek, view,
+    setClip(value) { edits = value; dirty = true; },
+    partTransform(spec, anchor, parent) {
+      if (!clip || !edits) return null;
+      if (dirty) sample();
+      const part = overlay.part(spec.id);
+      const next = overlay.mount(parent) ?? overlay.target(anchor) ?? overlay.world;
+      if (!part) return null;
+      part.updateWorldMatrix(true, false);
+      next.updateWorldMatrix(true, false);
+      const matrix = next.matrixWorld.clone().invert().multiply(part.matrixWorld);
+      const position = new T.Vector3(), rotation = new T.Quaternion(), scale = new T.Vector3();
+      matrix.decompose(position, rotation, scale);
+      position.addScaledVector(new T.Vector3().fromArray(spec.extension), -partWeight(spec, time));
+      return {
+        position: position.toArray(),
+        rotation: new T.Euler().setFromQuaternion(rotation).toArray().slice(0, 3),
+        scale: scale.toArray().map(value => Math.max(.001, value))
+      };
+    },
+    select(key) { selected = key; dirty = true; },
+    setTool(value) { tool = value; },
     cameraMode(value) { orbit.enabled = cameraMode = value; },
-    bones(visible) { for (const dot of boneMarkers) if (dot) dot.visible = visible; dirty = true; }
+    bones(visible) {
+      for (const dot of boneMarkers) if (dot) dot.visible = visible;
+      skeleton.visible = visible;
+      dirty = true;
+    }
   };
   window.parent.dispatchEvent(new window.parent.Event('leila-studio-ready'));
 }
