@@ -19389,6 +19389,7 @@ function petDogFromSofa(){
     if(!document.hidden&&currentMood()!=='annoyed'&&startSofaReading())return;
   }
   const side='P', cycle=(d.t-1.98)%11, stroke=Math.sin(cycle*2.9);
+  reportStudioActivity('dog-pet','ソファーで犬を撫でる',d,cycle,{place:'sofa',hand:'P'});
   const back=cycle>=5.4&&cycle<10.6&&!!d.backPoint;
   const time=back?cycle-5.4:cycle;
   const weight=rearRamp(time,0,.75)*(1-rearRamp(time,3.55,4.9));
@@ -19420,7 +19421,11 @@ function petDogInBed(weight,t){
       -groups['upper'+b].getWorldPosition(V(0,0,0)).distanceToSquared(patch.point));
     for(const side of sides){
       const sign=side==='P'?1:-1;
-      if(dogTouch(side,patch,weight,V(.19*sign,.04,.12)))return true;
+      if(dogTouch(side,patch,weight,V(.19*sign,.04,.12))){
+        reportStudioActivity('dog-pet','ベッドで犬を撫でる',d,Math.max(0,d.t-2.5),
+          {place:'bed',pose:roam.bedPose,hand:side});
+        return true;
+      }
     }
   }
   return false;
@@ -24950,10 +24955,10 @@ const charm220=(()=>{
   const heart=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(curve.slice(0,-1),true),44,.0021,5,true),blush);
   heart.name='レイラの手のあいだの小さなハート';heart.visible=false;scene.add(heart);
   let active=null, queue=[], runAll=false, waiting=0, recent='', nextAt=18, nextDelay=0, walkingToStage=false;
-  const sky=()=>floorGroup.visible&&!document.hidden;
+  const sky=(recording=false)=>floorGroup.visible&&(!document.hidden||recording);
   const baseQuiet=()=>mode==='standWait'?standingWait?.elapsed>=.55&&!standingWait.offerHand:mode==='roam'&&roam&&
     ['wait','linger','rest'].includes(roam.phase)&&!roam.pending&&!roam.attention&&!roam.handRelease&&!roam.idle?.joke;
-  const quiet=()=>sky()&&baseQuiet()&&Math.abs(root.position.y)<.035&&
+  const quiet=(recording=false)=>sky(recording)&&baseQuiet()&&Math.abs(root.position.y)<.035&&
     !reaction&&!contact&&!handLink&&!trackedPointers.size&&!devOwned()&&!terrace191.live()&&!activeCameraGreeting;
   const dogReady=(a=null)=>dog.ready&&!dog.jump&&!dog.play&&!dog.bond&&!dog.rivalQueued&&!dog.edgeExit&&
     dog.petEnds<=dog.time&&Math.abs(dog.object.position.y)<.032&&
@@ -25123,7 +25128,7 @@ const charm220=(()=>{
   function step(dt,automatic){
     if(active){
       const a=active;
-      if(a.mode!==mode||a.roam!==roam||a.phase!==roam.phase||!quiet()||(a.row[3]&&!dogReady(a))){
+      if(a.mode!==mode||a.roam!==roam||a.phase!==roam.phase||!quiet(studioCapture?.isWatching())||(a.row[3]&&!dogReady(a))){
         finish(false,true);return false;
       }
       if(a.target&&!a.ready){
@@ -25196,14 +25201,20 @@ const charm220=(()=>{
 })();
 
 // Loading user corrections is optional. A storage failure still leaves the game playable.
-let studioOverlay, studioCapture, studioCaptureObjects, studioReadPose;
+let studioOverlay, studioCapture, studioCaptureObjects, studioReadPose, studioActivityFrame, studioReported;
+// A procedural motion can report its name, run instance, clock and stable condition values here.
+// Call this from its pose update while it owns the actors. Studio needs no separate entry.
+function reportStudioActivity(id,label,instance,time,conditions){
+  studioReported=studioActivityFrame?.(id,label,instance,time,conditions);
+}
 try{
   const [{createStudioOverlay},{loadStudio},capture]=await Promise.all([
-    import('./studio-overlay.js'),import('./studio-data.js?v=0.4'),import('./studio-capture.js')
+    import('./studio-overlay.js'),import('./studio-data.js?v=0.4'),import('./studio-capture.js?v=0.5')
   ]);
   studioCapture=capture.createCaptureRecorder();
   studioCaptureObjects=capture.captureObjects;
   studioReadPose=capture.readCapturePose;
+  studioActivityFrame=capture.activityFrame;
   studioOverlay=createStudioOverlay({T,root,groups,parts,rigKeys,shepherd,scene,GLTFLoader,reachHand,solveLeg});
   if(!studioPreview){
     let revision=0;
@@ -25252,9 +25263,9 @@ function studioLiveTimer(key,instance,dt){
   studioLiveTime=Math.min(3599,studioLiveTime+dt);
   return studioLiveTime;
 }
-function studioLiveFrame(dt){
-  const charm=charm220.studioFrame();
-  if(charm)return ['live/charm/'+charm[0],charm[1],charm[2],charm[3]];
+function studioLiveFrame(dt,charm){
+  if(studioReported)return studioReported;
+  if(charm)return studioActivityFrame('charm/'+charm[0],charm[3],charm[2],charm[1]);
   if(reaction)return ['live/reaction/'+reaction.kind+'/'+reaction.side,reaction.elapsed,reaction,'タッチへの反応'];
   if(mode==='roam'){
     const dogScene=dogTumble.studioFrame()||dogChase.studioFrame();
@@ -25307,7 +25318,7 @@ if(!studioPreview){
 }
 
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js?v=0.4');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.5');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};
@@ -25356,7 +25367,7 @@ if(studioPreview){
     stageDance,stageCapoeira,stageBed,stageSofa,danceClips,capoeiraClips,restClips,
     bedCenter,sofaSeat,capoeiraCenter:capoeiraFloor.position,furnitureSitTime
   });
-} else r.setAnimationLoop(t=>{scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
+} else r.setAnimationLoop(t=>{studioReported=undefined;scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
 home121.cleanup();press137.tick();fresh126.tick();memo131.tick();drawer135.tick();
 if (mode !== "roam" && !book.position.equals(bookHome)) placeBookOnTable();
 if (mode!=='roam' || roam.phase!=='route' || roam.visit[roam.visitIndex]?.type!=='paintEasel') easelBrush.visible=false;
@@ -25394,11 +25405,12 @@ updateLabMusic();updateWorld(dt);mineral210.tick(dt);studioClock142.tick();hourg
  if(!surfaceBlend)updateShepherd(dt);
  dogWater125.flow(dt);terrace191.tick();bath211.tick(dt,terrace191.live());
  nightGuide137.tick(dt);bell210.tick(dt);dogWater125.look();petDogWhileStanding();petDogFromSofa();if(!bedWarmth())dogDream.comfort();settleWardrobeDoor(dt);wardrobe109.update(dt,dogTumble.skirtRear());
- studioRenderedKnown=charm220.studioFrame()||reaction?[]:studioMotionFrame();
+ const studioCharm=charm220.studioFrame();
+ studioRenderedKnown=studioReported||studioCharm||reaction?[]:studioMotionFrame();
  let studioFrame=studioRenderedKnown;
  if(studioRenderedKnown.length){studioCapture?.clear();studioLiveKey=undefined;}
  else if(studioCapture){
-   const [key,clock,instance,label]=studioLiveFrame(dt);
+   const [key,clock,instance,label]=studioLiveFrame(dt,studioCharm);
    const id=key.split('/').map(value=>value.replace(/[^a-zA-Z0-9_-]/g,'-')).join('/');
    const time=Number.isFinite(clock)?Math.min(3599,Math.max(0,clock)):0;
    studioFrame=[id,time];

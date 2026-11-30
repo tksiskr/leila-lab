@@ -107,6 +107,7 @@ export function mountStudioPreview(runtime) {
 
   function view(direction) {
     if (!clip) return;
+    if (clip.captured) sample();
     const center = clip.focus ?? root.position;
     orbit.target.copy(center);
     orbit.target.y = (clip.captured ? center.y : 0) + (clip.group === 'ベッド' ? .65 : .58);
@@ -147,6 +148,10 @@ export function mountStudioPreview(runtime) {
         }
       }
     };
+    if (clip?.id === motion) {
+      clip = captured;
+      dirty = true;
+    }
     clips.set(motion, captured);
     return captured;
   }

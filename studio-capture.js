@@ -1,26 +1,64 @@
-// Record only the recent pose of the active activity. Corrections use the activity's clock.
+// LAB activities have stable identities. Conditions describe meaningful variants.
 export const captureKey = 'leila-studio-latest-capture';
-const interval = 1 / 15, windowLength = 12;
+const sampleInterval = 1 / 15;
+const maxFrames = 600;
+const slug = value => String(value).replace(/[^a-zA-Z0-9_-]/g, '-');
+
+export function activityFrame(id, label, instance, time, conditions = {}) {
+  const variants = Object.entries(conditions).sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => slug(key) + '-' + slug(value));
+  return ['live/' + [...id.split('/').map(slug), ...variants].join('/'), time, instance, label];
+}
 
 export function createCaptureRecorder() {
   let current;
+
+  function publish(run, complete = false) {
+    const {token, motion, label, frames} = run;
+    const time = frames.at(-1).time;
+    localStorage.setItem(captureKey, JSON.stringify({token, motion, label, frames, complete}));
+    run.publishedAt = time;
+    return {token, motion, time};
+  }
+
+  function finish() {
+    const run = current;
+    current = undefined;
+    if (run?.token) {
+      try { publish(run, true); } catch (error) { console.warn('Studio capture:', error); }
+    }
+  }
+
   function record(motion, time, instance, label, readPose) {
     const previous = current?.frames.at(-1);
     if (current?.motion !== motion || current.instance !== instance || previous?.time > time) {
-      current = {motion, instance, label, frames: []};
-    } else if (previous && time - previous.time < interval) return;
-    current.frames.push({time, pose: readPose()});
-    while (current.frames[0].time < time - windowLength) current.frames.shift();
+      finish();
+      current = {motion, instance, label, frames: [], interval: sampleInterval};
+    } else if (previous && time - previous.time < current.interval) return;
+    const run = current;
+    run.frames.push({time, pose: readPose()});
+    // Long actions keep their beginning and end by reducing the sampling density.
+    if (run.frames.length > maxFrames) {
+      run.frames = run.frames.filter((_, index) => index % 2 === 0);
+      run.interval *= 2;
+    }
+    if (run.token && time - run.publishedAt >= .65) {
+      try { publish(run); } catch (error) {
+        run.token = undefined;
+        console.warn('Studio capture:', error);
+      }
+    }
   }
+
   return {
-    clear() { current = undefined; },
+    clear: finish,
+    isWatching() { return Boolean(current?.token); },
     record,
     snapshot() {
       if (!current?.frames.length) return null;
-      const {motion, label, frames} = current;
-      const token = crypto.randomUUID();
-      localStorage.setItem(captureKey, JSON.stringify({token, motion, label, frames}));
-      return {token, motion, time: frames.at(-1).time};
+      current.token ??= crypto.randomUUID();
+      try { return publish(current); }
+      catch (error) { current.token = undefined; throw error; }
     }
   };
 }

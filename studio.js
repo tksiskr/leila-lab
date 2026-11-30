@@ -1,10 +1,10 @@
-import {loadCapture} from './studio-capture.js';
+import {captureKey, loadCapture} from './studio-capture.js?v=0.5';
 import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart} from './studio-data.js?v=0.4';
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
 const captureToken = launch.get('capture');
-const recording = loadCapture(captureToken);
+let recording = loadCapture(captureToken);
 const frame = el('preview');
 const status = el('status');
 const timeline = el('time');
@@ -204,7 +204,7 @@ function open(id) {
   preview.open(id);
   timeline.min = current.start ?? 0;
   timeline.max = current.duration;
-  el('capture-note').hidden = !current.captured;
+  updateCaptureNote();
   selected = '';
   position = rangeStart = current.start ?? 0;
   rangeEnd = current.duration;
@@ -213,11 +213,44 @@ function open(id) {
   setCompare(false);
 }
 
+function updateCaptureNote() {
+  const note = el('capture-note');
+  note.hidden = !current?.captured;
+  note.textContent = recording?.complete !== false
+    ? 'この回の記録は終了しました。修正はLABで同じ条件の行動が発動したときに反映されます。'
+    : 'LABから追加の姿勢を受信できます。動きが止まっていたら、LABのタブに戻って行動が終わるまで待ってください。';
+}
+
+function updateCapture() {
+  if (!catalog || !captureToken) return;
+  const latest = loadCapture(captureToken);
+  if (!latest || latest.motion !== recording?.motion) return;
+  recording = latest;
+  const updated = preview.addCapture(latest);
+  catalog = catalog.map(item => item.id === updated.id ? updated : item);
+  if (current?.id !== updated.id) return;
+  const endFollowed = Math.abs(rangeEnd - current.duration) < .001;
+  current = updated;
+  timeline.max = current.duration;
+  if (endFollowed) rangeEnd = current.duration;
+  updateTimeline();
+  updateRange();
+  updateCaptureNote();
+}
+
 let catalog;
+window.addEventListener('storage', event => {
+  if (event.key === captureKey) updateCapture();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateCapture();
+});
+
 window.addEventListener('leila-studio-ready', async () => {
   preview = frame.contentWindow.leilaStudioPreview;
   if (!preview) return;
   clearTimeout(loadingTimer);
+  recording = loadCapture(captureToken) ?? recording;
   const captured = recording && preview.addCapture(recording);
   catalog = captured ? [captured, ...preview.catalog] : preview.catalog;
   if (!catalog.length) {
@@ -245,6 +278,7 @@ window.addEventListener('leila-studio-ready', async () => {
   if (inherited) {
     const time = Number(launch.get('time'));
     if (Number.isFinite(time)) seek(time);
+    if (inherited.captured) preview.view('front');
     setCameraMode(false);
   }
   el('motion').value = current.id;
@@ -252,6 +286,7 @@ window.addEventListener('leila-studio-ready', async () => {
     el(id).disabled = false;
   }
   status.hidden = true;
+  updateCapture();
   if (captureToken && !captured) message('LABの動きを読み込めませんでした。LABから開き直してください。');
 });
 
@@ -598,7 +633,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.4');
+previewUrl.searchParams.set('studio-preview', '0.5');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;
