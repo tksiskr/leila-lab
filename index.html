@@ -236,8 +236,15 @@ body.leilaFullView>.lab900Header,body.leilaFullView>#controlPane,
 body.leilaFullView #threeFetchFallback,body.leilaFullView #viewModeToggle .viewEnter{display:none}
 body.leilaFullView>#view{height:100%;min-height:0;overflow:hidden;box-shadow:none}
 body.leilaFullView #viewModeToggle .viewExit{display:block}
-#studioFullLink{display:none;position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 54px);margin:0}
-body.leilaFullView #studioFullLink{display:inline-flex}
+#studioViewActions{display:none;position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 54px);gap:6px}
+body.leilaFullView #studioViewActions{display:flex}
+#studioViewActions .studio-menu-link{margin:0}
+.studio-resume[hidden]{display:none!important}
+#studioDialog{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0d161e;color:#edf5f7}
+#studioDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#studioDialog header{display:flex;align-items:center;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));border-bottom:1px solid #3b5362}
+#studioReturn{min-height:44px;touch-action:manipulation}
+#studioAppFrame{width:100%;height:100%;border:0}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
     <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 220</div><h1 class="lab900Title">夜更けの研究室</h1></div>
@@ -246,7 +253,7 @@ body.leilaFullView #studioFullLink{display:inline-flex}
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
   <svg class="viewEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
   <svg class="viewExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
-</button><a id="studioFullLink" class="studio-menu-link" href="./editor.html" target="_blank" rel="noopener" aria-label="LEILA STUDIOを開く（新しいタブ）">Studio</a><div id="lab122InviteHud" role="group" aria-labelledby="lab122InviteMessage" hidden>
+</button><div id="studioViewActions"><a id="studioFullLink" class="studio-menu-link" href="./editor.html" aria-label="現在の動きをLEILA STUDIOで開く">Studio</a><button class="studio-menu-link studio-resume" type="button" hidden>編集に戻る</button></div><div id="lab122InviteHud" role="group" aria-labelledby="lab122InviteMessage" hidden>
 <p id="lab122InviteMessage" aria-live="polite"></p>
 <button id="lab122InviteYes" type="button">ついて行く</button><button id="lab122InviteNo" type="button">今はいい</button>
 </div><div id="waveReplyHint" role="status" hidden>👋 指を左右に振って返す</div><div id="threeFetchCue" role="group" aria-label="ボールを投げる" hidden><div id="threeFetchPad" aria-hidden="true">🥎 上へスワイプ</div><button type="button" id="threeFetchFallback">投げる</button></div></div><div id="controlPane"><div id="controlScroll" role="region" aria-label="操作メニュー" tabindex="0"><section><div id="status" role="status">読み込み中…</div><p id="lab130BootHelp" hidden>表示できないときはSafariでこのページを開き直してください。<button type="button" onclick="location.reload()">もう一度読み込む</button></p><div id="destination" aria-live="polite"></div><div class="lab900PhotoBar" role="group" aria-label="観測アルバム">
@@ -286,7 +293,7 @@ body.leilaFullView #studioFullLink{display:inline-flex}
 <div class="leilaDeck">
   <div class="leilaCard" role="group" aria-labelledby="controls-actions">
     <h2 id="controls-actions">行動</h2><div class="actionButtons"><button id="autoWait" class="primary">自律行動</button><button id="standWait" class="primary">その場で待つ</button><button id="danceLoop" class="primary">ずっと踊る</button><button id="capoeiraPlay" class="primary" type="button" disabled>カポエイラ演舞</button><button id="capoeiraRushPlay" class="primary" type="button" disabled>助走つき演舞</button><button id="terrace191Try" class="primary" type="button">テラスへ</button><button id="bath211Try" class="primary" type="button">露天風呂へ</button><button id="bath211Wash" class="primary" type="button">露天の洗い場へ</button><button id="roomLights" type="button" class="primary" hidden>電灯を消す</button><button data-menu-hidden hidden id="offerHandButton" class="primary">手を差し出す</button></div>
-    <a class="studio-menu-link" href="./editor.html" target="_blank" rel="noopener" aria-label="LEILA STUDIO モーションエディター（新しいタブ）">LEILA STUDIO（モーションエディター）</a>
+    <div><a class="studio-menu-link" href="./editor.html">LEILA STUDIO（モーションエディター）</a><button class="studio-menu-link studio-resume" type="button" hidden>Studioの編集に戻る</button></div>
     <details id="charm220Panel">
       <summary>日常のしぐさ 10種</summary>
       <label for="charm220Pick">しぐさを選ぶ <select id="charm220Pick"></select></label>
@@ -520,7 +527,12 @@ body.leilaFullView #studioFullLink{display:inline-flex}
       <div id="paintStatus" role="status"></div>
     </div>
   </div>
-</aside></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><script>
+</aside></div>
+<dialog id="studioDialog" aria-label="LEILA STUDIO">
+  <header><button id="studioReturn" type="button" autofocus>LABに戻る</button></header>
+  <iframe id="studioAppFrame" title="LEILA STUDIO"></iframe>
+</dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><script>
 (()=>{
   const refresh=document.getElementById('lab219Update');
   const refreshLabel=refresh.textContent;
@@ -25201,6 +25213,8 @@ const charm220=(()=>{
 })();
 
 // Loading user corrections is optional. A storage failure still leaves the game playable.
+const studioDialog=$('studioDialog');
+let refreshStudio=()=>Promise.resolve();
 let studioOverlay, studioCapture, studioCaptureObjects, studioReadPose, studioActivityFrame, studioReported;
 // A procedural motion can report its name, run instance, clock and stable condition values here.
 // Call this from its pose update while it owns the actors. Studio needs no separate entry.
@@ -25218,9 +25232,9 @@ try{
   studioOverlay=createStudioOverlay({T,root,groups,parts,rigKeys,shepherd,scene,GLTFLoader,reachHand,solveLeg});
   if(!studioPreview){
     let revision=0;
-    const refreshStudio=()=>{
+    refreshStudio=()=>{
       const current=++revision;
-      loadStudio('applied').then(project=>{
+      return loadStudio('applied').then(project=>{
         if(current===revision)studioProject=project;
       }).catch(error=>console.warn('LEILA STUDIO 保存:',error));
     };
@@ -25289,11 +25303,39 @@ function studioLiveFrame(dt,charm){
 }
 
 if(!studioPreview){
-  for(const link of document.querySelectorAll('.studio-menu-link')){
-    const editorUrl=new URL(link.href);
-    const carryMotion=()=>{
+  const appFrame=$('studioAppFrame'), returnButton=$('studioReturn');
+  const resumeButtons=[...document.querySelectorAll('.studio-resume')];
+  let pausedAt;
+  function showStudio(){
+    if(studioDialog.open)return;
+    studioDialog.showModal();
+    pausedAt=performance.now();
+    appFrame.contentWindow?.leilaStudioHost?.setActive(true);
+  }
+  async function returnToLab(){
+    if(returnButton.disabled)return;
+    returnButton.disabled=true;
+    const host=appFrame.contentWindow?.leilaStudioHost;
+    try{
+      await host?.flush();
+      await refreshStudio();
+    }finally{
+      host?.setActive(false);
+      const now=performance.now(), paused=now-pausedAt;
+      start+=paused;
+      last+=paused;
+      prev=now;
+      studioDialog.close();
+      returnButton.disabled=false;
+    }
+  }
+  for(const link of document.querySelectorAll('a.studio-menu-link')){
+    link.addEventListener('click',event=>{
+      event.preventDefault();
       const [motion,time]=studioRenderedKnown;
-      const url=new URL(editorUrl);
+      const url=new URL(link.href);
+      url.searchParams.set('embedded','1');
+      url.searchParams.set('v','0.6');
       if(motion&&Number.isFinite(time)){
         url.searchParams.set('motion',motion);
         url.searchParams.set('time',Math.max(0,time).toFixed(3));
@@ -25310,15 +25352,22 @@ if(!studioPreview){
           console.warn('Studioへ動きを渡せませんでした。',error);
         }
       }
-      link.href=url.href;
-    };
-    link.addEventListener('click',carryMotion);
-    link.addEventListener('auxclick',carryMotion);
+      // Replace the editor document for a new motion. Resume keeps its selection and history.
+      appFrame.contentWindow.location.replace(url.href);
+      for(const button of resumeButtons)button.hidden=false;
+      showStudio();
+    });
   }
+  for(const button of resumeButtons)button.addEventListener('click',showStudio);
+  returnButton.addEventListener('click',returnToLab);
+  studioDialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    returnToLab();
+  });
 }
 
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js?v=0.5');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.6');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};
@@ -25367,7 +25416,7 @@ if(studioPreview){
     stageDance,stageCapoeira,stageBed,stageSofa,danceClips,capoeiraClips,restClips,
     bedCenter,sofaSeat,capoeiraCenter:capoeiraFloor.position,furnitureSitTime
   });
-} else r.setAnimationLoop(t=>{studioReported=undefined;scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
+} else r.setAnimationLoop(t=>{if(studioDialog.open)return;studioReported=undefined;scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
 home121.cleanup();press137.tick();fresh126.tick();memo131.tick();drawer135.tick();
 if (mode !== "roam" && !book.position.equals(bookHome)) placeBookOnTable();
 if (mode!=='roam' || roam.phase!=='route' || roam.visit[roam.visitIndex]?.type!=='paintEasel') easelBrush.visible=false;

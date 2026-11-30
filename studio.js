@@ -3,6 +3,7 @@ import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPar
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
+const embedded = launch.get('embedded') === '1' && window.parent !== window;
 const captureToken = launch.get('capture');
 let recording = loadCapture(captureToken);
 const frame = el('preview');
@@ -20,6 +21,18 @@ let preview, current, position = 0, playing = false, previousTime = null, animat
 let loadingTimer;
 let project = emptyProject(), selected = '', tool = 'move', comparing = false, drag;
 let rangeStart = 0, rangeEnd = 0, draftWrite = Promise.resolve(), draftRevision = 0;
+let embeddedActive = true, appliedWrite = Promise.resolve();
+if (embedded) {
+  window.leilaStudioHost = {
+    flush() { return Promise.all([draftWrite, appliedWrite]); },
+    setActive(active) {
+      embeddedActive = active;
+      if (!active) pause();
+      preview?.setRendering(active);
+      if (active) updateCapture();
+    }
+  };
+}
 const past = [], future = [];
 const getClip = () => project.clips[current?.id] ?? emptyClip();
 const message = text => { el('save-status').textContent = text; };
@@ -218,7 +231,9 @@ function updateCaptureNote() {
   note.hidden = !current?.captured;
   note.textContent = recording?.complete !== false
     ? 'この回の記録は終了しました。修正はLABで同じ条件の行動が発動したときに反映されます。'
-    : 'LABから追加の姿勢を受信できます。動きが止まっていたら、LABのタブに戻って行動が終わるまで待ってください。';
+    : embedded
+      ? '続きを撮るには「LABに戻る」を押し、行動が終わってから「編集に戻る」を押してください。'
+      : 'LABから追加の姿勢を受信できます。動きが止まっていたら、LABのタブに戻って行動が終わるまで待ってください。';
 }
 
 function updateCapture() {
@@ -250,6 +265,7 @@ window.addEventListener('leila-studio-ready', async () => {
   preview = frame.contentWindow.leilaStudioPreview;
   if (!preview) return;
   clearTimeout(loadingTimer);
+  preview.setRendering(embeddedActive);
   recording = loadCapture(captureToken) ?? recording;
   const captured = recording && preview.addCapture(recording);
   catalog = captured ? [captured, ...preview.catalog] : preview.catalog;
@@ -594,14 +610,20 @@ el('restore').onclick = () => storageAction(async () => {
   if (!saved) { message('手動保存はまだありません。'); return; }
   commit(saved);
 });
-el('apply').onclick = () => storageAction(async () => {
+function queueApplied(action) {
+  appliedWrite = appliedWrite.then(() => storageAction(action));
+}
+el('apply').onclick = () => {
   const snapshot = project;
-  await draftWrite;
-  await saveStudio(snapshot, 'applied');
-  try { localStorage.setItem('leila-studio-applied', Date.now().toString()); } catch {}
-  message('通常版に反映しました。LABのタブに戻って動きを確認できます。');
-});
-el('unapply').onclick = () => storageAction(async () => {
+  queueApplied(async () => {
+    await draftWrite;
+    await saveStudio(snapshot, 'applied');
+    try { localStorage.setItem('leila-studio-applied', Date.now().toString()); } catch {}
+    message(embedded ? '通常版に反映しました。「LABに戻る」で動きを確認できます。'
+      : '通常版に反映しました。LABのタブに戻って動きを確認できます。');
+  });
+};
+el('unapply').onclick = () => queueApplied(async () => {
   await saveStudio(emptyProject(), 'applied');
   try { localStorage.setItem('leila-studio-applied', Date.now().toString()); } catch {}
   message('通常版への反映を解除しました。');
@@ -633,7 +655,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.5');
+previewUrl.searchParams.set('studio-preview', '0.6');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

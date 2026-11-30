@@ -272,7 +272,9 @@ export function mountStudioPreview(runtime) {
     });
   }
 
+  let rendering = true;
   renderer.setAnimationLoop(() => {
+    if (!rendering) return;
     if (shepherd.ready !== dogWasReady || overlay.generation !== overlayGeneration) {
       dogWasReady = shepherd.ready;
       overlayGeneration = overlay.generation;
@@ -297,6 +299,7 @@ export function mountStudioPreview(runtime) {
     catalog: [...clips.values()].map(({id, group, label, duration, fps}) => ({id, group, label, duration, fps})),
     anchors: Object.keys(groups),
     open, seek, view, addCapture,
+    setRendering(active) { rendering = active; dirty = true; },
     setClip(value) { edits = value; dirty = true; },
     partTransform(spec, anchor, parent) {
       if (!clip || !edits) return null;
