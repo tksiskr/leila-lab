@@ -106,9 +106,12 @@ function setSelection(key) {
   updateSelection();
 }
 
+const pickerRefresh = new Map();
+
 function options(select, rows, value) {
   select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
   select.value = value;
+  pickerRefresh.get(select)?.();
 }
 
 function partOf(clip = getClip()) { return clip.parts.find(part => part.id === selected); }
@@ -137,6 +140,7 @@ function updateSelection() {
   }
   el('selection').textContent = selected ? part?.label ?? label(selected) : '選択なし';
   el('body-target').value = groupList().includes(selected) ? selected : '';
+  pickerRefresh.get(el('body-target'))?.();
   el('reset-target').disabled = !clip.edits.some(edit => edit.target === selected);
   for (const button of el('nudges').querySelectorAll('button')) button.disabled = !selected || comparing;
   el('mesh-visible').disabled = !preview.anchors.includes(selected) || comparing;
@@ -145,7 +149,12 @@ function updateSelection() {
   el('part-controls-selected').hidden = !part;
   el('delete-part').disabled = !part;
   el('delete-part').textContent = part?.shape === 'group' ? '小道具を外す' : '外す';
-  if (!part) return;
+  if (!part) {
+    setTransformPopup(false);
+    return;
+  }
+  el('transform-target').textContent = part.label;
+  keepTransformOnScreen();
   options(el('anchor'), [['world', 'その場に置く'], ['root', 'レイラ全体'], ['dog', '犬全体'],
     ...groupList().map(key => [key, label(key)])], part.anchor);
   const descendants = new Set(partTree(clip.parts, part).map(p => p.id));
@@ -311,6 +320,7 @@ window.addEventListener('leila-studio-ready', async () => {
     setCameraMode(false);
   }
   el('motion').value = current.id;
+  pickerRefresh.get(el('motion'))?.();
   for (const id of ['transport', 'view-controls', 'pose-controls', 'part-controls', 'save-controls', 'fullscreen', 'workshop-open']) {
     el(id).disabled = false;
   }
@@ -378,6 +388,7 @@ let workshopScroll = 0, previousPartsOpen = false;
 function setWorkshop(enabled) {
   pause();
   if (placing) setPlacement(false);
+  setTransformPopup(false);
   const partsPanel = el('parts-panel');
   if (enabled) {
     workshopScroll = window.scrollY;
@@ -403,6 +414,7 @@ el('workshop-close').onclick = () => setWorkshop(false);
 window.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   if (placing) setPlacement(false);
+  else if (!el('transform-popup').hidden) setTransformPopup(false, true);
   else if (document.body.classList.contains('fullscreen')) setFullscreen(false);
   else if (document.body.classList.contains('workshop')) setWorkshop(false);
 });
@@ -576,6 +588,7 @@ el('save-part').onclick = () => {
   }
   revise((_, next) => { next.library.push(...tree); });
   el('library').value = tree[0].id;
+  pickerRefresh.get(el('library'))?.();
   updateLibraryButtons();
 };
 el('library').onchange = updateLibraryButtons;
@@ -826,8 +839,138 @@ el('project-file').onchange = async event => {
 loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
+// These lists expand into the inspector so the same scroll area can reach every option.
+for (const id of ['part-list', 'anchor', 'parent-part', 'library', 'body-target', 'motion']) {
+  const select = el(id);
+  const name = select.getAttribute('aria-label') ?? 'モーション';
+  let wrapper = select.parentElement;
+  if (!wrapper.classList.contains('picker-field')) {
+    wrapper = document.createElement('div');
+    wrapper.className = 'picker-field';
+    select.before(wrapper);
+    wrapper.append(select);
+  }
+  const button = document.createElement('button');
+  const list = document.createElement('div');
+  button.type = 'button';
+  list.id = id + '-options';
+  list.className = 'picker-options';
+  list.hidden = true;
+  button.setAttribute('aria-controls', list.id);
+  button.setAttribute('aria-expanded', 'false');
+  function refreshPicker() {
+    const caption = select.selectedOptions[0]?.textContent?.trim() || '選択なし';
+    button.textContent = caption;
+    button.setAttribute('aria-label', name + '：' + caption);
+    if (list.hidden) return;
+    let group;
+    const elements = [];
+    for (const option of select.options) {
+      const parent = option.parentElement;
+      if (parent.tagName === 'OPTGROUP' && parent !== group) {
+        group = parent;
+        const heading = document.createElement('p');
+        heading.className = 'picker-option-heading';
+        heading.textContent = parent.label;
+        elements.push(heading);
+      }
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.textContent = option.textContent;
+      item.setAttribute('aria-pressed', String(option.selected));
+      item.onclick = () => {
+        select.value = option.value;
+        setOpen(false);
+        select.dispatchEvent(new Event('change', {bubbles:true}));
+        button.focus({preventScroll:true});
+      };
+      elements.push(item);
+    }
+    list.replaceChildren(...elements);
+  }
+  function setOpen(open) {
+    list.hidden = !open;
+    wrapper.classList.toggle('is-expanded', open);
+    button.setAttribute('aria-expanded', String(open));
+    refreshPicker();
+  }
+  button.onclick = () => setOpen(list.hidden);
+  list.onkeydown = event => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    setOpen(false);
+    button.focus();
+  };
+  select.addEventListener('change', refreshPicker);
+  select.hidden = true;
+  select.after(button, list);
+  pickerRefresh.set(select, refreshPicker);
+  refreshPicker();
+}
+
+const transformPopup = el('transform-popup'), transformHandle = el('transform-handle');
+let popupPosition, popupDrag;
+function moveTransformPopup(x, y) {
+  const viewport = window.visualViewport;
+  const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+  const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
+  const edge = 8;
+  const minX = left + edge, minY = top + edge;
+  const maxX = left + width - transformPopup.offsetWidth - edge;
+  const maxY = top + height - transformPopup.offsetHeight - edge;
+  popupPosition = {x:Math.max(minX, Math.min(maxX, x)), y:Math.max(minY, Math.min(maxY, y))};
+  transformPopup.style.left = popupPosition.x + 'px';
+  transformPopup.style.top = popupPosition.y + 'px';
+}
+
+function setTransformPopup(open, restoreFocus = false) {
+  if (open === !transformPopup.hidden) return;
+  if (open && !partOf()) return;
+  const opener = el('transform-open');
+  opener.setAttribute('aria-expanded', String(open));
+  if (open) {
+    el('transform-content').append(el('transform-mode'), el('nudges'));
+    transformPopup.hidden = false;
+    moveTransformPopup(popupPosition?.x ?? 12, popupPosition?.y ?? 64);
+    transformHandle.focus({preventScroll:true});
+  } else {
+    popupDrag = null;
+    transformPopup.hidden = true;
+    el('transform-mode-home').append(el('transform-mode'));
+    el('nudge-home').append(el('nudges'));
+    if (restoreFocus) opener.focus({preventScroll:true});
+  }
+}
+el('transform-open').onclick = () => setTransformPopup(transformPopup.hidden, true);
+el('transform-close').onclick = () => setTransformPopup(false, true);
+transformHandle.onpointerdown = event => {
+  if (event.button !== 0) return;
+  popupDrag = {id:event.pointerId, x:event.clientX - popupPosition.x, y:event.clientY - popupPosition.y};
+  transformHandle.setPointerCapture(event.pointerId);
+};
+transformHandle.onpointermove = event => {
+  if (popupDrag?.id === event.pointerId) moveTransformPopup(event.clientX - popupDrag.x, event.clientY - popupDrag.y);
+};
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  transformHandle.addEventListener(type, event => {
+    if (popupDrag?.id === event.pointerId) popupDrag = null;
+  });
+}
+transformHandle.onkeydown = event => {
+  const direction = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  moveTransformPopup(popupPosition.x + 16 * direction[0], popupPosition.y + 16 * direction[1]);
+};
+function keepTransformOnScreen() {
+  if (!transformPopup.hidden) moveTransformPopup(popupPosition.x, popupPosition.y);
+}
+window.addEventListener('resize', keepTransformOnScreen);
+window.visualViewport?.addEventListener('resize', keepTransformOnScreen);
+window.visualViewport?.addEventListener('scroll', keepTransformOnScreen);
+
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.10');
+previewUrl.searchParams.set('studio-preview', '0.11');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

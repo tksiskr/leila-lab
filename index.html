@@ -25335,7 +25335,7 @@ if(!studioPreview){
       const [motion,time]=studioRenderedKnown;
       const url=new URL(link.href);
       url.searchParams.set('embedded','1');
-      url.searchParams.set('v','0.10');
+      url.searchParams.set('v','0.11');
       if(motion&&Number.isFinite(time)){
         url.searchParams.set('motion',motion);
         url.searchParams.set('time',Math.max(0,time).toFixed(3));
@@ -25367,7 +25367,7 @@ if(!studioPreview){
 }
 
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js?v=0.10');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.11');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};

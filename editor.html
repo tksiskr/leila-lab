@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.10">
-  <script type="module" src="./studio.js?v=0.10"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.11">
+  <script type="module" src="./studio.js?v=0.11"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1 id="studio-heading">LEILA STUDIO</h1>
       <h1 id="workshop-heading" hidden>小道具づくり</h1>
-      <span class="version">v0.10</span>
+      <span class="version">v0.11</span>
     </div>
     <div class="controls">
       <button id="workshop-open" class="primary" type="button" disabled>小道具づくりを開く</button>
@@ -86,8 +86,12 @@
         <summary>姿勢と位置</summary>
         <fieldset id="pose-controls" disabled>
           <div class="controls">
-            <button type="button" id="move" aria-pressed="true">移動</button>
-            <button type="button" id="turn" aria-pressed="false">角度</button>
+            <div id="transform-mode-home">
+              <div class="controls" id="transform-mode">
+                <button type="button" id="move" aria-pressed="true">移動</button>
+                <button type="button" id="turn" aria-pressed="false">角度</button>
+              </div>
+            </div>
             <label id="pose-scope">修正範囲
               <select id="scope">
                 <option value="moment">今とその前後</option>
@@ -101,10 +105,11 @@
             <button type="button" id="range-end">ここまで</button>
             <output id="range-label"></output>
           </div>
-          <div class="controls" id="nudges" aria-label="微調整">
+          <div id="nudge-home"><div class="controls" id="nudges" aria-label="微調整">
             <button type="button" data-nudge="0,-1">左</button><button type="button" data-nudge="0,1">右</button>
             <button type="button" data-nudge="1,1">上</button><button type="button" data-nudge="1,-1">下</button>
             <button type="button" data-nudge="2,1">手前</button><button type="button" data-nudge="2,-1">奥</button>
+          </div>
           </div>
           <div class="controls" id="pose-reset">
             <button type="button" id="reset-target">選んだ部位を戻す</button>
@@ -131,15 +136,16 @@
           </div>
           <p>小道具を作って形を足し、まとまりを選んで装着先を指定します。</p>
           <div class="controls">
-            <label>パーツ <select id="part-list"></select></label>
+            <div class="picker-field"><span>パーツ</span><select id="part-list" aria-label="パーツ"></select></div>
             <button id="delete-part" type="button">外す</button>
             <button id="mesh-visible" type="button">選んだ装甲を隠す</button>
           </div>
           <div id="part-controls-selected" hidden>
             <div class="controls">
+              <button type="button" id="transform-open" aria-expanded="false" aria-controls="transform-popup">移動・角度パネル</button>
               <button type="button" id="place-part" aria-pressed="false">画面で取り付け位置を選ぶ</button>
-              <label>装着先 <select id="anchor"></select></label>
-              <label>親パーツ <select id="parent-part"></select></label>
+              <div class="picker-field"><span>装着先</span><select id="anchor" aria-label="装着先"></select></div>
+              <div class="picker-field"><span>親パーツ</span><select id="parent-part" aria-label="親パーツ"></select></div>
               <button type="button" id="save-part">まとめて素材に保存</button>
             </div>
             <div class="controls">
@@ -156,7 +162,7 @@
             </details>
           </div>
           <div class="controls">
-            <label>保存した素材 <select id="library"></select></label>
+            <div class="picker-field"><span>保存した素材</span><select id="library" aria-label="保存した素材"></select></div>
             <button type="button" id="reuse-part">追加</button>
             <button type="button" id="delete-library">素材を削除</button>
           </div>
@@ -181,5 +187,13 @@
       </details>
     </section>
   </main>
+  <section id="transform-popup" role="dialog" aria-label="パーツの移動・角度" hidden>
+    <div class="transform-header">
+      <button id="transform-handle" type="button" aria-label="パネルを移動。ドラッグまたは矢印キー">パネルを移動</button>
+      <button id="transform-close" type="button">閉じる</button>
+    </div>
+    <p id="transform-target"></p>
+    <div id="transform-content"></div>
+  </section>
 </body>
 </html>
