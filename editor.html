@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>LEILA STUDIO</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <h1>LEILA STUDIO</h1>
+      <span class="version">v0.1 · モーション確認版</span>
+    </div>
+    <button id="refresh" type="button">更新</button>
+  </header>
+
+  <main>
+    <section class="stage" id="stage" aria-label="3Dプレビュー">
+      <iframe id="preview" title="レイラの3Dプレビュー"></iframe>
+      <p id="status" role="status">レイラとモーションを読み込んでいます…</p>
+      <button id="fullscreen" type="button" disabled>全画面</button>
+    </section>
+
+    <section class="workspace" aria-label="モーション操作">
+      <fieldset id="transport" disabled>
+        <div class="motion-row">
+          <label for="motion">モーション</label>
+          <select id="motion"></select>
+        </div>
+        <div class="timeline">
+          <input id="time" type="range" min="0" value="0" step="any" aria-label="再生位置">
+          <output id="timecode" for="time"></output>
+        </div>
+        <div class="controls">
+          <button type="button" id="previous" aria-label="1コマ戻る">コマ戻し</button>
+          <button type="button" id="play" class="primary">再生</button>
+          <button type="button" id="next" aria-label="1コマ進む">コマ送り</button>
+          <button type="button" id="loop" aria-pressed="true">繰り返し</button>
+          <label class="speed">確認速度
+            <select id="speed">
+              <option value=".25">0.25倍</option>
+              <option value=".5">0.5倍</option>
+              <option value="1" selected>1倍</option>
+              <option value="1.5">1.5倍</option>
+              <option value="2">2倍</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+      <details open>
+        <summary>視点と部位</summary>
+        <fieldset id="view-controls" disabled>
+          <div class="controls">
+            <button type="button" data-view="front">正面</button>
+            <button type="button" data-view="side">側面</button>
+            <button type="button" data-view="back">背面</button>
+            <button type="button" data-view="top">上面</button>
+            <button type="button" id="bones" aria-pressed="false">骨格</button>
+          </div>
+          <div class="controls">
+            <button type="button" id="camera" aria-pressed="true">カメラ操作</button>
+            <button type="button" id="pick" aria-pressed="false">部位を選ぶ</button>
+            <output id="selection" aria-live="polite">選択なし</output>
+          </div>
+        </fieldset>
+        <p id="guide">1本指で回転、2本指で拡大・移動できます。</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

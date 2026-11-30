@@ -556,6 +556,19 @@ async function loadAsset(path) {
   return response;
 }
 const $=id=>document.getElementById(id), view=$('view');
+// LEILA STUDIO uses the same scene and retargeting code in a dedicated frame.
+const studioPreview=window.parent!==window && new URLSearchParams(location.search).has('studio-preview');
+if(studioPreview){
+  const style=document.createElement('style');
+  style.textContent=`
+    body.studio-preview { margin:0; overflow:hidden; display:block; }
+    body.studio-preview > :not(#view), body.studio-preview #view > :not(canvas) { display:none !important; }
+    body.studio-preview #view { width:100vw; height:100vh; max-height:none; box-shadow:none; }
+  `;
+  document.head.append(style);
+  document.body.classList.add('studio-preview');
+}
+
 let cinemaOwnsView=false;
 try{
 const [T,{Reflector},{GLTFLoader},{OrbitControls}] = await Promise.all([
@@ -8420,6 +8433,7 @@ document.addEventListener('visibilitychange',()=>{
 // Capture phase lets OrbitControls keep tracking both fingers for pinch while
 // disabling its single-finger rotation when the first finger touches Leila.
 canvas.addEventListener('pointerdown', event => {
+  if(studioPreview)return;
   trackedPointers.add(event.pointerId);
   if (trackedPointers.size > 1) {
     waveReplyFinger=null;
@@ -25155,7 +25169,37 @@ const charm220=(()=>{
   return {step,stepDog,interrupt:()=>{if(active||queue.length)finish(false,true);}};
 })();
 
-r.setAnimationLoop(t=>{scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
+if(studioPreview){
+  const {mountStudioPreview}=await import('./studio-preview.js');
+  const stageDance=(clip,time)=>{
+    root.rotation.y=0;
+    dance={heading:0};
+    const sample=sampleDance(clip,time);
+    setTravelPosition(sample.offset.x,sample.offset.z,true);
+    alignSupportToFloor();
+    groups.pelvis.position.y+=sample.ground;
+  };
+  const stageCapoeira=(clip,time)=>{
+    dance={heading:capoeiraHeading};
+    sampleCapoeira(clip,time,capoeiraFloor.position);
+  };
+  const stageBed=(pose,time)=>{
+    root.position.copy(bedTarget.point);
+    root.rotation.y=bedTarget.heading;
+    layOnBed(pose,time);
+    fitBedContact(1);
+  };
+  const stageSofa=(amount,time)=>{
+    root.position.copy(sofaDock);
+    root.rotation.y=sofaHeading;
+    sitAtSofa(amount,time);
+  };
+  mountStudioPreview({
+    T,root,scene,camera,orbit,renderer:r,groups,parts,rigKeys,shepherd,updateCutaway,
+    stageDance,stageCapoeira,stageBed,stageSofa,danceClips,capoeiraClips,restClips,
+    bedCenter,sofaSeat,capoeiraCenter:capoeiraFloor.position,furnitureSitTime
+  });
+} else r.setAnimationLoop(t=>{scenicQuality130.frame(t);const dt=Math.min(.05,Math.max(0,(t-prev)/1000));prev=t;restoreReactionPose();updateMood(dt);floorHello133.tick();dogRope128.tick(dt);ambience128.reconcile();easelCompanion126.tick();lab122Invite.tick(dt);dogRestMat.scout();dogTumble.reconcile();dogChase.reconcile();dogKitchen.reconcile();windowSnow.update(dt);updateTerrarium(dt);stepDevPreview(dt);
 home121.cleanup();press137.tick();fresh126.tick();memo131.tick();drawer135.tick();
 if (mode !== "roam" && !book.position.equals(bookHome)) placeBookOnTable();
 if (mode!=='roam' || roam.phase!=='route' || roam.visit[roam.visitIndex]?.type!=='paintEasel') easelBrush.visible=false;
