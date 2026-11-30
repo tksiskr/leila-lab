@@ -189,3 +189,14 @@ body.fullscreen .preview-column { position: static; }
 #transform-handle:active { cursor: grabbing; }
 #transform-content #nudges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #transform-content #nudges button { padding-inline: .3rem; }
+
+#nudges, #nudges button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#nudges button.is-repeating {
+  background: var(--accent);
+  color: #082920;
+}

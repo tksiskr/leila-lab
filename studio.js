@@ -21,10 +21,13 @@ let preview, current, placing = false, position = 0, playing = false, previousTi
 let loadingTimer;
 let project = emptyProject(), selected = '', tool = 'move', comparing = false, drag;
 let rangeStart = 0, rangeEnd = 0, draftWrite = Promise.resolve(), draftRevision = 0;
-let embeddedActive = true, appliedWrite = Promise.resolve();
+let embeddedActive = true, appliedWrite = Promise.resolve(), nudgeHold;
 if (embedded) {
   window.leilaStudioHost = {
-    flush() { return Promise.all([draftWrite, appliedWrite]); },
+    flush() {
+      finishNudge();
+      return Promise.all([draftWrite, appliedWrite]);
+    },
     setActive(active) {
       embeddedActive = active;
       if (!active) pause();
@@ -75,6 +78,7 @@ function commit(next) {
 }
 
 function revise(fn) {
+  finishNudge();
   if (drag) return;
   const next = structuredClone(project);
   const clip = next.clips[current.id] ??= emptyClip();
@@ -100,6 +104,7 @@ function addOffset(next, target, kind, offset, range) {
 }
 
 function setSelection(key) {
+  finishNudge();
   if (placing) setPlacement(false);
   selected = key ?? '';
   preview.select(selected);
@@ -186,6 +191,7 @@ function updateLibraryButtons() {
 }
 
 function setCompare(enabled) {
+  finishNudge();
   comparing = enabled;
   el('compare').setAttribute('aria-pressed', String(enabled));
   el('compare').textContent = enabled ? '修正後を見る' : '修正前を見る';
@@ -232,6 +238,7 @@ function tick(now) {
 }
 
 function open(id) {
+  finishNudge();
   pause();
   if (placing) setPlacement(false);
   drag = null;
@@ -437,6 +444,7 @@ el('body-target').onchange = event => editSelection(event.target.value);
 el('part-list').onchange = event => editSelection(event.target.value);
 
 for (const kind of ['move', 'turn']) el(kind).onclick = () => {
+  finishNudge();
   tool = kind;
   preview.setTool(tool);
   for (const key of ['move', 'turn']) el(key).setAttribute('aria-pressed', String(key === tool));
@@ -459,7 +467,7 @@ function applyDelta(next, target, kind, delta, range) {
   const part = next.clips[current.id]?.parts.find(p => p.id === target);
   if (part) {
     const key = kind === 'turn' ? 'rotation' : 'position';
-    part[key] = part[key].map((value, axis) => value + delta[axis]);
+    part[key] = part[key].map((value, axis) => Math.max(-100, Math.min(100, value + delta[axis])));
   } else addOffset(next, target, kind, delta, range);
 }
 
@@ -484,16 +492,72 @@ window.addEventListener('leila-studio-asset-state', ({detail}) => {
   el('asset-status').textContent = detail.length ? '読み込めないGLBがあります。画像とバッファを内蔵したGLBを選んでください。' : '';
 });
 
-for (const button of el('nudges').querySelectorAll('button')) {
-  button.onclick = () => {
+const nudgeDelay = 300, nudgeInterval = 70;
+function nudgeOffset(button) {
+  const [axis, sign] = button.dataset.nudge.split(',').map(Number);
+  const offset = [0, 0, 0];
+  if (tool === 'turn') offset[[1, 0, 2][axis]] = sign * .05;
+  else offset[axis] = sign * .01;
+  return offset;
+}
+
+function tickNudge() {
+  if (!nudgeHold) return;
+  const {next, target, kind, offset, range} = nudgeHold;
+  applyDelta(next, target, kind, offset, range);
+  preview.setClip(next.clips[current.id]);
+}
+
+function finishNudge() {
+  if (!nudgeHold) return;
+  const {timer, next, button, pointer} = nudgeHold;
+  nudgeHold = undefined;
+  clearTimeout(timer);
+  button.classList.remove('is-repeating');
+  if (button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
+  commit(next);
+}
+
+function scheduleNudge(delay) {
+  nudgeHold.timer = setTimeout(() => {
+    tickNudge();
+    if (nudgeHold) scheduleNudge(nudgeInterval);
+  }, delay);
+}
+
+const nudges = el('nudges');
+for (const button of nudges.querySelectorAll('button')) {
+  button.onpointerdown = event => {
+    if (event.button !== 0 || button.disabled || !selected || comparing || drag || nudgeHold) return;
+    // Run the first step here and suppress Safari's compatibility mouse events.
+    event.preventDefault();
     pause();
-    const [axis, sign] = button.dataset.nudge.split(',').map(Number);
-    const offset = [0, 0, 0];
-    if (tool === 'turn') offset[[1, 0, 2][axis]] = sign * .05;
-    else offset[axis] = sign * .01;
-    revise((_, next) => applyDelta(next, selected, tool, offset, workingRange()));
+    const pointer = event.pointerId;
+    button.setPointerCapture(pointer);
+    nudgeHold = {button, pointer, next:structuredClone(project), target:selected,
+      kind:tool, offset:nudgeOffset(button), range:workingRange()};
+    button.classList.add('is-repeating');
+    tickNudge();
+    scheduleNudge(nudgeDelay);
+  };
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, event => {
+      if (nudgeHold?.pointer === event.pointerId) finishNudge();
+    });
+  }
+  button.onclick = event => {
+    // Keyboard and assistive activation still produce a single step.
+    if (event.detail !== 0 || event.pointerType || !selected || comparing || nudgeHold) return;
+    pause();
+    revise((_, next) => applyDelta(next, selected, tool, nudgeOffset(button), workingRange()));
   };
 }
+for (const event of ['contextmenu', 'selectstart', 'dragstart']) {
+  nudges.addEventListener(event, e => e.preventDefault());
+}
+window.addEventListener('blur', finishNudge);
+document.addEventListener('visibilitychange', () => { if (document.hidden) finishNudge(); });
+
 el('compare').onclick = () => setCompare(!comparing);
 el('motion-speed').onchange = event => revise(clip => { clip.speed = Number(event.target.value); });
 el('reset-target').onclick = () => revise(clip => { clip.edits = clip.edits.filter(edit => edit.target !== selected); });
@@ -507,6 +571,7 @@ el('mesh-visible').onclick = () => revise(clip => {
   else clip.hidden.push(selected);
 });
 el('undo').onclick = () => {
+  finishNudge();
   if (!past.length || drag) return;
   future.push(project);
   project = past.pop();
@@ -514,6 +579,7 @@ el('undo').onclick = () => {
   keepDraft();
 };
 el('redo').onclick = () => {
+  finishNudge();
   if (!future.length || drag) return;
   past.push(project);
   project = future.pop();
@@ -799,6 +865,7 @@ function queueApplied(action) {
   appliedWrite = appliedWrite.then(() => storageAction(action));
 }
 el('apply').onclick = () => {
+  finishNudge();
   const snapshot = project;
   queueApplied(async () => {
     await draftWrite;
@@ -934,6 +1001,7 @@ function setTransformPopup(open, restoreFocus = false) {
     moveTransformPopup(popupPosition?.x ?? 12, popupPosition?.y ?? 64);
     transformHandle.focus({preventScroll:true});
   } else {
+    finishNudge();
     popupDrag = null;
     transformPopup.hidden = true;
     el('transform-mode-home').append(el('transform-mode'));
@@ -970,7 +1038,7 @@ window.visualViewport?.addEventListener('resize', keepTransformOnScreen);
 window.visualViewport?.addEventListener('scroll', keepTransformOnScreen);
 
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.11');
+previewUrl.searchParams.set('studio-preview', '0.12');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;
