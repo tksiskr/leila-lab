@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.8">
-  <script type="module" src="./studio.js?v=0.8"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.9">
+  <script type="module" src="./studio.js?v=0.9"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
-      <h1>LEILA STUDIO</h1>
-      <span class="version">v0.8</span>
+      <h1 id="studio-heading">LEILA STUDIO</h1>
+      <h1 id="workshop-heading" hidden>小道具づくり</h1>
+      <span class="version">v0.9</span>
     </div>
     <div class="controls">
+      <button id="workshop-open" class="primary" type="button" disabled>小道具づくりを開く</button>
+      <button id="workshop-close" type="button" hidden>モーション編集に戻る</button>
       <button id="refresh" type="button">更新</button>
     </div>
   </header>
@@ -29,7 +32,7 @@
     </section>
     </div>
 
-    <section class="workspace" aria-label="モーション操作">
+    <section class="workspace" id="workspace" aria-label="モーション操作">
       <fieldset id="transport" disabled>
         <div class="motion-row">
           <label for="motion">モーション</label>
@@ -56,7 +59,7 @@
           </label>
         </div>
       </fieldset>
-      <details open>
+      <details id="view-panel" open>
         <summary>視点と部位</summary>
         <fieldset id="view-controls" disabled>
           <div class="controls">
@@ -79,13 +82,13 @@
         </fieldset>
         <p id="guide">1本指で回転、2本指で拡大・移動できます。</p>
       </details>
-      <details open>
+      <details id="pose-panel" open>
         <summary>姿勢と位置</summary>
         <fieldset id="pose-controls" disabled>
           <div class="controls">
             <button type="button" id="move" aria-pressed="true">移動</button>
             <button type="button" id="turn" aria-pressed="false">角度</button>
-            <label>修正範囲
+            <label id="pose-scope">修正範囲
               <select id="scope">
                 <option value="moment">今とその前後</option>
                 <option value="all">モーション全体</option>
@@ -103,12 +106,12 @@
             <button type="button" data-nudge="1,1">上</button><button type="button" data-nudge="1,-1">下</button>
             <button type="button" data-nudge="2,1">手前</button><button type="button" data-nudge="2,-1">奥</button>
           </div>
-          <div class="controls">
+          <div class="controls" id="pose-reset">
             <button type="button" id="reset-target">選んだ部位を戻す</button>
             <button type="button" id="reset-clip">このモーションを戻す</button>
             <button type="button" id="compare" aria-pressed="false">修正前を見る</button>
           </div>
-          <label class="speed">モーション自体の速度
+          <label class="speed" id="pose-speed">モーション自体の速度
             <select id="motion-speed">
               <option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option>
               <option value="1">1倍</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option>
@@ -116,7 +119,7 @@
           </label>
         </fieldset>
       </details>
-      <details>
+      <details id="parts-panel">
         <summary>パーツ・小道具</summary>
         <fieldset id="part-controls" disabled>
           <div class="controls">
@@ -155,7 +158,7 @@
           </div>
         </fieldset>
       </details>
-      <details open>
+      <details id="save-panel" open>
         <summary>保存と履歴</summary>
         <fieldset id="save-controls" disabled>
           <div class="controls">

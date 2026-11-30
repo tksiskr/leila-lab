@@ -109,3 +109,36 @@ body.fullscreen .preview-column { position: static; }
   border-radius: .55rem;
   background: #0d161e;
 }
+
+.workshop {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.workshop .masthead { width: 100%; border-bottom: 1px solid var(--edge); }
+.workshop main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(22rem, 1fr);
+  gap: .5rem;
+  width: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+.workshop .preview-column { position: static; min-height: 0; }
+.workshop:not(.fullscreen) .stage { height: 100%; min-height: 0; }
+.workshop .workspace {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+.workshop .workspace > * { flex: none; }
+.workshop #parts-panel { order: -1; margin-top: 0; }
+.workshop #pose-scope, .workshop #range, .workshop #pose-reset, .workshop #pose-speed { display: none; }
+@media (max-width: 760px) {
+  .workshop main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 42%) minmax(0, 1fr);
+  }
+}

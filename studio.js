@@ -310,7 +310,7 @@ window.addEventListener('leila-studio-ready', async () => {
     setCameraMode(false);
   }
   el('motion').value = current.id;
-  for (const id of ['transport', 'view-controls', 'pose-controls', 'part-controls', 'save-controls', 'fullscreen']) {
+  for (const id of ['transport', 'view-controls', 'pose-controls', 'part-controls', 'save-controls', 'fullscreen', 'workshop-open']) {
     el(id).disabled = false;
   }
   status.hidden = true;
@@ -373,7 +373,38 @@ function setFullscreen(enabled) {
   fullscreen.textContent = enabled ? '全画面を閉じる' : '全画面';
 }
 fullscreen.addEventListener('click', () => setFullscreen(!document.body.classList.contains('fullscreen')));
-window.addEventListener('keydown', event => { if (event.key === 'Escape') setFullscreen(false); });
+let workshopScroll = 0, previousPartsOpen = false;
+function setWorkshop(enabled) {
+  pause();
+  if (placing) setPlacement(false);
+  const partsPanel = el('parts-panel');
+  if (enabled) {
+    workshopScroll = window.scrollY;
+    previousPartsOpen = partsPanel.open;
+    partsPanel.open = true;
+  } else {
+    partsPanel.open = previousPartsOpen;
+  }
+  document.body.classList.toggle('workshop', enabled);
+  el('studio-heading').hidden = el('workshop-open').hidden = enabled;
+  el('workshop-heading').hidden = el('workshop-close').hidden = !enabled;
+  el('workspace').setAttribute('aria-label', enabled ? '小道具づくりの操作' : 'モーション操作');
+  if (enabled) {
+    el('workspace').scrollTop = 0;
+    el('workshop-close').focus({preventScroll:true});
+  } else {
+    window.scrollTo(0, workshopScroll);
+    el('workshop-open').focus({preventScroll:true});
+  }
+}
+el('workshop-open').onclick = () => setWorkshop(true);
+el('workshop-close').onclick = () => setWorkshop(false);
+window.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (placing) setPlacement(false);
+  else if (document.body.classList.contains('fullscreen')) setFullscreen(false);
+  else if (document.body.classList.contains('workshop')) setWorkshop(false);
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 el('refresh').addEventListener('click', async () => {
   await draftWrite;
@@ -595,7 +626,10 @@ function addShape(shape, name, data) {
   insertParts([part]);
 }
 
-el('new-prop').onclick = () => addShape('group', '新しい小道具');
+el('new-prop').onclick = () => {
+  if (!document.body.classList.contains('workshop')) setWorkshop(true);
+  addShape('group', '新しい小道具');
+};
 el('add-part').onclick = () => {
   const selector = el('shape');
   addShape(selector.value, selector.selectedOptions[0].textContent);
@@ -733,7 +767,7 @@ loadingTimer = setTimeout(() => {
   status.textContent = '3D表示の読み込みに時間がかかっています。表示されない場合は「更新」を押してください。';
 }, 12000);
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.8');
+previewUrl.searchParams.set('studio-preview', '0.9');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;
