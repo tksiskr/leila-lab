@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 225｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 226｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -282,9 +282,12 @@ body.leilaFullView #studioViewActions{display:flex}
  #lab223Menu #developer>.lab223Content>.leilaDevGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+#partner226Panel label{display:grid;grid-template-columns:minmax(3.5em,auto) minmax(0,1fr);align-items:center;gap:.35rem}
+#partner226Panel select{width:100%;min-width:0}#partner226Try{min-height:44px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 225</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 226</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -352,6 +355,11 @@ body.leilaFullView #studioViewActions{display:flex}
 <button id="dogSit135Release" type="button" disabled>よし</button>
 <small id="dogNote" role="status">犬のモデルを読み込み中…</small><button id="dogRetry" type="button" hidden>犬を再読み込み</button>
 </div><details class="lab223Sub" id="lab223DogPlay"><summary>じゃれ合い観察</summary>    <div class="leilaCard leilaWatch">
+      <details class="lab223Sub" id="partner226Panel"><summary>新しいじゃれ合い（5か所・50種）</summary>
+      <label>場所 <select id="partner226Venue"><option value="bed">ベッド</option><option value="sofa">ソファー</option><option value="quilt">キルトラグ</option><option value="bath">露天風呂の中</option><option value="beach">砂浜</option></select></label>
+      <label>アクション <select id="partner226Motion" aria-label="じゃれ合いアクション"></select></label>
+      <button id="partner226Try" type="button">このアクションを見る</button><small id="partner226Note" role="status"></small>
+    </details>
       <button id="dogPlayWatch" type="button" aria-pressed="false" disabled>ずっとじゃれ合う：OFF</button><label>じゃれ合いの型 <select id="dogHoldDirection"><option value="front">正面</option><option value="rear">背後</option><option value="winner">レイラの勝ち</option><option value="bedFront">ベッド上・正面</option><option value="bedRear">ベッド上・背後</option><option value="winnerBed">ベッド上・レイラの勝ち</option><option value="bedEdge">ベッドの縁・正面</option><option value="sofaEdge">ソファ・正面</option><option value="sofaFront">ソファ座面・正面</option><option value="sofaRear">ソファ座面・背後</option><option value="sofaWinner">ソファ座面・レイラの勝ち</option><option value="bedCycle">ベッドでずっと（4パターン）</option><option value="sofaCycle">ソファでずっと（4パターン）</option><option value="bathCycle">湯船でずっと（4パターン）</option></select><button id="dogPlayHold" type="button" aria-pressed="false" disabled>押さえ込んだまま：OFF</button></label><small id="devLoopStatus" role="status"></small>
       <button id="hipBumpTest" type="button" disabled>腰をこつん・横並び</button>
       <button id="hipNudgeTest" type="button" disabled>鼻でこつん・横の装甲</button>
@@ -17895,6 +17903,9 @@ const terrace191=(()=>{
     const a=s.tap224;
     if(a.done){s.directDone=true;return;}
     const t=a.t+=dt,f=(t-.08-a.lead)/a.travel;
+    if(s.sand226&&!s.sand226.done){
+      if(!gardenPool222.sandHero(s,a.scene226,stage,walk,dt))return;
+    }
     const {p,q,u}=syncTapPath(a.hero,f);
     const yaw=p.distanceToSquared(q)<.001?0:headingTo(p,q);
     if(s.job==='gardenPool'&&gardenPool222.tapWet(p,q,u,yaw,t)){}
@@ -17911,12 +17922,16 @@ const terrace191=(()=>{
     }
     root.rotation.set(0,0,0,'YXZ');blendSofaPose(sofaStand,1);
     settleStandingFeet();lower.bathStroke=0;lower.bathShake=0;
-    s.playing=dogTumble.fromBath('bedFront',s,a.center,a.center,a.rim);
+    const beachScene=s.job==='gardenPool'?(a.scene226??=partner226.pick('beach')):null;
+    if(beachScene&&gardenPool222.isSandRun(beachScene)&&!gardenPool222.sandHero(s,beachScene,stage,walk,dt))return;
+    const key=beachScene?['bedFront','bedRear','winnerBed'][beachScene.index%3]:'bedFront';
+    s.playing=dogTumble.fromBath(key,s,a.center,a.center,a.rim,null,s.sand226?null:beachScene);
     a.done=true;
     if(s.playing)lab900LifeNote(s.job==='gardenPool'?'pool222Play':'bath212Play');
     else s.directDone=true;
   }
   function tapDog(s,dt){
+    if(s.sand226&&!s.sand226.done)return gardenPool222.sandDog(s,dt);
     const a=s.tap224,d=lower,o=d.object,previous=o.position.clone();
     const {p,q,u}=syncTapPath(a.dog,(a.t-.08)/a.travel);
     o.position.copy(p).lerp(q,rearRamp(u,0,1));
@@ -17931,6 +17946,7 @@ const terrace191=(()=>{
     if(!live)begin(stage);
     const s=live;let t=roam.elapsed;s.total=t;
     if(s.job==='wash')t=bath211.washClock(s,t);
+    if(s.job==='pool'){t=bath211.playClock(s,stage,t);s.total=t;}
     blendSofaPose(stage.pose,1);
     if(s.tap224?.room&&roam.pending?.target?.tap224Settled&&!contact&&!handLink){
       slide(1);tapFrame(s,stage,dt);return;
@@ -18205,7 +18221,8 @@ const bath211=(()=>{
       }
       positions.needsUpdate=true;
     }
-    const paddle=s?.job==='pool'&&s.dog?.outside&&a>=12&&a<20;
+    const wetGame=s?.play226&&!s.exit&&!s.tap224?partner226.wet(s.play226.scene,s.play226.age):0;
+    const paddle=s?.job==='pool'&&s.dog?.outside&&(a>=12&&a<20||wetGame>.15);
     pool=paddle?d.object.position:null;
     for(let i=0;i<ripples.length;i++){
       const o=ripples[i], moving=i>=6, life=(t*(moving?.9:.25)+i*.3333)%1;
@@ -18262,6 +18279,29 @@ const bath211=(()=>{
   function arms(side,target,direction,normal,weight,guide){
     const q=orientPalm(side,direction,normal);
     reachHand(side,target.clone().sub(palmRig[side].center.clone().applyQuaternion(q)),q,weight,false,guide,true);
+  }
+  function beginWater(s,scene,time){
+    if(!scene||s.play226||!s.dog?.outside||d.state!=='terrace191')return false;
+    const span=scene.duration+.40;
+    s.play226={scene,at:time,span,age:0};
+    s.stage.time+=span;
+    dogFollowCamera(wetFoot.clone().lerp(dogShelf,.52).setY(.17),V(-1.22,1.34,1.66));
+    return true;
+  }
+  function tapWater(s){
+    if(!s||s.job!=='pool'||s.exit||s.playing||s.tap224||s.total<20.43||s.total>=25.1)return false;
+    return !!s.play226||beginWater(s,partner226.pick('bath'),s.total);
+  }
+  function playClock(s,stage,raw){
+    if(!s.play226&&!s.noWater226&&raw>=21.5&&raw<21.62&&!s.exit&&!s.tap224&&s.dog?.outside){
+      const scene=stage.playKey?.venue==='bath'?stage.playKey:Math.random()<.72?partner226.pick('bath'):null;
+      if(scene)beginWater(s,scene,raw);
+      else s.noWater226=true;
+    }
+    const p=s.play226;
+    if(!p)return raw;
+    p.age=raw-p.at;
+    return raw-Math.min(p.span,Math.max(0,p.age));
   }
   function seat(t,s){
     const sit=range(t,15.15,16.85,26.1,28.0);
@@ -18394,6 +18434,10 @@ const bath211=(()=>{
     a.outside=o.position.x>6.38;
     d.rotate(yaw,dt,5);d.bathStroke=swim;d.bathShake=shiver;d.bathClock=t;
     d.pose(dt,o.position.distanceTo(old),look);
+    const p=s.play226;
+    if(p&&p.age<p.span&&!s.exit&&!s.tap224){
+      partner226.dog(p.scene,p.age);partner226.hero(p.scene,p.age);partner226.show(p.scene,s,p.age);
+    }
     return true;
   }
   const wantsCycle=()=>previewHas('dogPlayHold')&&developerPreview.option==='bathCycle';
@@ -18522,7 +18566,7 @@ const bath211=(()=>{
     };
     return {hero:[...paths(hero),playStand],dog:[...paths(dog),playDogStand],center:playCenter,rim:playRim};
   }
-  return {perform,dog,tick,choose,prepareExit,exit,exitDog,washClock,stagePlay,endPlay,wantsCycle,performCycle,tapPlan};
+  return {perform,dog,tick,choose,prepareExit,exit,exitDog,washClock,stagePlay,endPlay,wantsCycle,performCycle,tapPlan,tapWater,playClock};
 })();
 
 // Two small dog-only gestures, lower priority than all shared scenes.
@@ -19396,7 +19440,7 @@ const dogRestMat=(()=>{
     const chance=f==='annoyed'?0:a.chase||a.streak>1?.58:f==='affectionate'?.49:f==='happy'||night?.36:.23;
     if(chance>0&&Math.random()<chance)queued={owner:roam,until:mood.seconds+3};
   }
-  function start(manual=false,urgent=false){
+  function start(manual=false,urgent=false,scene226=null){
     if(active||!d.ready||!floorGroup.visible||!inWalkingArea(watch))return false;
     if(!manual&&(!entitled()||!privateDogBondAllowed()))return false;
     if(manual){
@@ -19410,7 +19454,7 @@ const dogRestMat=(()=>{
     }
     const n=lastKind<0?Number(Math.random()>.47):1-lastKind;
     const a={until:mood.seconds+29,issued:mood.seconds,manual,urgent,kind:n,message:'犬が休憩用のキルトに向かっています。',
-      originalNote:$('dogNote').textContent,arrived:false,restSeen:false,stageTime:0};
+      originalNote:$('dogNote').textContent,arrived:false,restSeen:false,stageTime:0,scene226};
     a.target={kind:'dogRestMat',name:'犬のキルトマット',point:watch,lookAt,heading,
       onArrival(){
         if(active!==a){enterQuietRest('linger','その場でひと休みしています',5);return;}
@@ -19531,7 +19575,7 @@ const dogRestMat=(()=>{
     if(active){cancel();return;}
     if(!start(true)&&d.ready)$('dogNote').textContent='今はキルトで休憩できません。';
   }
-  return {after,advance,scout,dog,cancel,preview,resumeQuilt,tapSite:()=>({center,watch,dogHome}),tapPlay:()=>active?false:start(true,true),busy:()=>!!active,framed:()=>!!active&&['matApproach','matRest'].includes(d.state)};
+  return {after,advance,scout,dog,cancel,preview,resumeQuilt,tapSite:()=>({center,watch,dogHome}),tapPlay:(scene=null)=>active?false:start(true,true,scene??partner226.pick("quilt")),busy:()=>!!active,framed:()=>!!active&&['matApproach','matRest'].includes(d.state)};
 })();
 $('dogRestMatPreview').onclick=dogRestMat.preview;
 // LAB 126 • A familiar audience at the easel, without rerouting the painter.
@@ -22370,7 +22414,7 @@ const dogTumble=(()=>{
     return queue.hold?previewHas('dogPlayHold')&&developerPreview.option===queue.key:
       queue.watch?previewHas('dogPlayWatch'):true;
   }
-  function requestSurface(key,manual,watch,hold){
+  function requestSurface(key,manual,watch,hold,scene226=null){
     const [room]=surfaceKinds[key]??surfaceKinds[surfaceLoops[key][0]];
     if(!d.ready||!restClips||!d.captureBellyEntry||!(room==='bed'?bed.visible:floorGroup.visible)){
       if(hold&&previewHas('dogPlayHold'))clearDevPreview();
@@ -22378,7 +22422,7 @@ const dogTumble=(()=>{
     }
     if(manual)prepareDogCommand();
     const target=room==='bed'?bedTarget:sofaTarget;
-    surfaceQueue={key,target,watch,hold,manual,until:mood.seconds+80};
+    surfaceQueue={key,target,watch,hold,manual,scene226,until:mood.seconds+80};
     if(roam.target!==target||!['route',room==='bed'?'bed':'seated'].includes(roam.phase))requestDestination(target);
     return true;
   }
@@ -22397,7 +22441,7 @@ const dogTumble=(()=>{
       if(surfaceReady((surfaceKinds[queue.key]??surfaceKinds[surfaceLoops[queue.key][0]])[0])){
         surfaceQueue=null;
         const loop=surfaceLoops[queue.key];
-        startSurface(loop?.[0]??queue.key,queue.hold,queue.watch,loop?{loop,index:0}:null,queue.manual);return true;
+        startSurface(loop?.[0]??queue.key,queue.hold,queue.watch,loop?{loop,index:0}:queue.scene226?{scene226:queue.scene226}:null,queue.manual);return true;
       }
       if(roam.phase!=='route')roam.pause=Math.max(roam.pause,roam.elapsed+4);
       return false;
@@ -22415,7 +22459,8 @@ const dogTumble=(()=>{
     if(Math.random()>(feeling==='playful'?.56:.72)){
       startSurface(loop[0],false,false,{loop,index:0,auto:{rounds:0}});
     }else{
-      startSurface(surfaceOrder[room][surfaceCursor[room]++%surfaceOrder[room].length]);
+      const key=surfaceOrder[room][surfaceCursor[room]++%surfaceOrder[room].length];
+      startSurface(key,false,false,Math.random()<.75?{scene226:partner226.pick(room)}:null);
     }
   }
   function wantsAnotherRound(session,feeling){
@@ -22450,7 +22495,7 @@ const dogTumble=(()=>{
     from[index]={position:root.worldToLocal(pelvisAt.clone()),rotation:q.invert().multiply(pelvisQ)};
     const a={kind,front:!edge&&kind==='front',winner:kind==='winner',hold:true,yaw,dogYaw:kind==='front'?yaw+Math.PI:yaw,
       t:2.25,origin:home,entry:from,waiting:0,surface:{key,room,height,held,watch,edge,rollIn,climb:!!prev&&prev.edge!==edge,t:0,blend:0,dog:prev?.dog??normalDog,dogFrom:normalDog,
-        loop:chain?.loop,index:chain?.index,auto:chain?.auto,mat:matSession,bath,phase:prev?.phase??roam.phase,rootFrom,yawFrom,elapsed:prev?.elapsed??roam.elapsed,pause:prev?.pause??roam.pause}};
+        loop:chain?.loop,index:chain?.index,auto:chain?.auto,mat:matSession,bath,scene226:chain?.scene226,phase:prev?.phase??roam.phase,rootFrom,yawFrom,elapsed:prev?.elapsed??roam.elapsed,pause:prev?.pause??roam.pause}};
     const ret=a.surface;
     const original=prev?.original??from.map((j,i)=>i!==index?j:{position:pelvisAt,rotation:pelvisQ});
     ret.original=original;
@@ -22477,7 +22522,7 @@ const dogTumble=(()=>{
     active=a;roam.phase='dogTumble';roam.pause=Infinity;roam.roughhouseChecked=true;roam.surfaceChecked=true;
     if(room==='sofa')nextSofaSurface=mood.seconds+120;else if(room==='bed')nextBedPlayAt=mood.seconds+110;
     d.change('tumble');d.pillowPoint=null;d.lapPoint=null;d.destination=null;d.path=[];d.rivalQueued=false;
-    if((held||watch||key==='cozyBed'&&manual)&&!prev)
+    if((held||watch||key==='cozyBed'&&manual||chain?.scene226&&manual)&&!prev)
       dogFollowCamera(home.clone().add(V(0,height+.27,key==='cozyBed'?.42:0)),V(room==='sofa'?1.54:-1.65,1.13,1.29));
   }
   function endSurface(a){
@@ -22531,7 +22576,8 @@ const dogTumble=(()=>{
         return surfaceLeila(active,0);
       }
     }
-    const matEnd=s.mat&&(a.cozy?a.t+dt>=15.16:s.t>=surfaceEntrySeconds+minPlay);
+    const newEnd=s.scene226&&s.t>=surfaceEntrySeconds+s.scene226.duration+.15;
+    const matEnd=s.mat&&(s.scene226?newEnd:a.cozy?a.t+dt>=15.16:s.t>=surfaceEntrySeconds+minPlay);
     if(matEnd&&!a.cancel){
       const session=s.mat, feeling=currentMood();
       const enthusiasm=({playful:.88,happy:.75,affectionate:.68,neutral:.49,bored:.51})[feeling]??0;
@@ -22547,8 +22593,8 @@ const dogTumble=(()=>{
       beginSurfaceExit(a,true);
     }
     // Capture the last mattress-height pose before the floor-space solver runs.
-    if(!s.mat&&a.cozy&&a.t+dt>=15.27&&!a.cancel)beginSurfaceExit(a,true);
-    if(!s.mat&&!a.cozy&&!s.loop&&!s.held&&s.t>=surfaceEntrySeconds+minPlay&&!a.cancel)beginSurfaceExit(a,true);
+    if(!s.mat&&a.cozy&&!s.scene226&&a.t+dt>=15.27&&!a.cancel)beginSurfaceExit(a,true);
+    if(!s.mat&&!a.cancel&&(newEnd||!s.scene226&&!a.cozy&&!s.loop&&!s.held&&s.t>=surfaceEntrySeconds+minPlay))beginSurfaceExit(a,true);
     if(a.cancel){
       a.cancel.t+=dt;
       if(a.cancel.t>=1.19)finish();
@@ -22697,8 +22743,12 @@ const dogTumble=(()=>{
       d.fitBellyFloor(Math.min(s.height,before.y,saved.point.y));
       if(d.lickTongue)d.lickTongue.visible=false;
     }
+    if(s.scene226&&s.t>=surfaceEntrySeconds){
+      const t=s.t-surfaceEntrySeconds;
+      partner226.dog(s.scene226,t);partner226.hero(s.scene226,t);partner226.show(s.scene226,a,t);
+    }
     if(s.mat)safeFloor(0,s.height);
-      else if(s.bath&&!s.edge)safeFloor(0,s.height+.001);
+    else if(s.bath&&!s.edge)safeFloor(0,s.height+.001);
     return true;
   }
 
@@ -23820,7 +23870,7 @@ const dogTumble=(()=>{
     if(active||d.state!=='matRest'||roam.phase!=='linger')return false;
     const key=quiltPick(session.quilt);
     if(!key)return false;
-    startSurface(key,false,false,{mat:session},session.manual);
+    startSurface(key,false,false,{mat:session,scene226:session.scene226??(Math.random()<.75?partner226.pick("quilt"):null)},session.manual);
     setNote('キルトの上に寝転んだまま、ふたりがじゃれ合い始めました');
     return true;
   }
@@ -23869,11 +23919,13 @@ const dogTumble=(()=>{
       onArrival(){begin(stage.kind,true,false,stage.yaw);}});
     return true;
   }
-  function tapSurface(room){
-    const key=surfaceOrder[room]?.[surfaceCursor[room]++%surfaceOrder[room].length];
-    if(!key)return false;
-    if(surfaceReady(room)){startSurface(key,false,false,null,true);return true;}
-    return requestSurface(key,true,false,false);
+  function tapSurface(room,scene=null){
+    if(!surfaceOrder[room])return false;
+    const scene226=scene??partner226.pick(room);
+    const order=surfaceOrder[room];
+    const key=scene226?.id==='bed-belly-rub-game'?'cozyBed':order[(scene226?.index??surfaceCursor[room]++)%order.length];
+    if(surfaceReady(room)){startSurface(key,false,false,{scene226},true);return true;}
+    return requestSurface(key,true,false,false,scene226);
   }
   function chaseFits(point,yaw,kind){return stageFits(point,yaw,kind);}
   function fromChase(info){
@@ -23937,9 +23989,9 @@ const dogTumble=(()=>{
     d.mixBellyEntry(c.dogBones,1-w);
     d.fitBellyFloor(0);
   }
-  function fromBath(key,session,center,edge,rim,loop=null){
+  function fromBath(key,session,center,edge,rim,loop=null,scene226=null){
     if(active||roam.phase!=='route'||d.state!=='terrace191'||!d.captureBellyEntry)return false;
-    startSurface(key,false,false,{bath:{session,center,edge,rim},loop,index:0});
+    startSurface(key,false,false,{bath:{session,center,edge,rim},loop,index:0,scene226});
     dogFollowCamera((key==='bedEdge'?edge:center).clone().add(V(.08,key==='bedEdge'?.52:.24,0)),V(-.58,1.48,1.75));
     return true;
   }
@@ -25794,11 +25846,51 @@ const gardenPool222=(()=>{
       blendSofaPose(s.loungePose,1-w);
     }
   }
-  function playBeat(s){
+  const isSandRun=scene=>scene?.beats.some(([,dog])=>dog==='orbit');
+  function sandPosition(s,dog){
+    const a=s.sand226, begin=dog?dogPlay:heroPlay, sign=a.scene.id==='beach-call-and-return'?-1:1;
+    const u=clamp226((a.age-(dog?0:.42))/Math.max(.1,a.scene.duration-(dog?.54:.50)));
+    const turn=2*Math.PI*rearRamp(u,0,1);
+    const radius=dog?.51:.43, z=dog?-5.37:-5.90;
+    const weight=rearRamp(u,0,.18)*(1-rearRamp(u,.79,1));
+    return begin.clone().lerp(V(15.82+sign*radius*Math.sin(turn),0,z+.24*(1-Math.cos(turn))-.17),weight);
+  }
+  const clamp226=u=>T.MathUtils.clamp(u,0,1);
+  function sandHero(s,scene,stage,walk,dt){
+    if(!s.sand226){
+      s.sand226={scene,age:0,done:false};
+      dogFollowCamera(playCenter.clone().add(V(0,.34,.12)),V(-1.43,1.67,2.30));
+    }
+    const a=s.sand226;if(a.done)return true;
+    const prev=root.position.clone();a.age+=dt;
+    if(a.age>=scene.duration){a.done=true;face(heroPlay,0);return true;}
+    const next=sandPosition(s,false), march=next.distanceTo(prev), b=a.yaw??root.rotation.y;
+    const desired=march>.002?headingTo(prev,next):headingTo(next,d.object.position);
+    a.yaw=b+headingDelta(b,desired)*Math.min(1,dt*8);
+    if(march>.001){
+      // Drive the captured run by metres on the sand, not by scaling limbs.
+      a.stride=(a.stride??0)+march;
+      face(next,a.yaw);
+      runRetarget.pose('jog',a.stride/(runRetarget.clips.jog.span*transferScale),null,0,
+        rearRamp(march/Math.max(.001,dt),.065,.55),stage.pose,.15);
+    }else face(next,a.yaw);
+    partner226.hero(scene,a.age);partner226.show(scene,s,a.age);
+    return false;
+  }
+  function sandDog(s,dt){
+    const a=s.sand226,prev=d.object.position.clone(),next=sandPosition(s,true);
+    const yaw=prev.distanceToSquared(next)>.00001?headingTo(prev,next):headingTo(next,root.position);
+    dogAt(next,yaw,0,0,a.age,dt,0,leilaFaceForDog());
+    partner226.dog(a.scene,a.age);
+    return true;
+  }
+  function playBeat(s,stage,walk,dt){
     if(s.playing||s.played)return;
     if(!s.dog?.outside||d.state!=='terrace191'||!d.captureBellyEntry||!restClips){s.played=true;return;}
-    const key=s.stage.poolPlayKey??['bedFront','bedRear','winnerBed'][Math.floor(Math.random()*3)];
-    s.playing=dogTumble.fromBath(key,s,playCenter,playCenter,rim);
+    const scene=s.beach226??=s.stage.scene226??partner226.pick('beach');
+    if(isSandRun(scene)&&!sandHero(s,scene,stage,walk,dt))return;
+    const key=s.stage.poolPlayKey??['bedFront','bedRear','winnerBed'][(scene?.index??0)%3];
+    s.playing=dogTumble.fromBath(key,s,playCenter,playCenter,rim,null,s.sand226?null:scene);
     s.played=!s.playing;
     if(s.playing)lab900LifeNote('pool222Play');
   }
@@ -25849,9 +25941,9 @@ const gardenPool222=(()=>{
     }else if(t<(isSwim?beachLeave:51)){
       const base=isSwim?beachArrive:29;
       if(isPlay){
-        face(heroPlay,0);
-        if(t>= (isSwim?playAt:36))playBeat(s);
-        say(s.played?'砂浜でのじゃれ合いを終え、ふたりがひと息ついています':'砂浜の広いところで、レイラが犬を遊びに誘っています');
+        if(!s.sand226||s.sand226.done)face(heroPlay,0);
+        if(t>= (isSwim?playAt:36))playBeat(s,stage,walk,dt);
+        if(!s.sand226||s.sand226.done)say(s.played?'砂浜でのじゃれ合いを終え、ふたりがひと息ついています':'砂浜の広いところで、レイラが犬を遊びに誘っています');
       }else{
         lounged(t-base,stage,s);
         say(s.dog?.outside?'パラソルの下で、レイラと犬がひと休みしています':'レイラがパラソルの下のデッキチェアでくつろいでいます');
@@ -25875,6 +25967,7 @@ const gardenPool222=(()=>{
   }
   function dog(s,dt,inside){
     const t=s.total, a=s.dog, plan=s.stage.poolPlan??'swim', isSwim=plan==='swim', isPlay=plan==='play'||s.stage.poolAutoPlay;
+    if(s.sand226&&!s.sand226.done)return sandDog(s,dt);
     const dogRoute=s.poolDogEntry??=lane([a.from,way,corner,gate,V(10.91,0,-1.82),dogLip]);
     a.outside=d.object.position.x>6.32;
     if(t<17.5)travelDog(dogRoute,(t-a.start)/(17.5-a.start),t,dt);
@@ -25946,10 +26039,10 @@ const gardenPool222=(()=>{
     return true;
   }
   function endPlay(s){s.playing=false;s.played=true;}
-  function launch(plan,manual){
+  function launch(plan,manual,scene226=null){
     if(!onFloor()||!manual&&(!d.ready||!['idle','wander'].includes(d.state)))return false;
     if(manual&&d.ready&&d.state==='curl'&&Math.abs(d.object.position.y)<.04){d.change('idle');d.wait=d.time+3;}
-    const job={poolPlan:plan,poolAutoPlay:plan==='swim'&&Math.random()<(manual?.28:.50)};
+    const job={poolPlan:plan,scene226,poolAutoPlay:plan==='swim'&&Math.random()<(manual?.28:.50)};
     const ok=terrace191.start(manual,'gardenPool',job);
     if(ok){next=mood.seconds+170+Math.random()*88;setNote(title[plan]+'へ向かっています。');}
     else if(manual)setNote('床で手を離すか、進行中のお出かけが終わってからお試しください。');
@@ -26003,11 +26096,129 @@ const gardenPool222=(()=>{
   }
   const tapReturnPlan=(hero,dog,inside,dogInside)=>({hero:escape(hero,inside).points,dog:escape(dog,dogInside).points});
   const inCorridor=p=>p.x>6.05&&p.x<gate.x&&p.z>corner.z-.34&&p.z<way.z+.65;
-  return {perform,dog,prepareExit,exit,exitDog,tick,choose,launch,endPlay,max,tapPlan,tapWet,tapReturnPlan,inCorridor};
+  return {perform,dog,prepareExit,exit,exitDog,tick,choose,launch,endPlay,max,tapPlan,tapWet,tapReturnPlan,inCorridor,isSandRun,sandHero,sandDog};
 })();
 
 
 // A deliberate tap is a high-priority command, not an autonomous chase.
+const [{bed:playBeds226,sofa:playSofas226},{quilt:playQuilt226},{bath:playBath226,beach:playBeach226}]=await Promise.all([
+  import('./lab-play-furniture.js?v=226'),import('./lab-play-quilt.js?v=226'),import('./lab-play-outside.js?v=226')
+]);
+// LAB 226: rehearsed partner beats on existing, supported play poses.
+const partner226=(()=>{
+  const d=shepherd, venues={bed:'ベッド',sofa:'ソファー',quilt:'キルトラグ',bath:'露天風呂の中',beach:'砂浜'};
+  const sources={bed:playBeds226,sofa:playSofas226,quilt:playQuilt226,bath:playBath226,beach:playBeach226};
+  const cursor={}, duration=scene=>scene.beats.reduce((t,b)=>t+b[2],0);
+  const active=Object.fromEntries(Object.entries(sources).map(([k,scenes])=>[k,scenes.map((s,i)=>({...s,venue:k,index:i,duration:duration(s)}))]));
+  const pick=(k,id=null)=>id?active[k]?.find(s=>s.id===id)??null:active[k]?.[(cursor[k]=(cursor[k]??-1)+1)%active[k].length]??null;
+  function sample(s,t){
+    if(!s||t<0||t>=s.duration)return null;
+    let age=t;
+    for(let i=0;i<s.beats.length;i++){
+      const [leila,dog,len]=s.beats[i];
+      if(age<len){const u=age/len,w=rearRamp(u,0,.22)*(1-rearRamp(u,.76,1));return {leila,dog,u,w,i};}
+      age-=len;
+    }
+    return null;
+  }
+  function show(s,owner,t){
+    if($('destination').textContent!==s.label)$('destination').textContent=s.label;
+    reportStudioActivity('dog/partner226/'+s.id,s.label,owner,t,{place:s.venue});
+  }
+  function wet(s,t){
+    const b=sample(s,t);
+    return b&&(b.leila==='splash'||['shake','paw','paddle','dip'].includes(b.dog))?b.w:0;
+  }
+  function dog(s,t){
+    const b=sample(s,t);if(!b)return;
+    const {dog:k,w,u,i}=b,r=Math.sin(2*Math.PI*u),sign=(i+s.index)%2?1:-1;
+    const rig=d.studioBones??{}, head=rig.head??d.head;
+    if(!head)return;
+    const dry=s.venue==='beach', water=s.venue==='bath';
+    const turn={tilt:.18,sniff:.19,nose:.07,shake:.26,wag:.04,paw:.09,bow:.04,bounce:.12,orbit:.26,scoot:.16,settle:0,dip:.05,paddle:.12,peek:.21}[k];
+    const pitch={tilt:-.09,sniff:.19,nose:-.17,shake:0,wag:-.06,paw:-.17,bow:.24,bounce:-.18,orbit:-.08,scoot:-.10,settle:.14,dip:.24,paddle:-.14,peek:-.23}[k];
+    head.rotateX(pitch*w+(k==='sniff'?.075*w*Math.sin(u*18):0));
+    head.rotateY(turn*w*sign*(k==='shake'?Math.sin(u*23):k==='orbit'?r:1));
+    head.rotateZ((k==='tilt'?sign*.28:k==='shake'?Math.sin(u*32)*.22:k==='peek'?sign*.16:0)*w);
+    rig.tail?.rotateY((k==='wag'?.58:.16)*w*Math.sin(u*(k==='wag'?29:13)));
+    if(k==='paw'||k==='paddle'||k==='bow'||k==='bounce'){
+      const lifts=k==='paddle'?[0,1]:k==='bow'?[0,1]:[i%2];
+      for(const j of lifts){
+        const amt=(k==='paddle'?.22+.17*Math.sin(u*24+Math.PI*j):k==='bow'?-.12:k==='bounce'?.18:.36)*w;
+        rig['upper'+j]?.rotateX(-amt);rig['knee'+j]?.rotateX(amt*.68);
+      }
+    }
+    if(dry&&['orbit','scoot','bounce'].includes(k)){
+      // Small offsets within the already checked open-sand play rectangle.
+      const o=d.object;
+      o.position.x+=sign*w*(k==='orbit'?.18*r:k==='scoot'?.12:0);
+      o.position.z+=w*(k==='orbit'?.10*Math.sin(Math.PI*u):k==='scoot'?.045:0);
+      if(k==='bounce')o.position.y+=.038*w*(.60+.40*Math.cos(u*17));
+    }else if(water&&['paddle','scoot','dip'].includes(k)){
+      d.object.position.z+=sign*w*(k==='scoot'?.072:k==='paddle'?.05*r:.015);
+      d.object.position.y+=k==='dip'?-.014*w:.013*w*r;
+    }
+    d.object.updateWorldMatrix(true,true);
+  }
+  function hero(s,t){
+    const b=sample(s,t);if(!b)return;
+    const {leila:k,w,u,i}=b, sign=(i+s.index)%2?1:-1, wave=Math.sin(u*Math.PI*5);
+    const a={look:[.00,.15,0],pat:[.04,.04,0],rub:[.13,.05,.04],offer:[.02,.05,0],wave:[-.03,.02,.08],
+      feint:[-.11,.24,.11],dodge:[-.18,-.24,-.18],lean:[.20,.08,.13],nod:[.26,0,0],
+      laugh:[-.13,.06,.05],reach:[.11,.06,.02],hide:[.10,-.12,.06],bow:[.29,.03,0],sway:[0,.15,.13],
+      splash:[.13,.12,.07],point:[.07,.10,.04]}[k];
+    groups.head.rotateX((a[0]+(k==='nod'?.20*wave:0))*w);
+    groups.head.rotateY(a[1]*w*sign);groups.head.rotateZ(a[2]*w*sign);
+    if(['laugh','sway','dodge','lean','bow','feint'].includes(k)){
+      groups.chest.rotateX(a[0]*w*(k==='laugh'?1+.46*wave:.72));
+      groups.chest.rotateZ(a[2]*w*sign);
+      // Keep hips, planted leg, and any supporting hand in their original pose.
+    }
+    if(!['pat','rub','offer','wave','reach','hide','splash','point'].includes(k))return;
+    const q=V(0,0,0), muzzle=d.faceForQuilt?.()??d.head.getWorldPosition(q);
+    const touch=['pat','rub','reach','offer'].includes(k);
+    const patch=touch?dogTouchPatch(d,k==='rub'?'back':k==='offer'?'near':'head',.5+.32*wave,wave):null;
+    const point=patch?.point??muzzle;
+    const sides=sofaSides.slice().sort((a,b)=>groups['upper'+a].getWorldPosition(V(0,0,0)).distanceToSquared(point)-groups['upper'+b].getWorldPosition(V(0,0,0)).distanceToSquared(point));
+    const side=sides[0], sg=side==='P'?1:-1, guide=V(.18*sg,-.14,.08);
+    if(patch&&k!=='offer'&&dogTouch(side,patch,w*(k==='pat'?.66+.27*Math.abs(wave):.93),guide))return;
+    const hand=groups['hand'+side], home=hand.getWorldPosition(V(0,0,0));
+    const shoulder=groups['upper'+side].getWorldPosition(q);
+    const head=groups.head.getWorldPosition(V(0,0,0));
+    const goal=k==='hide'?head.clone().lerp(home,.25).add(V(.073*sg,-.04,.08)):
+      k==='wave'?home.clone().add(V(.073*sg+.045*wave,.14,.057)):
+      k==='splash'?home.clone().add(V(.095*sg*wave,-.08+.10*Math.sin(Math.PI*u),.115)):
+      home.clone().lerp(point,k==='point'?.59:.77).add(V(0,.027,k==='offer'?-.045:0));
+    // Never drive an IK goal outside the reach envelope or down through the supporting pose.
+    const max=(base['elbow'+side].length()+base['hand'+side].length())*.91;
+    goal.y=Math.max(home.y-.052,goal.y);
+    goal.sub(shoulder).clampLength(.035,max).add(shoulder);
+    const palm=hand.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(
+      k==='wave'?.43*w:0,0,k==='wave'?.41*wave:0)));
+    reachHand(side,goal,palm,w*.78,false,guide,true);
+  }
+  const panel=$('partner226Venue'), items=$('partner226Motion'), button=$('partner226Try'), note=$('partner226Note');
+  function populate(){
+    items.replaceChildren();
+    for(const scene of active[panel.value]??[]){const option=document.createElement('option');option.value=scene.id;option.textContent=scene.label;items.append(option);}
+    items.selectedIndex=0;
+  }
+  panel.addEventListener('change',populate);populate();
+  function launch(k,id){
+    const scene=pick(k,id);if(!scene||!d.ready||document.hidden)return false;
+    if(k==='bed'||k==='sofa')return dogTumble.tapSurface(k,scene);
+    if(k==='quilt')return dogRestMat.tapPlay(scene);
+    if(k==='bath')return terrace191.start(true,'pool',scene);
+    return gardenPool222.launch('play',true,scene);
+  }
+  button.onclick=()=>{
+    const scene=pick(panel.value,items.value);
+    note.textContent=scene&&launch(scene.venue,scene.id)?venues[scene.venue]+'へ移動します。':
+      '犬の読み込みや、いまのお出かけが終わってから試してください。';
+  };
+  return {pick,sample,hero,dog,wet,show,launch,venues,active};
+})();
+
 const dogTap224=(()=>{
   const d=shepherd;
   let pending=null,last=-Infinity;
@@ -26080,7 +26291,7 @@ const dogTap224=(()=>{
     dogKitchen.onOtherTarget(null);
     windowChime176.interrupt();starAtlas177.interrupt();
     dogQuiet149.endGesture();
-    const outdoorPlay=terrace191.tapPlay();
+    const outdoorPlay=bath211.tapWater(terrace191.live())||terrace191.tapPlay();
     if(outdoorPlay===true){
       pending=null;
       message('お出かけを切り上げ、近くでじゃれ合う準備をしています。');
