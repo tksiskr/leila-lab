@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 224｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 225｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -284,7 +284,7 @@ body.leilaFullView #studioViewActions{display:flex}
 
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 224</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 225</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -8653,9 +8653,11 @@ function endPointer(event) {
     }
   } else if (origin &&
       Math.hypot(event.clientX-origin.x,event.clientY-origin.y) <= touchMotion) {
+    // The dog (and the following camera) may move between touch-down and touch-up.
+    // A short stationary gesture still belongs to the dog hit at touch-down.
+    if(origin.dog&&dogTap224.tap())return;
     const {destination,dog,dogPoint} = pickSurface(event.clientX, event.clientY);
     if(dog){
-      if(origin.dog&&dogTap224.tap())return;
       if(dogSit135.touchPaw(dogPoint))return;
       const asleep=['curl','couchCurl'].includes(shepherd.state);
       if(!asleep)shepherd.rub();
@@ -17849,20 +17851,35 @@ const terrace191=(()=>{
   }
   function tapPlay(){
     const s=live;
-    if(!s||s.exit||!s.dog?.from||lower.state!=='terrace191'||root.position.x<6.32||
+    if(!s||!s.job||!s.dog?.from||lower.state!=='terrace191'||
        !lower.captureBellyEntry||!restClips||s.playing)return false;
     if(s.tap224)return true;
-    const isGarden=s.job==='gardenPool';
-    const config=isGarden?gardenPool222.tapPlan(root.position,lower.object.position):bath211.tapPlan(s,root.position,lower.object.position);
+    const isGarden=s.job==='gardenPool', heroAt=root.position, dogAt=lower.object.position;
+    // A dog already beyond the open doorway can be tapped even if Leila
+    // is still at the sill. Use the normal return path for the inner deck.
+    if(!isGarden&&(s.exit||heroAt.x<6.32||dogAt.x<6.32))return false;
+    let config=isGarden?gardenPool222.tapPlan(heroAt,dogAt):bath211.tapPlan(s,heroAt,dogAt);
     if(!config)return false;
-    const path=(points)=>[...points].filter((p,i)=>!i||p.distanceToSquared(points[i-1])>.001);
-    const hero=path(config.hero), dog=path(config.dog);
     const span=pts=>pts.reduce((sum,p,i)=>sum+(i?p.distanceTo(pts[i-1]):0),0);
-    s.tap224={...config,hero,dog,t:0,done:false,from:captureSofaPose(),
-      travel:Math.max(.6,span(hero)/1.20,span(dog)/1.55)};
+    const chase=isGarden&&Math.abs(heroAt.y)<.06&&Math.abs(dogAt.y)<.06&&
+      (gardenPool222.inCorridor(heroAt)||gardenPool222.inCorridor(dogAt));
+    // Compare paths around the fence and include the room-side landing.
+    if(chase){
+      const back=gardenPool222.tapReturnPlan(heroAt,dogAt,inside,dogInside);
+      if(Math.max(span(config.hero),span(config.dog))>Math.max(span(back.hero),span(back.dog))+2){
+        if(heroAt.x<6.15&&dogAt.x<6.15)return false;
+        config={...back,room:true};
+      }
+    }
+    const path=points=>points.filter((p,i)=>!i||p.distanceToSquared(points[i-1])>.001);
+    const hero=path(config.hero), dog=path(config.dog);
+    s.exit=null;
+    const travel=Math.max(.6,span(hero)/(chase?1.95:1.20),span(dog)/(chase?2.25:1.55));
+    s.tap224={...config,hero,dog,t:0,done:false,chase,travel,
+      lead:chase?.46:.14,from:captureSofaPose()};
     s.stage.time=Math.max(s.stage.time,roam.elapsed+38);
     s.played=false;s.directDone=false;s.poolWet=false;s.dogPoolWake=false;
-    return true;
+    return config.room?'room':true;
   }
   function syncTapPath(pts,f){
     const spans=pts.map((p,i)=>i?p.distanceTo(pts[i-1]):0);
@@ -17877,7 +17894,7 @@ const terrace191=(()=>{
   function tapFrame(s,stage,dt){
     const a=s.tap224;
     if(a.done){s.directDone=true;return;}
-    const t=a.t+=dt,f=(t-.22)/a.travel;
+    const t=a.t+=dt,f=(t-.08-a.lead)/a.travel;
     const {p,q,u}=syncTapPath(a.hero,f);
     const yaw=p.distanceToSquared(q)<.001?0:headingTo(p,q);
     if(s.job==='gardenPool'&&gardenPool222.tapWet(p,q,u,yaw,t)){}
@@ -17886,8 +17903,12 @@ const terrace191=(()=>{
       root.position.y=mix(p.y,q.y,rearRamp(u,0,1));
     }
     blendSofaPose(a.from,1-rearRamp(t,.02,.30));
-    setText('レイラと犬が、水辺の近くの安全な場所に向かっています');
-    if(f<1.07)return;
+    setText(a.chase?'犬が先に駆け出し、レイラがあとを追いかけています':'レイラと犬が、水辺の近くの安全な場所に向かっています');
+    if(f<1.03)return;
+    if(a.room){
+      stage.complete=true;roam.elapsed=stage.time;finish();
+      return;
+    }
     root.rotation.set(0,0,0,'YXZ');blendSofaPose(sofaStand,1);
     settleStandingFeet();lower.bathStroke=0;lower.bathShake=0;
     s.playing=dogTumble.fromBath('bedFront',s,a.center,a.center,a.rim);
@@ -17911,6 +17932,9 @@ const terrace191=(()=>{
     const s=live;let t=roam.elapsed;s.total=t;
     if(s.job==='wash')t=bath211.washClock(s,t);
     blendSofaPose(stage.pose,1);
+    if(s.tap224?.room&&roam.pending?.target?.tap224Settled&&!contact&&!handLink){
+      slide(1);tapFrame(s,stage,dt);return;
+    }
     if((roam.pending||reaction||contact||handLink||s.directDone||s.job==='cycle'&&!bath211.wantsCycle())&&!s.exit){
       s.exit={t:0,from:root.position.clone(),dog:lower.object.position.clone(),yaw:root.rotation.y};
       if(s.job==='gardenPool')gardenPool222.prepareExit(s,inside,dogInside);
@@ -25892,7 +25916,8 @@ const gardenPool222=(()=>{
     if(submerged(origin.x,origin.z)&&origin.y<-.05){
       route.push(V(Math.max(12.45,origin.x),-.45,-2.15),V(12.40,-.46,-2.15),V(11.93,-.35,-2.15),V(11.50,-.15,-2.16),lip);
     }else if(origin.z<-3.93&&origin.x>=10.83)route.push(V(origin.x,0,-4.72),shadeGate);
-    if(origin.x>10.8||origin.z<-1.4)route.push(gate,corner);
+    if(origin.x>gate.x-.08)route.push(gate);
+    if(origin.x>corner.x+.20&&origin.z<corner.z+.34)route.push(corner);
     if(origin.x>8.62||origin.z<1.99)route.push(way);
     route.push(inside);
     return lane(route.filter((p,i)=>!i||p.distanceToSquared(route[i-1])>.004**2));
@@ -25961,7 +25986,12 @@ const gardenPool222=(()=>{
         const room=escape(a,home).points, junction=room.indexOf(gate);
         if(junction>=0)return [...room.slice(0,junction+1),...(dogSide?dogGames:playLane).points.slice(1,-1)];
       }
-      return [a,way,corner,...(dogSide?dogGames:playLane).points.slice(0,-1)];
+      const onward=(dogSide?dogGames:playLane).points.slice(0,-1);
+      // Join the remaining legs of the actual walkway without doubling back
+      // to the first turn or walking diagonally through the inside of the bend.
+      if(a.z<corner.z+.34&&a.x>=corner.x-.25)return [a,...onward];
+      if(a.z<way.z-.15&&Math.abs(a.x-corner.x)<.35)return [a,corner,...onward];
+      return [a,way,corner,...onward];
     };
     return {hero:[...approach(hero,false),heroPlay],dog:[...approach(dog,true),dogPlay],center:playCenter,rim};
   }
@@ -25971,7 +26001,9 @@ const gardenPool222=(()=>{
     heroSwim(pos.setY(water+.012),yaw,t,smoothAt(depth,.28,.47),-depth);
     return true;
   }
-  return {perform,dog,prepareExit,exit,exitDog,tick,choose,launch,endPlay,max,tapPlan,tapWet};
+  const tapReturnPlan=(hero,dog,inside,dogInside)=>({hero:escape(hero,inside).points,dog:escape(dog,dogInside).points});
+  const inCorridor=p=>p.x>6.05&&p.x<gate.x&&p.z>corner.z-.34&&p.z<way.z+.65;
+  return {perform,dog,prepareExit,exit,exitDog,tick,choose,launch,endPlay,max,tapPlan,tapWet,tapReturnPlan,inCorridor};
 })();
 
 
@@ -26048,9 +26080,10 @@ const dogTap224=(()=>{
     dogKitchen.onOtherTarget(null);
     windowChime176.interrupt();starAtlas177.interrupt();
     dogQuiet149.endGesture();
-    if(terrace191.tapPlay()){
+    const outdoorPlay=terrace191.tapPlay();
+    if(outdoorPlay===true){
       pending=null;
-      message('水辺の遊びを切り上げ、近くでじゃれ合う準備をしています。');
+      message('お出かけを切り上げ、近くでじゃれ合う準備をしています。');
       return true;
     }
     if(mode==='dance'){
@@ -26070,7 +26103,7 @@ const dogTap224=(()=>{
       cmd.ready=true;
       if(!['bed','seated','reading'].includes(roam.phase))cmd.blend??=captureSofaPose();
     }
-    message('レイラが動きを止め、犬と遊ぶ場所を選んでいます。');
+    message(terrace191.live()?'近くの広い場所へ移動してから、犬と遊びます。':'レイラが動きを止め、犬と遊ぶ場所を選んでいます。');
     return true;
   }
   function prepareDogCommandUnlessDancing(){
