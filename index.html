@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 221｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 222｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -258,7 +258,7 @@ body.leilaFullView #studioViewActions{display:flex}
 #labReminderBanner button{flex-shrink:0}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 221</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 222</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -322,6 +322,12 @@ body.leilaFullView #studioViewActions{display:flex}
   <div class="leilaCard" role="group" aria-labelledby="controls-actions">
     <h2 id="controls-actions">行動</h2><div class="actionButtons"><button id="autoWait" class="primary">自律行動</button><button id="standWait" class="primary">その場で待つ</button><button id="danceLoop" class="primary">ずっと踊る</button><button id="capoeiraPlay" class="primary" type="button" disabled>カポエイラ演舞</button><button id="capoeiraRushPlay" class="primary" type="button" disabled>助走つき演舞</button><button id="terrace191Try" class="primary" type="button">テラスへ</button><button id="bath211Try" class="primary" type="button">露天風呂へ</button><button id="bath211Wash" class="primary" type="button">露天の洗い場へ</button><button id="roomLights" type="button" class="primary" hidden>電灯を消す</button><button data-menu-hidden hidden id="offerHandButton" class="primary">手を差し出す</button></div>
     <div><a class="studio-menu-link" href="./editor.html">LEILA STUDIO（モーションエディター）</a><button class="studio-menu-link studio-resume" type="button" hidden>Studioの編集に戻る</button></div>
+    <details id="pool222Panel">
+      <summary>庭のプール・人工砂浜</summary>
+      <label for="pool222Plan">過ごし方 <select id="pool222Plan"><option value="swim">一緒に泳ぐ</option><option value="beach">砂浜でひと休み</option><option value="play">砂浜でじゃれ合う</option></select></label>
+      <div class="actionButtons"><button id="pool222Try" type="button">庭のプールへ</button><button id="pool222Night" type="button">ナイトプールを試す</button></div>
+      <p id="pool222Note" role="status">夜は水中照明と砂浜の足元灯が自動で点灯します。</p>
+    </details>
     <details id="lab221Panel">
       <summary>研究室の作業台 10か所</summary>
       <label for="lab221Pick">施設を選ぶ <select id="lab221Pick"></select></label>
@@ -603,6 +609,7 @@ body.leilaFullView #studioViewActions{display:flex}
 </script><script type="module">
 import { takeReminderAction } from './lab-reminders.js';
 import {facilitySpecs,makeFacility} from './lab-facilities.js?v=221';
+import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=222';
 
 async function loadAsset(path) {
   const response = await fetch(path);
@@ -823,6 +830,10 @@ const lab900LifeNote=(()=>{
     capoeiraRush186:'運動場を横切るカポエイラ演舞を通しで披露した',
     windowRest187:'運動のあと、犬と東窓で静かにひと休みした',
     bath211Pool:'犬と東の露天風呂に入った',
+    pool222Pair:'庭のプールで犬と並んで泳いだ',
+    pool222Swim:'庭のプールでゆったり泳いだ',
+    pool222Beach:'人工砂浜でひと息ついた',
+    pool222Play:'プールの脇の砂浜で犬とじゃれ合った',
     bath211Wash:'東の洗い場で身支度をした',
     bath212Play:'露天の洗い場で犬とじゃれ合った',
     terrace191:'東のテラスで外の風を感じた',
@@ -2738,6 +2749,9 @@ const home121=(()=>{
 const outsideGround=(()=>{
   const surface=new T.Shape();surface.moveTo(-90,-90);surface.lineTo(90,-90);surface.lineTo(90,90);surface.lineTo(-90,90);surface.closePath();
   const well=new T.Path();well.moveTo(10.94,-1.12);well.lineTo(13.60,-1.12);well.lineTo(13.60,-3.17);well.lineTo(10.94,-3.17);well.closePath();surface.holes.push(well);
+  const {x0,x1,z0,z1}=poolBasin, poolHole=new T.Path();
+  poolHole.moveTo(x0,-z1);poolHole.lineTo(x1,-z1);poolHole.lineTo(x1,-z0);poolHole.lineTo(x0,-z0);
+  poolHole.closePath();surface.holes.push(poolHole);
   const floor=new T.Mesh(new T.ShapeGeometry(surface),mat(0x657e69));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.14;outside.add(floor);return floor;
 })();
@@ -7904,6 +7918,7 @@ function pickSurface(x, y) {
   const target = touchRay.intersectObjects(pickableDestinations, false).find(hit => {
     const destination=destinationMeshes.get(hit.object);
     if(destination?.terrace191)return wallGroups[3].visible;
+    if(destination?.kind==='gardenPool222')return floorGroup.visible;
     if(destination?.clock142)return wallGroups[0].visible;
     if(destination?.kind==='facility221'||destination?.kind==='home121')return floorGroup.visible;
     if(destination?.kind==='fresh126')return floorGroup.visible;
@@ -8634,7 +8649,9 @@ function endPointer(event) {
       clearDevPreview();windowSnow.clearPreview();
       if(mode==='dance')dance.previewLoop=false;
     }
-    if(destination?.kind==='facility221'){
+    if(destination?.kind==='gardenPool222'){
+      gardenPool222.launch('swim',true);
+    }else if(destination?.kind==='facility221'){
       lab221.route(destination.facility,true);
     }else if(destination?.kind==='tea132'){
       tea132.request();
@@ -10691,7 +10708,7 @@ const lab121Routines=(()=>{
 
 function chooseDestination() {
   if(devNextDestination())return;
-  if(bath211.choose()||terrace191.choose()||starAtlas177.choose()||windowChime176.choose()||mineral210.choose())return;
+  if(gardenPool222.choose()||bath211.choose()||terrace191.choose()||starAtlas177.choose()||windowChime176.choose()||mineral210.choose())return;
   if(lab221.choose()||shade132.maybe()||charge129.prefer())return;
   if(lab121Routines.choose()||windowRain130.maybe()||evening124.maybe()||leilaObservatory.maybe())return;
   const roll = Math.random();
@@ -17715,7 +17732,7 @@ const terrace191=(()=>{
     }
     if(mode!=='roam')beginRoam();
     next=mood.seconds+179+Math.random()*95;
-    requestDestination(job?{...target,job,playKey,dogHold:playKey==='bathCycle',name:job==='wash'?'東の洗い場':'東の露天風呂'}:target,manual);
+    requestDestination(job?{...target,job,playKey,dogHold:playKey==='bathCycle',name:job==='gardenPool'?'庭のプール':job==='wash'?'東の洗い場':'東の露天風呂'}:target,manual);
     return true;
   }
   function choose(){
@@ -17725,7 +17742,9 @@ const terrace191=(()=>{
   }
   function decorate(visit,target){
     const job=target.job;
-    visit.push(routeTurn(h,'東の引き戸の前に立っています'),{type:'terrace191Visit',job,playKey:target.playKey,time:job?39.6:29.3,message:'レイラがテラスの引き戸に手を伸ばしています'});
+    const pool=job==='gardenPool'?target.playKey:null;
+    visit.push(routeTurn(h,'東の引き戸の前に立っています'),{type:'terrace191Visit',job,playKey:pool?null:target.playKey,
+      ...pool,time:pool?(pool.poolPlan==='swim'?gardenPool222.max:81.5):job?39.6:29.3,message:'レイラがテラスの引き戸に手を伸ばしています'});
   }
   function begin(stage){
     const d=lower;
@@ -17765,7 +17784,7 @@ const terrace191=(()=>{
     if(live&&(mode!=='roam'||roam!==live.owner||(roam.phase!=='route'&&!dogTumble.onBath(live))||roam.visit[roam.visitIndex]!==live.stage)){
       // A direct mode switch skips the route queue. Restore both occupants to
       // the inner landing, so every other action still starts inside the room.
-      if(root.position.x>5.75)setTravelPosition(inside.x,inside.z,true);
+      if(root.position.x>5.75){setTravelPosition(inside.x,inside.z,true);if(live.job==='gardenPool')root.rotation.set(0,h,0,'YXZ');}
       if(live.dog&&lower.object.position.x>5.75)lower.object.position.copy(dogInside);
       finish();
     }
@@ -17798,14 +17817,15 @@ const terrace191=(()=>{
     blendSofaPose(stage.pose,1);
     if((roam.pending||reaction||contact||handLink||s.directDone||s.job==='cycle'&&!bath211.wantsCycle())&&!s.exit){
       s.exit={t:0,from:root.position.clone(),dog:lower.object.position.clone(),yaw:root.rotation.y};
-      if(s.job)bath211.prepareExit(s);
+      if(s.job==='gardenPool')gardenPool222.prepareExit(s,inside,dogInside);
+      else if(s.job)bath211.prepareExit(s);
     }
     if(s.exit){
       if(s.job){
         const e=s.exit;e.t+=dt;
         slide(1-rearRamp(e.t,e.time,e.time+.8));
-        bath211.exit(s,stage,walk,inside);
-        setText('レイラが露天風呂から戻っています');
+        if(s.job==='gardenPool')gardenPool222.exit(s,stage,walk);
+        else{bath211.exit(s,stage,walk,inside);setText('レイラが露天風呂から戻っています');}
         if(e.t>=e.time+.85){if(s.dog)lower.object.position.copy(dogInside);stage.complete=true;roam.elapsed=stage.time;finish();}
         else if(roam.elapsed>=stage.time-dt*2){roam.elapsed=stage.time-dt*2;}
         return;
@@ -17821,6 +17841,13 @@ const terrace191=(()=>{
         stage.complete=true;roam.elapsed=stage.time;finish();
       }
       setText('レイラがテラスから室内へ戻っています');return;
+    }
+    if(s.job==='gardenPool'){
+      slide(rearRamp(t,.58,2.30)*(1-rearRamp(t,stage.time-2.8,stage.time-.5)));
+      gardenPool222.perform(s,stage,t,walk,dt);
+      if(t<2.25)doorPose(stage,t/2.15,false);
+      if(progress>=1)finish();
+      return;
     }
     if(s.job){
       slide(rearRamp(t,.58,2.30)*(1-rearRamp(t,37.35,39.25)));
@@ -17880,6 +17907,7 @@ const terrace191=(()=>{
     if(!a||d.state!=='terrace191')return false;
     const o=d.object,old=o.position.clone(),t=s.total;
     if(s.exit){
+      if(s.job==='gardenPool')return gardenPool222.exitDog(s,dt);
       if(s.job)return bath211.exitDog(s,dt,dogInside);
       if(o.position.x>5.75||s.exit.dog.x>5.75){
         const u=rearRamp(s.exit.t,.16,2.8);
@@ -17889,7 +17917,7 @@ const terrace191=(()=>{
       d.sit135=null;d.pose(dt,o.position.distanceTo(old),null);return true;
     }
     if(!a.from){
-      if(t<5.87&&o.position.distanceTo(dogInside)>.11){
+      if(t<(s.job==='gardenPool'?8.70:5.87)&&o.position.distanceTo(dogInside)>.11){
         const moved=d.follow(dt,1.60);
         d.pose(dt,moved,null);return true;
       }
@@ -17897,6 +17925,7 @@ const terrace191=(()=>{
       if(t<2.45){d.rotate(h,dt,4);d.pose(dt,0,null);return true;}
       a.from=o.position.clone();a.start=t;
     }
+    if(s.job==='gardenPool')return gardenPool222.dog(s,dt,dogInside);
     if(s.job)return bath211.dog(s,dt,edge,h,dogInside);
     const ramp=rearRamp(t-a.start,0,Math.min(2.7,8.60-a.start));
     const retreat=rearRamp(t,20.05,23.12);
@@ -17919,7 +17948,7 @@ const terrace191=(()=>{
     if(t>=23.3){releaseDog(s);return false;}
     return true;
   }
-  function arrive(){if(roam.target.job){enterQuietRest('linger','露天から戻りました',7);return;}const paired=roam.visit.some(s=>s.type==='terrace191Visit'&&s.wasPaired);enterQuietRest('linger',paired?'ふたりがテラスから戻りました':'レイラがテラスから戻りました',7);}
+  function arrive(){if(roam.target.job){enterQuietRest('linger',roam.target.job==='gardenPool'?'庭のプールから戻りました':'露天から戻りました',7);return;}const paired=roam.visit.some(s=>s.type==='terrace191Visit'&&s.wasPaired);enterQuietRest('linger',paired?'ふたりがテラスから戻りました':'レイラがテラスから戻りました',7);}
   $('terrace191Try').onclick=()=>start(true);
   return {start,choose,decorate,perform,tick,dog,arrive,live:()=>live,deck,inside,edge,bathBoundaryX};
 })();
@@ -22337,7 +22366,11 @@ const dogTumble=(()=>{
       }
       return;
     }
-    if(s.bath){bath211.endPlay(s.bath.session);return;}
+    if(s.bath){
+      const session=s.bath.session;
+      if(session.job==='gardenPool')gardenPool222.endPlay(session);else bath211.endPlay(session);
+      return;
+    }
     if(s.room==='bed'){
       roam.bedBlendFrom=original;roam.bedChangedAt=roam.elapsed;roam.bedNext=roam.elapsed+5;
     }
@@ -25433,6 +25466,329 @@ const lab221=(()=>{
 
 lab221Bounds.push(...lab221.bounds);
 
+// Exterior choreography shares only the east-door lease and the proven
+// canine paddle/roughhouse rig. No hot-spring fixtures or poses are replaced.
+const gardenPool222=(()=>{
+  const pool=makeGardenPool(T,facility), d=shepherd;
+  const x0=poolBasin.x0,x1=poolBasin.x1,z0=poolBasin.z0,z1=poolBasin.z1,water=poolBasin.water;
+  const h=Math.PI/2, home=terrace191.inside, max=101;
+  const way=V(8.63,0,2.25), corner=V(8.63,0,-2.18), gate=V(10.88,0,-2.18), lip=V(11.23,0,-2.18);
+  const heroDeep=V(12.54,-.52,-2.38), dogDeep=V(12.39,-.36,-1.90);
+  const shadeGate=V(10.93,0,-4.76), deckGate=V(12.43,0,-4.78);
+  const chairFront=V(12.43,0,-5.09), chair=V(12.43,0,-5.225), dogBed=V(13.00,0,-4.91);
+  const playGate=V(15.86,0,-4.88), playCenter=V(15.85,0,-5.83);
+  const heroPlay=V(15.82,0,-5.52), dogPlay=V(15.79,0,-5.06);
+  const rim={minX:14.41,maxX:17.20,minZ:-6.54,maxZ:-4.68,height:0};
+  const restClip=()=>restClips?.seated;
+  const control=$('pool222Try'), select=$('pool222Plan'), light=$('pool222Night'), note=$('pool222Note');
+  const pos=V(0,0,0), off=V(0,0,0), palm=V(0,0,0), dir=V(0,0,0), normal=V(0,0,0);
+  let next=105;
+  const smoothAt=(t,a,b)=>rearRamp(t,a,b);
+  const blend=(t,a,b,c,e)=>smoothAt(t,a,b)*(1-smoothAt(t,c,e));
+  const submerged=(x,z)=>x>=x0-.03&&x<x1&&z>=z0+.08&&z<=z1-.08;
+  const title={swim:'庭のプール',beach:'人工砂浜',play:'砂浜のじゃれ合い'};
+  const dogCenter=V(0,0,0), heroCenter=V(0,0,0);
+  const onFloor=()=>floorGroup.visible&&!document.hidden;
+  function setNote(text){if(note.textContent!==text)note.textContent=text;}
+  function say(text){if($('destination').textContent!==text)$('destination').textContent=text;}
+  function face(p,yaw){
+    setTravelPosition(p.x,p.z);root.position.y=p.y;
+    root.rotation.set(0,yaw,0,'YXZ');
+  }
+  function walkPiece(walk,a,b,t,stage,yaw=null){
+    const u=T.MathUtils.clamp(t,0,1),bearing=yaw??headingTo(a,b);
+    root.rotation.set(0,bearing,0,'YXZ');
+    walk(a,b,u,bearing,stage.pose);
+    const q=smoothAt(u,0,1);
+    root.position.y=mix(a.y,b.y,q);
+  }
+  function lane(points){
+    let total=0;
+    const lengths=points.slice(1).map((p,i)=>{const len=Math.max(.04,points[i].distanceTo(p));total+=len;return len;});
+    return {points,total,lengths};
+  }
+  function along(track,p){
+    let distance=T.MathUtils.clamp(p,0,1)*track.total;
+    for(let i=0;i<track.lengths.length;i++){
+      const len=track.lengths[i];
+      if(distance<len||i===track.lengths.length-1)return [track.points[i],track.points[i+1],T.MathUtils.clamp(distance/len,0,1)];
+      distance-=len;
+    }
+    return [track.points[0],track.points[0],0];
+  }
+  const entryLane=lane([home,way,corner,gate,lip]);
+  const sandLane=lane([gate,shadeGate,deckGate,chairFront,chair]);
+  const playLane=lane([gate,shadeGate,deckGate,playGate,heroPlay]);
+  const shallowRoute=lane([lip,V(11.53,-.13,-2.18),V(11.93,-.39,-2.25),heroDeep]);
+  const dogLip=V(11.23,0,-1.80);
+  const dogRamp=lane([dogLip,V(11.58,-.13,-1.82),V(11.97,-.32,-1.89),dogDeep]);
+  const dogSand=lane([gate,shadeGate,V(12.76,0,-4.71),dogBed]);
+  const dogGames=lane([gate,shadeGate,V(15.68,0,-4.72),dogPlay]);
+  function pace(walk,track,p,stage){
+    const [a,b,u]=along(track,p);walkPiece(walk,a,b,u,stage);
+    return [a,b,u];
+  }
+  function lap(u,dog){
+    // A flattened loop rotates the swimmer smoothly through each turn.
+    const phi=u*Math.PI*2;
+    const start=dog?dogDeep:heroDeep, radius=dog?1.92:1.96, width=dog?.29:.39;
+    const angle=phi+.08;
+    pos.set(start.x+radius*(1-Math.cos(phi)),dog?-.42:water+.013,start.z-width*Math.sin(phi));
+    const yaw=Math.atan2(radius*Math.sin(angle),-width*Math.cos(angle));
+    return {p:pos,yaw};
+  }
+  function arms(stroke,weight){
+    const pull=smoothAt(stroke,0,.25)*(1-smoothAt(stroke,.52,.88));
+    const tuck=blend(stroke,.47,.64,.77,1);
+    for(const side of sofaSides){
+      const sign=side==='P'?1:-1;
+      dir.set(sign*(.08+.71*pull),1-.82*pull,.13-.30*pull).normalize();
+      normal.set(0,.05,1).addScaledVector(dir,-dir.dot(normal)).normalize();
+      groups.chest.getWorldQuaternion(swimQ);dir.applyQuaternion(swimQ);normal.applyQuaternion(swimQ);
+      const handQ=orientPalm(side,dir,normal);
+      groups.chest.localToWorld(palm.set(sign*(.067+.184*pull),.223-.219*pull-.053*tuck,.015+.048*tuck));
+      palm.sub(palmRig[side].center.clone().applyQuaternion(handQ));
+      reachHand(side,palm,handQ,weight,false,V(sign*.18,.076,.062),true);
+    }
+  }
+  const swimQ=new T.Quaternion();
+  function heroSwim(p,yaw,t,weight,landY=-.52){
+    const cycle=(t*.83)%1, kick=blend(cycle,.28,.47,.66,.87);
+    const glide=smoothAt(cycle,.02,.27)*(1-smoothAt(cycle,.54,.86));
+    const roll=.083*Math.sin(t*4.9)*weight;
+    const pitch=(1.49-.15*glide)*weight;
+    root.rotation.set(pitch,yaw,roll,'YXZ');
+    // Pivot at the hips. Move the follow camera by the actual change in
+    // root position, not by the pivot correction again on every frame.
+    off.copy(groups.pelvis.position).applyQuaternion(root.quaternion);
+    setTravelPosition(p.x-off.x*weight,p.z-off.z*weight);
+    root.position.y=mix(landY,p.y+.014*Math.sin(t*5.2)-off.y,weight);
+    groups.chest.rotateX(-.045*weight+.092*glide*weight);
+    groups.head.rotateX((-.36-.16*glide)*weight);
+    for(const side of sofaSides){
+      const sign=side==='P'?1:-1;
+      groups['thigh'+side].rotateX((-.052+.43*kick)*weight);
+      groups['thigh'+side].rotateZ(sign*(.03+.25*kick)*weight);
+      groups['knee'+side].rotateX(-(.10+.61*kick)*weight);
+      groups['foot'+side].rotateX(.24*weight-.28*kick*weight);
+    }
+    arms(cycle,weight);
+    heroCenter.copy(p);
+  }
+  function lounged(t,stage,s){
+    face(chair,0);
+    if(restClip()){
+      // Keep the seated clip's hip and legs together; set support from the
+      // cushion rather than moving parts of the character independently.
+      sitWithMotion(1,0,true,0);
+      groups.pelvis.position.y=.277;groups.pelvis.position.z=-.285;
+      for(const side of sofaSides){
+        const goal=routeFootTarget(side,0);goal.y=standingAnkleHeights[side];
+        goal.z+=.181;solveLeg(side,goal,0);
+      }
+      groups.abdomen.rotateX(-.18);groups.chest.rotateX(-.30-.024*Math.sin(t*1.7));
+      groups.head.rotateX(.14);
+      const tilt=blend(t,3.5,4.5,7.3,8.8);
+      groups.neck.rotateY(.34*tilt);groups.head.rotateY(.42*tilt);
+      groups.head.rotateX(.36*tilt);
+      if(s.dog?.outside){
+        const wave=blend(t,6.4,7.2,8.2,9.3);
+        const palmQ=orientPalm('P',V(.31,.50,.81).normalize(),V(.937,-.15,-.27).normalize());
+        groups.chest.localToWorld(palm.set(.20,.099+.021*Math.cos(t*14),.155));
+        palm.sub(palmRig.P.center.clone().applyQuaternion(palmQ));
+        reachHand('P',palm,palmQ,wave,false,V(.20,-.10,.076),true);
+      }
+      const w=blend(t,.10,1.45,13.1,14.7);
+      if(!s.loungePose)s.loungePose=stage.pose;
+      blendSofaPose(s.loungePose,1-w);
+    }
+  }
+  function playBeat(s){
+    if(s.playing||s.played)return;
+    if(!s.dog?.outside||d.state!=='terrace191'||!d.captureBellyEntry||!restClips){s.played=true;return;}
+    const key=s.stage.poolPlayKey??['bedFront','bedRear','winnerBed'][Math.floor(Math.random()*3)];
+    s.playing=dogTumble.fromBath(key,s,playCenter,playCenter,rim);
+    s.played=!s.playing;
+    if(s.playing)lab900LifeNote('pool222Play');
+  }
+  function dogAt(p,yaw,stroke,shake,t,dt,rest=0,focus=null){
+    const o=d.object,old=o.position.clone();o.position.copy(p);d.rotate(yaw,dt,4.5);
+    d.bathStroke=stroke;d.bathShake=shake;d.bathClock=t;
+    d.sit135=rest>.001?{amount:rest,tilt:.14*Math.sin(t*.8),fold:Math.sin(Math.PI*rest),cheer:0}:null;
+    d.pose(dt,Math.hypot(old.x-p.x,old.z-p.z)*(1-stroke),focus);
+  }
+  function travelDog(pts,p,t,dt){
+    const [a,b,u]=along(pts,p),v=pos.copy(a).lerp(b,smoothAt(u,0,1));
+    const yaw=headingTo(a,b);
+    return dogAt(v,yaw,0,0,t,dt);
+  }
+  const endAt=96;
+  const beachStart=48, beachArrive=57, playAt=63, beachLeave=72, gateReturn=82;
+  function perform(s,stage,t,walk,dt){
+    const plan=stage.poolPlan??'swim', isSwim=plan==='swim', isPlay=plan==='play'||stage.poolAutoPlay;
+    const beachPath=isPlay?playLane:sandLane;
+    const end=stage.time;
+    const activeSwim=isSwim&&t>=19.4&&t<=44;
+    s.poolWet=activeSwim&&t>20&&t<43.6;
+    if(t<5.5){face(home,h);say('レイラが庭への引き戸を開けています');}
+    else if(t<18){pace(walk,entryLane,(t-5.5)/12.5,stage);say('レイラがテラスを抜け、庭のプールへ向かっています');}
+    else if(isSwim&&t<19.9){pace(walk,shallowRoute,(t-18)/1.90,stage);say('浅い段から、少しずつ水に入っています');}
+    else if(isSwim&&t<42.05){
+      if(!s.poolFramed&&followLeila&&!cinemaOwnsView){
+        s.poolFramed=true;
+        dogFollowCamera(root.position.clone().setY(.02).add(V(.52,.12,.23)),V(-.53,1.39,2.53));
+      }
+      const u=smoothAt(t,20.8,41.6), w=blend(t,19.9,21.16,40.69,42.05);
+      const {p,yaw}=lap(u,false);
+      const bearing=t>40.69?-h+headingDelta(-h,yaw)*w:h+headingDelta(h,yaw)*w;
+      heroSwim(p,bearing,t-19.9,w,heroDeep.y);
+      reportStudioActivity('pool/swim','庭のプールの平泳ぎ',stage,t-19.9,{withDog:!!s.dog?.outside});
+      say(s.dog?.outside?'レイラと犬が、並んで泳いでいます':'レイラが庭のプールでゆったり泳いでいます');
+      if(!s.poolLogged&&t>=29){s.poolLogged=true;lab900LifeNote(s.dog?.outside?'pool222Pair':'pool222Swim');}
+    }else if(isSwim&&t<45.25){
+      pace(walk,shallowRoute,1-(t-42.05)/3.20,stage);
+      root.rotation.y+=Math.PI;say('泳ぎ終えたレイラが、ゆっくり水から上がっています');
+    }else if(t<(isSwim?beachStart:19.7)){
+      if(isSwim)walkPiece(walk,lip,gate,(t-45.25)/(beachStart-45.25),stage);
+      else walkPiece(walk,lip,gate,(t-18)/1.7,stage);
+    }else if(t<(isSwim?beachArrive:29)){
+      const a=isSwim?beachStart:19.7,b=isSwim?beachArrive:29;
+      pace(walk,beachPath,(t-a)/(b-a),stage);
+      say('レイラがプール脇の人工砂浜へ向かっています');
+    }else if(t<(isSwim?beachLeave:51)){
+      const base=isSwim?beachArrive:29;
+      if(isPlay){
+        face(heroPlay,0);
+        if(t>= (isSwim?playAt:36))playBeat(s);
+        say(s.played?'砂浜でのじゃれ合いを終え、ふたりがひと息ついています':'砂浜の広いところで、レイラが犬を遊びに誘っています');
+      }else{
+        lounged(t-base,stage,s);
+        say(s.dog?.outside?'パラソルの下で、レイラと犬がひと休みしています':'レイラがパラソルの下のデッキチェアでくつろいでいます');
+      }
+      if(!s.beachLogged&&t>=base+5){s.beachLogged=true;lab900LifeNote('pool222Beach');}
+    }else if(t<(isSwim?gateReturn:62)){
+      const a=isSwim?beachLeave:51,b=isSwim?gateReturn:62;
+      const [p,q,u]=along(beachPath,1-(t-a)/(b-a));walkPiece(walk,q,p,1-u,stage);
+      say('レイラが砂浜からテラスへ戻っています');
+    }else if(t<(isSwim?endAt:77)){
+      const a=isSwim?gateReturn:62,b=isSwim?endAt:77;
+      // Beach path ends at the promenade junction, not on the pool steps.
+      const returnTrack=s.poolReturn??=lane([gate,corner,way,home]);
+      pace(walk,returnTrack,(t-a)/(b-a),stage);
+      say('レイラが庭から研究室へ戻っています');
+    }else{
+      const a=isSwim?endAt:77;face(home,-h+Math.PI*smoothAt(t,a,Math.min(a+1.5,end)));
+      say('レイラが引き戸を閉めています');
+    }
+    if(t>=end)stage.complete=true;
+  }
+  function dog(s,dt,inside){
+    const t=s.total, a=s.dog, plan=s.stage.poolPlan??'swim', isSwim=plan==='swim', isPlay=plan==='play'||s.stage.poolAutoPlay;
+    const dogRoute=s.poolDogEntry??=lane([a.from,way,corner,gate,V(10.91,0,-1.82),dogLip]);
+    a.outside=d.object.position.x>6.32;
+    if(t<17.5)travelDog(dogRoute,(t-a.start)/(17.5-a.start),t,dt);
+    else if(isSwim&&t<20.1){
+      const [p,q,u]=along(dogRamp,(t-17.5)/2.6);
+      const v=pos.copy(p).lerp(q,smoothAt(u,0,1));
+      dogAt(v,headingTo(p,q),smoothAt(t,19.0,20.1),0,t,dt);
+    }else if(isSwim&&t<42.55){
+      const u=smoothAt(t,20.45,41.9),w=blend(t,20.1,21.22,41.01,42.55),{p,yaw}=lap(u,true);
+      p.y=mix(dogDeep.y,p.y,w)+.008*Math.sin(t*10)*w;
+      dogCenter.copy(p);s.dogPoolWake=w>.5;
+      const bearing=t>41.01?-h+headingDelta(-h,yaw)*w:h+headingDelta(h,yaw)*w;
+      dogAt(p,bearing,w,0,t,dt,0,leilaFaceForDog());
+    }else if(isSwim&&t<45.3){
+      const [p,q,u]=along(dogRamp,1-(t-42.55)/2.75);
+      const v=pos.copy(p).lerp(q,smoothAt(u,0,1));s.dogPoolWake=false;
+      dogAt(v,headingTo(q,p),1-smoothAt(t,42.6,44.6),0,t,dt);
+    }else{
+      s.dogPoolWake=false;
+      const a0=isSwim?45.3:17.5,b0=isSwim?48.5:20,c0=isSwim?57.3:29.1,d0=isSwim?72:51,e0=isSwim?82:62;
+      const dogPath=isPlay?dogGames:dogSand;
+      if(t<b0){
+        const u=smoothAt(t,a0,b0);dogAt(pos.copy(dogLip).lerp(gate,u),-h,0,isSwim?blend(t,46.1,46.4,47.1,47.7):0,t,dt);
+      }else if(t<c0)travelDog(dogPath,(t-b0)/(c0-b0),t,dt);
+      else if(t<d0){
+        const p=isPlay?dogPlay:dogBed;
+        dogAt(p,headingTo(p,root.position),0,0,t,dt,isPlay?0:blend(t,c0,c0+1,d0-1.1,d0),leilaFaceForDog());
+      }else if(t<e0){
+        const [p,q,u]=along(dogPath,1-(t-d0)/(e0-d0));dogAt(pos.copy(p).lerp(q,smoothAt(u,0,1)),headingTo(q,p),0,0,t,dt);
+      }else{
+        const track=s.poolDogBack??=lane([gate,corner,way,inside]);
+        travelDog(track,(t-e0)/((isSwim?94:75)-e0),t,dt);
+      }
+    }
+    return true;
+  }
+  function escape(origin,inside){
+    const route=[origin.clone()];
+    if(submerged(origin.x,origin.z)&&origin.y<-.05){
+      route.push(V(Math.max(12.45,origin.x),-.45,-2.15),V(12.40,-.46,-2.15),V(11.93,-.35,-2.15),V(11.50,-.15,-2.16),lip);
+    }else if(origin.z<-3.93&&origin.x>=10.83)route.push(V(origin.x,0,-4.72),shadeGate);
+    if(origin.x>10.8||origin.z<-1.4)route.push(gate,corner);
+    if(origin.x>8.62||origin.z<1.99)route.push(way);
+    route.push(inside);
+    return lane(route.filter((p,i)=>!i||p.distanceToSquared(route[i-1])>.004**2));
+  }
+  function prepareExit(s,inside,dogInside){
+    s.exit.hero=escape(s.exit.from,inside);s.exit.dogPath=escape(s.exit.dog,dogInside);
+    s.exit.time=Math.max(1.35,s.exit.hero.total/1.27,s.exit.dogPath.total/1.67)+.35;
+    s.exit.pose=captureSofaPose();
+  }
+  function exit(s,stage,walk){
+    const e=s.exit,t=e.t;
+    const [a,b,u]=along(e.hero,(t-.22)/(e.time-.22)),p=pos.copy(a).lerp(b,smoothAt(u,0,1));
+    const yaw=headingTo(a,b);
+    if(submerged(p.x,p.z)&&p.x>11.96&&p.y<-.28){
+      const w=smoothAt(p.x,11.92,12.49);
+      heroSwim(pos.setY(water+.012),yaw,t,w,p.y);
+    }else walkPiece(walk,a,b,u,stage);
+    if(t<.26)blendSofaPose(e.pose,1-smoothAt(t,0,.26));
+    say('レイラと犬が、庭から研究室へ戻っています');
+  }
+  function exitDog(s,dt){
+    const e=s.exit,[a,b,u]=along(e.dogPath,e.t/Math.max(.25,e.time-.15));
+    const p=pos.copy(a).lerp(b,smoothAt(u,0,1)),w=submerged(p.x,p.z)?smoothAt(-p.y,.12,.43):0;
+    dogCenter.copy(p);s.dogPoolWake=w>.52;
+    dogAt(p,headingTo(a,b),w,0,e.t,dt);
+    return true;
+  }
+  function endPlay(s){s.playing=false;s.played=true;}
+  function launch(plan,manual){
+    if(!onFloor()||!manual&&(!d.ready||!['idle','wander'].includes(d.state)))return false;
+    if(manual&&d.ready&&d.state==='curl'&&Math.abs(d.object.position.y)<.04){d.change('idle');d.wait=d.time+3;}
+    const job={poolPlan:plan,poolAutoPlay:plan==='swim'&&Math.random()<(manual?.28:.50)};
+    const ok=terrace191.start(manual,'gardenPool',job);
+    if(ok){next=mood.seconds+170+Math.random()*88;setNote(title[plan]+'へ向かっています。');}
+    else if(manual)setNote('床で手を離すか、進行中のお出かけが終わってからお試しください。');
+    return ok;
+  }
+  function choose(){
+    if(mood.seconds<Math.max(next,leilaUserPriorityUntil)||roam.pending||!['wait','linger','window','rest'].includes(roam.phase))return false;
+    next=mood.seconds+32+Math.random()*20;
+    return Math.random()<.46&&launch('swim',false);
+  }
+  function tick(dt,s){
+    const open=s?.job==='gardenPool';
+    const pp=open&&(s.poolWet||s.exit?.t&&root.position.y<-.19)?heroCenter:null;
+    const dp=open&&s.dogPoolWake?dogCenter:null;
+    pool.draw(dt,lab900Frame?.night??0,floorGroup.visible,pp,dp);
+    const night=lab900SkyControl.value==='moon';
+    const text=night?'照明の試し点灯を終える':'ナイトプールを試す';
+    if(light.textContent!==text)light.textContent=text;
+  }
+  control.onclick=()=>launch(select.value,true);
+  light.onclick=()=>{
+    const key=lab900SkyControl.value==='moon'?'live':'moon';
+    lab900SkyControl.value=key;garden210Control.value=key;updateWorld(0,true);
+    setNote(key==='moon'?'月明かりとプールの照明を試しています。':'実際の時刻に戻しました。');
+  };
+  const target={kind:'gardenPool222',name:'庭のプール'};
+  destinationMeshes.set(pool.surface,target);pickableDestinations.push(pool.surface);
+  return {perform,dog,prepareExit,exit,exitDog,tick,choose,launch,endPlay,max};
+})();
+
+
 // Loading user corrections is optional. A storage failure still leaves the game playable.
 const studioDialog=$('studioDialog');
 let refreshStudio=()=>Promise.resolve();
@@ -25679,7 +26035,7 @@ updateLabMusic();updateWorld(dt);lab221.tick();mineral210.tick(dt);studioClock14
  if(surfaceBlend)updateShepherd(dt);
  cinema.tick(dt);orbit.update();updateCutaway();updateContactShadows();
  if(!surfaceBlend)updateShepherd(dt);
- dogWater125.flow(dt);terrace191.tick();bath211.tick(dt,terrace191.live());
+ dogWater125.flow(dt);terrace191.tick();bath211.tick(dt,terrace191.live());gardenPool222.tick(dt,terrace191.live());
  nightGuide137.tick(dt);bell210.tick(dt);dogWater125.look();petDogWhileStanding();petDogFromSofa();if(!bedWarmth())dogDream.comfort();settleWardrobeDoor(dt);wardrobe109.update(dt,dogTumble.skirtRear());
  const studioCharm=charm220.studioFrame();
  studioRenderedKnown=studioReported||studioCharm||reaction?[]:studioMotionFrame();
