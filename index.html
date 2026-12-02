@@ -245,6 +245,17 @@ body.leilaFullView #studioViewActions{display:flex}
 #studioDialog header{display:flex;align-items:center;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));border-bottom:1px solid #3b5362}
 #studioReturn{min-height:44px;touch-action:manipulation}
 #studioAppFrame{width:100%;height:100%;border:0}
+#labReminders{padding:.65rem .8rem;border:1px solid var(--lab900-edge);border-radius:.65rem;background:var(--lab900-panel)}
+#labReminders summary{cursor:pointer;color:var(--lab900-cyan);font-weight:650}
+#labReminders form{display:flex;flex-wrap:wrap;align-items:end;gap:.45rem;margin:.7rem 0}
+#labReminders label{display:grid;gap:.2rem;min-width:0}
+#labReminders input{max-width:100%;background:var(--lab900-bg);color:inherit;border:1px solid var(--lab900-edge);border-radius:.35rem;padding:.4rem}
+#labReminders [name="when"][type="number"]{width:5.5rem}
+#labReminders output{flex-basis:100%;font-variant-numeric:tabular-nums;color:var(--lab900-muted)}
+#labReminderBanner{position:absolute;z-index:8;inset:auto .65rem .65rem;margin-inline:auto;width:max-content;max-width:calc(100% - 1.3rem);box-sizing:border-box;display:flex;align-items:center;gap:.65rem;padding:.6rem .8rem;border:1px solid var(--lab900-amber);border-radius:.65rem;background:var(--lab900-panel);color:var(--lab900-text)}
+#labReminderBanner[hidden]{display:none}
+#labReminderMessage{overflow-wrap:anywhere}
+#labReminderBanner button{flex-shrink:0}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
     <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 220</div><h1 class="lab900Title">夜更けの研究室</h1></div>
@@ -253,7 +264,7 @@ body.leilaFullView #studioViewActions{display:flex}
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
   <svg class="viewEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
   <svg class="viewExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
-</button><div id="studioViewActions"><a id="studioFullLink" class="studio-menu-link" href="./editor.html" aria-label="現在の動きをLEILA STUDIOで開く">Studio</a><button class="studio-menu-link studio-resume" type="button" hidden>編集に戻る</button></div><div id="lab122InviteHud" role="group" aria-labelledby="lab122InviteMessage" hidden>
+</button><div id="labReminderBanner" hidden><span id="labReminderMessage" role="status" aria-atomic="true"></span><button type="button">確認</button></div><div id="studioViewActions"><a id="studioFullLink" class="studio-menu-link" href="./editor.html" aria-label="現在の動きをLEILA STUDIOで開く">Studio</a><button class="studio-menu-link studio-resume" type="button" hidden>編集に戻る</button></div><div id="lab122InviteHud" role="group" aria-labelledby="lab122InviteMessage" hidden>
 <p id="lab122InviteMessage" aria-live="polite"></p>
 <button id="lab122InviteYes" type="button">ついて行く</button><button id="lab122InviteNo" type="button">今はいい</button>
 </div><div id="waveReplyHint" role="status" hidden>👋 指を左右に振って返す</div><div id="threeFetchCue" role="group" aria-label="ボールを投げる" hidden><div id="threeFetchPad" aria-hidden="true">🥎 上へスワイプ</div><button type="button" id="threeFetchFallback">投げる</button></div></div><div id="controlPane"><div id="controlScroll" role="region" aria-label="操作メニュー" tabindex="0"><section><div id="status" role="status">読み込み中…</div><p id="lab130BootHelp" hidden>表示できないときはSafariでこのページを開き直してください。<button type="button" onclick="location.reload()">もう一度読み込む</button></p><div id="destination" aria-live="polite"></div><div class="lab900PhotoBar" role="group" aria-label="観測アルバム">
@@ -274,6 +285,23 @@ body.leilaFullView #studioViewActions{display:flex}
     <div class="lab900PhotoList" id="lab900PhotoList" aria-label="保存した写真"></div>
   </div>
 </dialog>
+<details id="labReminders">
+  <summary>タイマー・お知らせ</summary>
+  <form data-reminder="timer">
+    <label>タイマー（分）<input name="when" type="number" min="0.1" max="1440" step="0.1" value="5" required></label>
+    <label>メモ<input name="note" type="text" maxlength="120"></label>
+    <button type="submit">開始</button><button type="button" data-cancel>解除</button>
+    <output aria-label="タイマーの状態" aria-live="off"></output>
+  </form>
+  <form data-reminder="notice">
+    <label>お知らせ日時<input name="when" type="datetime-local" required></label>
+    <label>お知らせ内容<input name="note" type="text" maxlength="120" required></label>
+    <button type="submit">予約</button><button type="button" data-cancel>解除</button>
+    <output aria-label="お知らせの状態" aria-live="off"></output>
+  </form>
+  <p>各1件をこのブラウザに保存します。ページを閉じていた間のお知らせは、次に開いたときに表示します。</p>
+  <p data-storage hidden>保存できないため、このページを開いている間だけ有効です。</p>
+</details>
 <div class="dogBar" role="group" aria-label="シェパード">
 <button data-menu-hidden hidden id="dogView" type="button" disabled>犬を見る</button><button data-menu-hidden hidden id="dogPlay" type="button" disabled>犬と遊ぶ</button><button data-menu-hidden hidden id="dogPlayThree" type="button" disabled>3人で遊ぶ</button><button data-menu-hidden hidden id="dogMeal" type="button" disabled>ごはんを作る</button><button data-menu-hidden hidden id="dogBond" type="button" disabled>なでる</button><button data-menu-hidden hidden id="dogSofa" type="button" disabled>ソファで休む</button><button data-menu-hidden hidden id="dogBed" type="button" disabled>添い寝</button>
 <button id="dogSit135Try" type="button" aria-pressed="false" disabled>犬におすわりを誘う</button>
@@ -567,6 +595,8 @@ body.leilaFullView #studioViewActions{display:flex}
   window.addEventListener('error',bootError);
 })();
 </script><script type="module">
+import { takeReminderAction } from './lab-reminders.js';
+
 async function loadAsset(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(path + ' を読み込めません（HTTP ' + response.status + '）');
@@ -8774,6 +8804,8 @@ const reactions = {
   handReply:{label:'差し出した手にもう片方の手を重ねています',duration:2.05,pose:'hand'},
   look: {label:'こちらを振り向いています',duration:1.48,clip:'look'},
   nod: {label:'うなずいています',duration:1.24,clip:'nod'},
+  labTimerDone: {label:'レイラがタイマーの終了を知らせています',duration:2.3,pose:'labReminder'},
+  labNoticeDue: {label:'レイラがお知らせを届けています',duration:1.65,pose:'labReminder'},
   smallWave: {label:'小さく手を振っています',duration:1.70,clip:'greeting'},
   largeWave: {label:'大きく手を振っています',duration:2.22,clip:'greeting'},
   cameraWave: {label:'こっちに気づいたみたいです',duration:2.36,clip:'greeting'},
@@ -9772,6 +9804,20 @@ function applyReaction(dt) {
   }
   if (reaction.pose === 'rear') {
     applyRearReaction(reaction,time,weight,pitch);
+    return;
+  }
+  if (reaction.pose==='labReminder') {
+    const nod = Math.sin(Math.PI * T.MathUtils.clamp((time-.4)/.75,0,1)) ** 2;
+    groups.neck.rotateY(yaw*.3*weight);
+    head.rotateY(yaw*.6*weight);
+    head.rotateX((pitch*.5+.3*nod)*weight);
+    if (kind==='labTimerDone') {
+      const wave = smooth(Math.min(1,time/.48,(duration-time)/.55));
+      const sign = side==='P' ? 1 : -1;
+      groups['upper'+side].rotateZ(-sign*.72*wave);
+      groups['elbow'+side].rotateX(-1.08*wave);
+      groups['hand'+side].rotateZ(sign*Math.sin(time*15)*.28*wave);
+    }
     return;
   }
   if (reaction.pose==='lab122Invite') {
@@ -25443,7 +25489,13 @@ if (mode==='idle' && $('ik').checked) {
   lowerSupportingHeels(1-cur.step);
   alignSupportToFloor(1-cur.step,true);
 }
-sync()}else if($('ik').checked&&$('joint').value==='pelvis'){leg('P');leg('N');}pruneCameraGreeting();social121.prune();dogKitchen.holdOnWalk();applyReaction(dt);
+sync()}else if($('ik').checked&&$('joint').value==='pelvis'){leg('P');leg('N');}pruneCameraGreeting();social121.prune();dogKitchen.holdOnWalk();
+if (!reaction && !contact && !handLink && !devOwned() && !handlingBook() &&
+    (cameraGreetingIdle() || mode==='standWait' && !charm220.studioFrame() || mode==='idle' || mode==='manual')) {
+  const reminder = takeReminderAction();
+  if (reminder) beginReaction(reminder);
+}
+applyReaction(dt);
 if (easelBrush.visible) groups.handN.localToWorld(easelBrush.position.copy(palmRig.N.center));
 updateLabMusic();updateWorld(dt);mineral210.tick(dt);studioClock142.tick();hourglass135.tick();coaster141.tick();tea132.tick();ambience128.tick(dt);charge129.tick();shade132.tick(dt);evening124.tick();leilaObservatory.tick(dt);windowRain130.tick(dt);windowChime176.tick(dt);starAtlas177.tick(dt);updateLeilaGlow(dt);lostSofaBall.tick(dt);
  // Sofa and mattress contacts finish Leila's blend in the dog pass.
