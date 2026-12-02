@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 222｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 223｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -256,9 +256,35 @@ body.leilaFullView #studioViewActions{display:flex}
 #labReminderBanner[hidden]{display:none}
 #labReminderMessage{overflow-wrap:anywhere}
 #labReminderBanner button{flex-shrink:0}
+/* LAB 223: native disclosures keep the room visible while browsing controls. */
+#lab223Menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start;min-width:0}
+#lab223Menu>.lab223Group{min-width:0;margin:0;padding:0;border:1px solid #405772;background:#131f30;border-radius:10px}
+#lab223Menu>.lab223Group[open]{grid-column:1/-1;border-color:#6490a5}
+#lab223Menu>.lab223Group>summary{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#e5edf9;min-height:58px;padding:8px 11px;cursor:pointer;list-style:none}
+#lab223Menu>.lab223Group>summary::-webkit-details-marker{display:none}
+#lab223Menu>.lab223Group>summary::after{content:"";width:7px;height:7px;flex:none;margin:0 2px 4px 0;border-right:2px solid #a7c6df;border-bottom:2px solid #a7c6df;transform:rotate(45deg)}
+#lab223Menu>.lab223Group[open]>summary{background:#20334b;color:#e9f9ff;border-radius:9px 9px 0 0;border-bottom:1px solid #48657c}
+#lab223Menu>.lab223Group[open]>summary::after{transform:rotate(225deg);margin-top:7px}
+#lab223Menu>.lab223Group>summary span{min-width:0}
+#lab223Menu>.lab223Group>summary strong{display:block;font-size:.93rem;line-height:1.25}
+#lab223Menu>.lab223Group>summary small{display:block;margin-top:.22rem;font-size:.68rem;line-height:1.28;color:#a8bdd5}
+.lab223Content{display:grid;min-width:0;gap:8px;padding:8px}
+.lab223Content>details:not(.lab223Sub),.lab223Sub{min-width:0;margin:0;padding:0 8px 7px;background:#111b2a;border:1px solid #354963;border-radius:8px}
+.lab223Content>details>summary{min-height:42px;padding-block:11px;color:#cbd9ec}
+.lab223Content>details:not([open]){padding-bottom:0}
+.lab223Content label{flex-wrap:wrap}
+.lab223Content input,.lab223Content select{min-width:0;max-width:100%}
+.lab223Content .leilaWatch button,.lab223Content .dogBar button,.lab223Content #labReminders button{width:auto}
+.lab223Content .leilaAudioCard label{min-width:0}
+#lab223Menu #developer>.lab223Content>.leilaDevGrid{grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){
+ #lab223Menu{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #lab223Menu #developer>.lab223Content>.leilaDevGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 222</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 223</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -285,7 +311,95 @@ body.leilaFullView #studioViewActions{display:flex}
     <div class="lab900PhotoList" id="lab900PhotoList" aria-label="保存した写真"></div>
   </div>
 </dialog>
-<details id="labReminders">
+
+<div id="reactionStatus" role="status" hidden></div><div id="lab900Toolbar" role="group" aria-label="記録機能" data-menu-hidden hidden></div><details id="lab900Life" data-menu-hidden hidden>
+  <summary><strong>レイラの生活ログ</strong><span id="lab900LifeCount">まだ記録なし</span></summary>
+  <div id="lab900LifeBody">
+    <p id="lab900LifeEmpty">ラジオを聴いたり、絵を描いたり。レイラが過ごした時間が、ここに少しずつ残ります。</p>
+    <ol id="lab900LifeList" aria-label="レイラが最近したこと"></ol>
+    <div id="lab900LifeActions"><p id="lab900LifeStorage">このブラウザーにだけ保存します。</p><div>
+      <button id="lab900LifeKeep" type="button" hidden>消さない</button>
+      <button id="lab900LifeClear" type="button" hidden>記録とメモを消す…</button>
+    </div></div>
+  </div>
+</details>
+<label data-menu-hidden hidden id="lab900SkyLine">窓の景色 <select id="lab900Sky" aria-label="窓の景色と照明">
+  <option value="live">実時刻</option><option value="day">晴れた昼</option>
+  <option value="sunset">夕暮れ</option><option value="moon">月夜</option><option value="dawn">明け方</option>
+</select></label>
+<div id="lab223Menu" class="leilaDeck" aria-label="操作の分類">
+<details class="lab223Group" id="lab223Action" name="lab223-main"><summary><span><strong>レイラの行動</strong><small>自律行動、ダンス、作業台</small></span></summary><div class="lab223Content"><div class="actionButtons"><button id="autoWait" class="primary">自律行動</button><button id="standWait" class="primary">その場で待つ</button><button id="danceLoop" class="primary">ずっと踊る</button><button id="capoeiraPlay" class="primary" type="button" disabled>カポエイラ演舞</button><button id="capoeiraRushPlay" class="primary" type="button" disabled>助走つき演舞</button><button data-menu-hidden hidden id="offerHandButton" class="primary">手を差し出す</button></div><details id="charm220Panel">
+      <summary>日常のしぐさ 10種</summary>
+      <label for="charm220Pick">しぐさを選ぶ <select id="charm220Pick"></select></label>
+      <div class="actionButtons"><button id="charm220Play" type="button">選んだしぐさを見る</button><button id="charm220All" type="button">10種を順番に見る</button></div>
+      <button id="charm220Stop" type="button" disabled>お披露目をやめる</button>
+      <p id="charm220Note" role="status">自律行動中にも、広い床で時々見せてくれます。</p>
+    </details><details id="lab221Panel">
+      <summary>研究室の作業台 10か所</summary>
+      <label for="lab221Pick">施設を選ぶ <select id="lab221Pick"></select></label>
+      <div class="actionButtons"><button id="lab221Visit" type="button">レイラの作業を見る</button></div>
+      <p id="lab221Note" role="status">作業台は画面から直接タップできます。自律行動中も、ときどき立ち寄ります。</p>
+    </details></div></details>
+<details class="lab223Group" id="lab223Out" name="lab223-main"><summary><span><strong>お出かけ</strong><small>庭のプール、テラス、露天風呂</small></span></summary><div class="lab223Content"><div class="actionButtons"><button id="terrace191Try" class="primary" type="button">テラスへ</button><button id="bath211Try" class="primary" type="button">露天風呂へ</button><button id="bath211Wash" class="primary" type="button">露天の洗い場へ</button></div><details id="pool222Panel">
+      <summary>庭のプール・人工砂浜</summary>
+      <label for="pool222Plan">過ごし方 <select id="pool222Plan"><option value="swim">一緒に泳ぐ</option><option value="beach">砂浜でひと休み</option><option value="play">砂浜でじゃれ合う</option></select></label>
+      <div class="actionButtons"><button id="pool222Try" type="button">庭のプールへ</button><button id="pool222Night" type="button">ナイトプールを試す</button></div>
+      <p id="pool222Note" role="status">夜は水中照明と砂浜の足元灯が自動で点灯します。</p>
+    </details></div></details>
+<details class="lab223Group" id="lab223Dog" name="lab223-main"><summary><span><strong>犬との暮らし</strong><small>おすわり、じゃれ合い</small></span></summary><div class="lab223Content"><div class="dogBar" role="group" aria-label="シェパード">
+<button data-menu-hidden hidden id="dogView" type="button" disabled>犬を見る</button><button data-menu-hidden hidden id="dogPlay" type="button" disabled>犬と遊ぶ</button><button data-menu-hidden hidden id="dogPlayThree" type="button" disabled>3人で遊ぶ</button><button data-menu-hidden hidden id="dogMeal" type="button" disabled>ごはんを作る</button><button data-menu-hidden hidden id="dogBond" type="button" disabled>なでる</button><button data-menu-hidden hidden id="dogSofa" type="button" disabled>ソファで休む</button><button data-menu-hidden hidden id="dogBed" type="button" disabled>添い寝</button>
+<button id="dogSit135Try" type="button" aria-pressed="false" disabled>犬におすわりを誘う</button>
+<button id="dogSit135Release" type="button" disabled>よし</button>
+<small id="dogNote" role="status">犬のモデルを読み込み中…</small><button id="dogRetry" type="button" hidden>犬を再読み込み</button>
+</div><details class="lab223Sub" id="lab223DogPlay"><summary>じゃれ合い観察</summary>    <div class="leilaCard leilaWatch">
+      <button id="dogPlayWatch" type="button" aria-pressed="false" disabled>ずっとじゃれ合う：OFF</button><label>じゃれ合いの型 <select id="dogHoldDirection"><option value="front">正面</option><option value="rear">背後</option><option value="winner">レイラの勝ち</option><option value="bedFront">ベッド上・正面</option><option value="bedRear">ベッド上・背後</option><option value="winnerBed">ベッド上・レイラの勝ち</option><option value="bedEdge">ベッドの縁・正面</option><option value="sofaEdge">ソファ・正面</option><option value="sofaFront">ソファ座面・正面</option><option value="sofaRear">ソファ座面・背後</option><option value="sofaWinner">ソファ座面・レイラの勝ち</option><option value="bedCycle">ベッドでずっと（4パターン）</option><option value="sofaCycle">ソファでずっと（4パターン）</option><option value="bathCycle">湯船でずっと（4パターン）</option></select><button id="dogPlayHold" type="button" aria-pressed="false" disabled>押さえ込んだまま：OFF</button></label><small id="devLoopStatus" role="status"></small>
+      <button id="hipBumpTest" type="button" disabled>腰をこつん・横並び</button>
+      <button id="hipNudgeTest" type="button" disabled>鼻でこつん・横の装甲</button>
+      <button id="dogCozyRollTest" type="button" disabled>ヘソ天でごろごろ・床</button>
+      <button id="dogCozyBedTest" type="button" disabled>ヘソ天でごろごろ・ベッド</button>
+      <label>先に駆け出す <select id="dogChaseLead"><option value="">おまかせ</option><option value="dog">レイラ</option><option value="leila">犬</option></select></label>
+      <label>追いかけっこの結末 <select id="dogChaseResult"><option value="">おまかせ</option><option value="front">正面</option><option value="rear">背後</option><option value="winner">レイラの勝ち</option></select></label><button id="dogChaseTest" type="button" disabled>追いかけっこを試す</button>
+      <div><label>夢を見る場所 <select id="dogDreamLocation"><option value="sofa">ソファ・読書中</option><option value="bed">ベッド</option></select></label> <label>夢のしぐさ <select id="dogDreamType"><option value="">おまかせ</option><option value="0">駆ける夢</option><option value="1">耳を澄ます夢</option><option value="2">ごきげんな夢</option></select></label> <button id="dogDreamPreview" type="button" disabled>犬の夢を試す</button></div>
+      <details class="dogDailyFold" id="dogDailyFold"><summary>犬との暮らしを試す</summary>
+      <label>ベルの回数 <select id="bell210Rounds"><option value="one">1回</option><option value="two">2回</option></select></label><button id="bell210Try" type="button" disabled>犬の鼻タッチベルを試す</button><small>ベルの音は「生活音」がオンのときだけ鳴ります。</small>
+      <button id="dogScent131Try" type="button" disabled>犬の匂い探しを試す</button>
+      <button id="dogWater125Try" type="button" disabled>犬の循環式水飲み器を試す</button>
+      <button id="dogRope128Try" type="button" disabled>布リングのお誘いを試す</button>
+      <button id="dogRope130Try" type="button" disabled>布リングのやりとりを試す</button>
+      <button id="dogHello133Try" type="button" disabled>手のひらのあいさつを試す</button>
+      <button id="dogRestMatPreview" type="button" disabled>キルトで添い寝とじゃれ合いを試す</button>
+      <button id="dogQuiet149Try" type="button" disabled>犬の伸び・耳をすます仕草を試す</button>
+      <button id="easelAudience126Preview" type="button" disabled>犬と絵を描く場面を試す</button>
+      </details>
+    </div>
+</details><details class="lab223Sub" id="lab223DogBath"><summary>露天の洗い場でじゃれ合う</summary>    <div class="leilaCard">
+      <label>じゃれ合いの型 <select id="bath212Kind"><option value="bedFront">正面</option><option value="bedRear">背後</option><option value="winnerBed">レイラの勝ち</option><option value="bedEdge">湯船の入口の縁</option></select></label>
+      <button id="bath212Try" type="button">洗い場のじゃれ合いを試す</button>
+    </div>
+</details></div></details>
+<details class="lab223Group" id="lab223Look" name="lab223-main"><summary><span><strong>カメラ・外見</strong><small>向き、クローゼット、装甲</small></span></summary><div class="lab223Content"><div class="cameraButtons" role="group" aria-label="カメラの向き"><button id="front">正面</button><button id="side">側面</button><button id="back">背面</button><button data-menu-hidden hidden id="loungeView">居住区</button></div><details id="wardrobe109Panel" class="wardrobe109Panel">
+      <summary>クローゼット <small id="wardrobe-readout">装甲のみ</small></summary>
+      <div class="wardrobe109Fields"><label>トップス<select id="wardrobe-top" disabled><option value="">なし・装甲</option></select></label><label>ボトムス<select id="wardrobe-bottom" disabled><option value="">なし・装甲</option></select></label><label>上下セット<select id="wardrobe-set" disabled><option value="">なし・上下別</option></select></label></div>
+      <div class="wardrobeAccessory"><label>アクセサリー<select id="wardrobe-accessory" disabled><option value="">なし</option></select></label></div>
+      <p id="wardrobe-season" class="wardrobe109Hint" role="status"></p>
+      </details><div class="wardrobeButtons" role="group" aria-label="衣装と装甲"><button data-menu-hidden hidden id="shirtToggle" data-wardrobe-slot="トップス" type="button" aria-pressed="false" disabled>白Tシャツ：未着用</button><button data-menu-hidden hidden id="skirtToggle" data-wardrobe-slot="ボトムス" type="button" aria-pressed="false" disabled>プリーツスカート：未着用</button><button id="paintOpen" type="button" aria-controls="paintWindow" aria-expanded="false" disabled>装甲カラーを編集</button></div></div></details>
+<details class="lab223Group" id="lab223Settings" name="lab223-main"><summary><span><strong>音・表示設定</strong><small>生活音、画質、シャッター</small></span></summary><div class="lab223Content"><div class="leilaAudioCard"><div class="labMusic" role="group" aria-label="音楽">
+<button id="danceSound" type="button" aria-pressed="false">ダンス音：OFF</button>
+<button id="radioSound" type="button" aria-pressed="false">ラジオBGM：OFF</button>
+<button id="lab129FoleyToggle" type="button" aria-pressed="false" aria-describedby="labAudioHint">生活音：OFF</button>
+<label>放送局 <select id="labRadioStation"><option value="0">83.4 / チル</option><option value="1">89.1 / グルーヴ</option><option value="2">96.7 / 深夜</option></select></label>
+<small id="labAudioHint" role="status">ダンス音をONにすると、レイラが踊っている間だけビートが鳴ります。</small>
+</div></div><details class="wardrobe109Panel" id="displaySettings"><summary>表示設定</summary>
+      <button id="lab130Quality" type="button" aria-pressed="false">軽量表示：OFF</button>
+      <label><input id="lab138AutoQuality" type="checkbox"> 描画が重いときだけ画質を自動調整</label>
+      <p id="lab130QualityInfo"></p>
+      <label><input id="lab140StayAwake" type="checkbox"> 全画面中は画面の消灯を防ぐ</label>
+      <p id="lab140StayStatus" role="status"></p>
+      <button type="button" id="lab132ShadeTest">全窓のシャッターを開閉</button>
+      <label><input id="lab147ShadeAuto" type="checkbox" checked> 朝晩の開閉をレイラに任せる</label>
+      <p id="lab132ShadeStatus" aria-live="polite"></p>
+    </details><button id="roomLights" type="button" class="primary" hidden>電灯を消す</button></div></details>
+<details class="lab223Group" id="lab223Extras" name="lab223-main"><summary><span><strong>タイマー・エディター</strong><small>お知らせ、Studio、使い方</small></span></summary><div class="lab223Content"><details id="labReminders">
   <summary>タイマー・お知らせ</summary>
   <form data-reminder="timer">
     <label>タイマー（分）<input name="when" type="number" min="0.1" max="1440" step="0.1" value="5" required></label>
@@ -301,82 +415,9 @@ body.leilaFullView #studioViewActions{display:flex}
   </form>
   <p>各1件をこのブラウザに保存します。ページを閉じていた間のお知らせは、次に開いたときに表示します。</p>
   <p data-storage hidden>保存できないため、このページを開いている間だけ有効です。</p>
-</details>
-<div class="dogBar" role="group" aria-label="シェパード">
-<button data-menu-hidden hidden id="dogView" type="button" disabled>犬を見る</button><button data-menu-hidden hidden id="dogPlay" type="button" disabled>犬と遊ぶ</button><button data-menu-hidden hidden id="dogPlayThree" type="button" disabled>3人で遊ぶ</button><button data-menu-hidden hidden id="dogMeal" type="button" disabled>ごはんを作る</button><button data-menu-hidden hidden id="dogBond" type="button" disabled>なでる</button><button data-menu-hidden hidden id="dogSofa" type="button" disabled>ソファで休む</button><button data-menu-hidden hidden id="dogBed" type="button" disabled>添い寝</button>
-<button id="dogSit135Try" type="button" aria-pressed="false" disabled>犬におすわりを誘う</button>
-<button id="dogSit135Release" type="button" disabled>よし</button>
-<small id="dogNote" role="status">犬のモデルを読み込み中…</small><button id="dogRetry" type="button" hidden>犬を再読み込み</button>
-</div><div id="reactionStatus" role="status" hidden></div><div id="lab900Toolbar" role="group" aria-label="記録機能" data-menu-hidden hidden></div><details id="lab900Life" data-menu-hidden hidden>
-  <summary><strong>レイラの生活ログ</strong><span id="lab900LifeCount">まだ記録なし</span></summary>
-  <div id="lab900LifeBody">
-    <p id="lab900LifeEmpty">ラジオを聴いたり、絵を描いたり。レイラが過ごした時間が、ここに少しずつ残ります。</p>
-    <ol id="lab900LifeList" aria-label="レイラが最近したこと"></ol>
-    <div id="lab900LifeActions"><p id="lab900LifeStorage">このブラウザーにだけ保存します。</p><div>
-      <button id="lab900LifeKeep" type="button" hidden>消さない</button>
-      <button id="lab900LifeClear" type="button" hidden>記録とメモを消す…</button>
-    </div></div>
-  </div>
-</details>
-<div class="leilaDeck">
-  <div class="leilaCard" role="group" aria-labelledby="controls-actions">
-    <h2 id="controls-actions">行動</h2><div class="actionButtons"><button id="autoWait" class="primary">自律行動</button><button id="standWait" class="primary">その場で待つ</button><button id="danceLoop" class="primary">ずっと踊る</button><button id="capoeiraPlay" class="primary" type="button" disabled>カポエイラ演舞</button><button id="capoeiraRushPlay" class="primary" type="button" disabled>助走つき演舞</button><button id="terrace191Try" class="primary" type="button">テラスへ</button><button id="bath211Try" class="primary" type="button">露天風呂へ</button><button id="bath211Wash" class="primary" type="button">露天の洗い場へ</button><button id="roomLights" type="button" class="primary" hidden>電灯を消す</button><button data-menu-hidden hidden id="offerHandButton" class="primary">手を差し出す</button></div>
-    <div><a class="studio-menu-link" href="./editor.html">LEILA STUDIO（モーションエディター）</a><button class="studio-menu-link studio-resume" type="button" hidden>Studioの編集に戻る</button></div>
-    <details id="pool222Panel">
-      <summary>庭のプール・人工砂浜</summary>
-      <label for="pool222Plan">過ごし方 <select id="pool222Plan"><option value="swim">一緒に泳ぐ</option><option value="beach">砂浜でひと休み</option><option value="play">砂浜でじゃれ合う</option></select></label>
-      <div class="actionButtons"><button id="pool222Try" type="button">庭のプールへ</button><button id="pool222Night" type="button">ナイトプールを試す</button></div>
-      <p id="pool222Note" role="status">夜は水中照明と砂浜の足元灯が自動で点灯します。</p>
-    </details>
-    <details id="lab221Panel">
-      <summary>研究室の作業台 10か所</summary>
-      <label for="lab221Pick">施設を選ぶ <select id="lab221Pick"></select></label>
-      <div class="actionButtons"><button id="lab221Visit" type="button">レイラの作業を見る</button></div>
-      <p id="lab221Note" role="status">作業台は画面から直接タップできます。自律行動中も、ときどき立ち寄ります。</p>
-    </details>
-    <details id="charm220Panel">
-      <summary>日常のしぐさ 10種</summary>
-      <label for="charm220Pick">しぐさを選ぶ <select id="charm220Pick"></select></label>
-      <div class="actionButtons"><button id="charm220Play" type="button">選んだしぐさを見る</button><button id="charm220All" type="button">10種を順番に見る</button></div>
-      <button id="charm220Stop" type="button" disabled>お披露目をやめる</button>
-      <p id="charm220Note" role="status">自律行動中にも、広い床で時々見せてくれます。</p>
-    </details>
-  </div>
-  <div class="leilaCard" role="group" aria-labelledby="controls-look">
-    <h2 id="controls-look">カメラ・外見</h2><div class="cameraButtons" role="group" aria-label="カメラの向き"><button id="front">正面</button><button id="side">側面</button><button id="back">背面</button><button data-menu-hidden hidden id="loungeView">居住区</button></div>
-    <details class="wardrobe109Panel" id="displaySettings"><summary>表示設定</summary>
-      <button id="lab130Quality" type="button" aria-pressed="false">軽量表示：OFF</button>
-      <label><input id="lab138AutoQuality" type="checkbox"> 描画が重いときだけ画質を自動調整</label>
-      <p id="lab130QualityInfo"></p>
-      <label><input id="lab140StayAwake" type="checkbox"> 全画面中は画面の消灯を防ぐ</label>
-      <p id="lab140StayStatus" role="status"></p>
-      <button type="button" id="lab132ShadeTest">全窓のシャッターを開閉</button>
-      <label><input id="lab147ShadeAuto" type="checkbox" checked> 朝晩の開閉をレイラに任せる</label>
-      <p id="lab132ShadeStatus" aria-live="polite"></p>
-    </details>
-    <details id="wardrobe109Panel" class="wardrobe109Panel">
-      <summary>クローゼット <small id="wardrobe-readout">装甲のみ</small></summary>
-      <div class="wardrobe109Fields"><label>トップス<select id="wardrobe-top" disabled><option value="">なし・装甲</option></select></label><label>ボトムス<select id="wardrobe-bottom" disabled><option value="">なし・装甲</option></select></label><label>上下セット<select id="wardrobe-set" disabled><option value="">なし・上下別</option></select></label></div>
-      <div class="wardrobeAccessory"><label>アクセサリー<select id="wardrobe-accessory" disabled><option value="">なし</option></select></label></div>
-      <p id="wardrobe-season" class="wardrobe109Hint" role="status"></p>
-      </details><div class="wardrobeButtons" role="group" aria-label="衣装と装甲"><button data-menu-hidden hidden id="shirtToggle" data-wardrobe-slot="トップス" type="button" aria-pressed="false" disabled>白Tシャツ：未着用</button><button data-menu-hidden hidden id="skirtToggle" data-wardrobe-slot="ボトムス" type="button" aria-pressed="false" disabled>プリーツスカート：未着用</button><button id="paintOpen" type="button" aria-controls="paintWindow" aria-expanded="false" disabled>装甲カラーを編集</button></div>
-  </div>
-  <div class="leilaCard leilaAudioCard" role="group" aria-labelledby="controls-audio">
-    <h2 id="controls-audio">サウンド</h2><div class="labMusic" role="group" aria-label="音楽">
-<button id="danceSound" type="button" aria-pressed="false">ダンス音：OFF</button>
-<button id="radioSound" type="button" aria-pressed="false">ラジオBGM：OFF</button>
-<button id="lab129FoleyToggle" type="button" aria-pressed="false" aria-describedby="labAudioHint">生活音：OFF</button>
-<label>放送局 <select id="labRadioStation"><option value="0">83.4 / チル</option><option value="1">89.1 / グルーヴ</option><option value="2">96.7 / 深夜</option></select></label>
-<small id="labAudioHint" role="status">ダンス音をONにすると、レイラが踊っている間だけビートが鳴ります。</small>
-</div>
-  </div>
-</div><label data-menu-hidden hidden id="lab900SkyLine">窓の景色 <select id="lab900Sky" aria-label="窓の景色と照明">
-  <option value="live">実時刻</option><option value="day">晴れた昼</option>
-  <option value="sunset">夕暮れ</option><option value="moon">月夜</option><option value="dawn">明け方</option>
-</select></label>
-<details id="lab210Guide" class="leilaCard">
-  <summary>LAB220：日常のしぐさ10種（以前の追加内容も見る）</summary>
-  <p>背伸びや小さな拍手、犬とおそろいの首かしげなど。自律行動中にふと現れるほか、「行動」からまとめて見られます。</p>
+</details>    <div><a class="studio-menu-link" href="./editor.html">LEILA STUDIO（モーションエディター）</a><button class="studio-menu-link studio-resume" type="button" hidden>Studioの編集に戻る</button></div><details id="lab210Guide" class="leilaCard">
+  <summary>使い方・過去の追加内容</summary>
+  <p>背伸びや小さな拍手、犬とおそろいの首かしげなど。自律行動中にふと現れるほか、「レイラの行動」からまとめて見られます。</p>
   <p>画面上部の「最新版を読み込む」で、ページを閉じずに更新できます。進行中の動作は終了しますが、端末に保存済みの設定は残ります。</p>
   <p>床にいる犬をタップすると、レイラが追いかけ、近くの安全な場所で正面・背後・レイラの勝ち・ヘソ天ごろごろのどれかに移ります。</p>
   <p>テラスの板張りから洗い場の石床へ渡ると装甲だけになり、板張りへ戻ると衣装とアクセサリーを着け直します。テラスだけに出るときは着たままです。</p>
@@ -388,7 +429,8 @@ body.leilaFullView #studioViewActions{display:flex}
   <p>室内の鉱石棚では、レイラが標本を手に取ったり、検査灯やルーペを使ったりします。観察した標本は端末に記録されます。</p>
   <p>犬はときどき小さなベルへ向かい、鼻でひと押し。気分によってはもう一度。音が不要なら生活音はオフのままで楽しめます。</p>
   <p>先に見たいときは開発者用メニューの「庭の見え方を試す」「鉱石棚を試す」「犬の鼻タッチベルを試す」へ。通常の全画面では、これまでどおり自動カメラで眺められます。</p>
-</details><details id="developer"><summary>開発者用メニュー</summary>
+</details></div></details>
+<details id="developer" class="lab223Group" name="lab223-main"><summary><span><strong>開発・調整</strong><small>モデル、四季、動作チェック</small></span></summary><div class="lab223Content">
   <div class="leilaDevGrid">
     <details class="labDevFold" id="devDailyFold"><summary>暮らしの動き・小物を試す</summary>
     <div class="leilaDevGrid">
@@ -484,31 +526,6 @@ body.leilaFullView #studioViewActions{display:flex}
       <div class="wardrobe109Fields"><label>トップス<select id="check-top" disabled><option value="">なし・装甲</option></select></label><label>ボトムス<select id="check-bottom" disabled><option value="">なし・装甲</option></select></label><label>上下セット<select id="check-set" disabled><option value="">なし・上下別</option></select></label></div>
       <p>その場で着脱。ポーズや動作、カメラはそのまま。サンタ衣装もここでいつでも試着できます。</p>
     </div>
-    <div class="leilaCard"><h2>露天の洗い場でじゃれ合う</h2>
-      <label>じゃれ合いの型 <select id="bath212Kind"><option value="bedFront">正面</option><option value="bedRear">背後</option><option value="winnerBed">レイラの勝ち</option><option value="bedEdge">湯船の入口の縁</option></select></label>
-      <button id="bath212Try" type="button">洗い場のじゃれ合いを試す</button>
-    </div>
-    <div class="leilaCard leilaWatch"><h2>じゃれ合い観察</h2>
-      <button id="dogPlayWatch" type="button" aria-pressed="false" disabled>ずっとじゃれ合う：OFF</button><label>じゃれ合いの型 <select id="dogHoldDirection"><option value="front">正面</option><option value="rear">背後</option><option value="winner">レイラの勝ち</option><option value="bedFront">ベッド上・正面</option><option value="bedRear">ベッド上・背後</option><option value="winnerBed">ベッド上・レイラの勝ち</option><option value="bedEdge">ベッドの縁・正面</option><option value="sofaEdge">ソファ・正面</option><option value="sofaFront">ソファ座面・正面</option><option value="sofaRear">ソファ座面・背後</option><option value="sofaWinner">ソファ座面・レイラの勝ち</option><option value="bedCycle">ベッドでずっと（4パターン）</option><option value="sofaCycle">ソファでずっと（4パターン）</option><option value="bathCycle">湯船でずっと（4パターン）</option></select><button id="dogPlayHold" type="button" aria-pressed="false" disabled>押さえ込んだまま：OFF</button></label><small id="devLoopStatus" role="status"></small>
-      <button id="hipBumpTest" type="button" disabled>腰をこつん・横並び</button>
-      <button id="hipNudgeTest" type="button" disabled>鼻でこつん・横の装甲</button>
-      <button id="dogCozyRollTest" type="button" disabled>ヘソ天でごろごろ・床</button>
-      <button id="dogCozyBedTest" type="button" disabled>ヘソ天でごろごろ・ベッド</button>
-      <label>先に駆け出す <select id="dogChaseLead"><option value="">おまかせ</option><option value="dog">レイラ</option><option value="leila">犬</option></select></label>
-      <label>追いかけっこの結末 <select id="dogChaseResult"><option value="">おまかせ</option><option value="front">正面</option><option value="rear">背後</option><option value="winner">レイラの勝ち</option></select></label><button id="dogChaseTest" type="button" disabled>追いかけっこを試す</button>
-      <div><label>夢を見る場所 <select id="dogDreamLocation"><option value="sofa">ソファ・読書中</option><option value="bed">ベッド</option></select></label> <label>夢のしぐさ <select id="dogDreamType"><option value="">おまかせ</option><option value="0">駆ける夢</option><option value="1">耳を澄ます夢</option><option value="2">ごきげんな夢</option></select></label> <button id="dogDreamPreview" type="button" disabled>犬の夢を試す</button></div>
-      <details class="dogDailyFold" id="dogDailyFold"><summary>犬との暮らしを試す</summary>
-      <label>ベルの回数 <select id="bell210Rounds"><option value="one">1回</option><option value="two">2回</option></select></label><button id="bell210Try" type="button" disabled>犬の鼻タッチベルを試す</button><small>ベルの音は「生活音」がオンのときだけ鳴ります。</small>
-      <button id="dogScent131Try" type="button" disabled>犬の匂い探しを試す</button>
-      <button id="dogWater125Try" type="button" disabled>犬の循環式水飲み器を試す</button>
-      <button id="dogRope128Try" type="button" disabled>布リングのお誘いを試す</button>
-      <button id="dogRope130Try" type="button" disabled>布リングのやりとりを試す</button>
-      <button id="dogHello133Try" type="button" disabled>手のひらのあいさつを試す</button>
-      <button id="dogRestMatPreview" type="button" disabled>キルトで添い寝とじゃれ合いを試す</button>
-      <button id="dogQuiet149Try" type="button" disabled>犬の伸び・耳をすます仕草を試す</button>
-      <button id="easelAudience126Preview" type="button" disabled>犬と絵を描く場面を試す</button>
-      </details>
-    </div>
     <div class="leilaCard leilaMood"><h2>レイラの反応</h2>
       <label>気分を固定 <select id="moodOverride"><option value="">自動</option></select></label><div id="moodStatus"></div><button id="nodPreview">うなずく</button>
     </div>
@@ -542,7 +559,7 @@ body.leilaFullView #studioViewActions{display:flex}
   <option value="1">ジョーク 02</option><option value="2">ジョーク 03</option><option value="3">ジョーク 04</option>
 </select></label><label data-menu-hidden hidden>ダンス <select id="danceClip">
   <option value="01">Hip Hop Dancing 01</option><option value="02">Hip Hop Dancing 02</option><option value="03">Hip Hop Dancing 03</option><option value="04">Hip Hop Dancing 04</option><option value="05">Hip Hop Dancing 05</option><option value="06">Hip Hop Dancing 06</option><option value="07">Hip Hop Dancing 07</option><option value="08">Hip Hop Dancing 08</option><option value="09">Hip Hop Dancing 09</option><option value="10">Hip Hop Dancing 10</option><option value="11">Hip Hop Dancing 11</option><option value="12">Hip Hop Dancing 12</option><option value="13">Hip Hop Dancing 13</option><option value="14">Hip Hop Dancing 14</option></select><button id="dancePlay">試演</button></label><label data-menu-hidden hidden>カポエイラ <select id="capoeiraClip" disabled></select><button id="capoeiraPreview" type="button" disabled>技を試す</button></label><div class="testButtons"><button data-menu-hidden hidden id="dogTumbleFront" type="button">じゃれ合い：正面</button><button data-menu-hidden hidden id="dogTumbleRear" type="button">じゃれ合い：背後</button></div><div class="testButtons"><button data-menu-hidden hidden id="reset">原姿勢</button><button data-menu-hidden hidden id="demo">従来の歩行</button><button data-menu-hidden hidden id="mixamo">Catwalk歩行（その場）</button><button data-menu-hidden hidden id="travel">歩き出す → 歩く → 止まる</button><button data-menu-hidden hidden id="approachPreview">ユーザーに近付く</button><button data-menu-hidden hidden id="lookPreview">振り向く</button><button data-menu-hidden hidden id="smallWavePreview">小さく手を振る</button><button data-menu-hidden hidden id="largeWavePreview">大きく手を振る</button><button data-menu-hidden hidden id="beckonPreview">手招き</button><button data-menu-hidden hidden id="autoWalk">自分で行き先を選ぶ</button><button data-menu-hidden hidden id="sofaPreview">ソファで休憩</button><button data-menu-hidden hidden id="wanderPreview">ぶらつく</button><button data-menu-hidden hidden id="lingerPreview">ぼんやり立つ</button><button data-menu-hidden hidden id="windowPreview">窓の外を眺める</button><button data-menu-hidden hidden id="reference">参考イラスト姿勢</button><button data-menu-hidden hidden id="right">右脚重心</button><button data-menu-hidden hidden id="left">左脚重心</button><button data-menu-hidden hidden id="raise">右腕挙上</button><button data-menu-hidden hidden id="idle">自然待機</button></div></div>
-</details></section></div><aside id="paintWindow" aria-labelledby="paintTitle" hidden>
+</div></details></div></section></div><aside id="paintWindow" aria-labelledby="paintTitle" hidden>
   <div class="paintHeader"><h2 id="paintTitle">装甲カラー</h2><button id="paintClose" type="button" aria-label="閉じる">閉じる</button></div>
   <div class="paintBody">
     <div class="paintControls">
@@ -606,7 +623,7 @@ body.leilaFullView #studioViewActions{display:flex}
   },8500);
   window.addEventListener('error',bootError);
 })();
-</script><script type="module">
+</script><script defer src="./lab-menu.js?v=223"></script><script type="module">
 import { takeReminderAction } from './lab-reminders.js';
 import {facilitySpecs,makeFacility} from './lab-facilities.js?v=221';
 import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=222';
