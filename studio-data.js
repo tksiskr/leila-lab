@@ -9,9 +9,10 @@ const clipName = value => typeof value === 'string' && /^(dance\/\d{2}|capoeira\
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const glb = /^data:model\/gltf-binary;base64,[A-Za-z0-9+/]+={0,2}$/;
 
-function validPartKeys(turns) {
+function validPartKeys(turns, allowGlide = false) {
   return turns === undefined || (Array.isArray(turns) && turns.length <= 2400 &&
     turns.every((key,i) => key && number(key.time, 0, 3600) && vector(key.offset) &&
+      (key.glide === undefined || (allowGlide && typeof key.glide === 'boolean')) &&
       (i === 0 || key.time > turns[i - 1].time)));
 }
 
@@ -30,7 +31,33 @@ function samplePartTrack(part, property, track, time) {
   return key ? part[property].map((value,axis) => value + key.offset[axis]) : part[property];
 }
 export const partRotation = (part, time) => samplePartTrack(part, 'rotation', 'turns', time);
-export const partPosition = (part, time) => samplePartTrack(part, 'position', 'moves', time);
+export function partPosition(part, time) {
+  const frame = partTurnTime(time);
+  const a = keyAt(part.moves, frame);
+  if (!a) return part.position;
+  const b = part.moves[part.moves.indexOf(a) + 1];
+  const f = b?.glide ? (frame - a.time) / (b.time - a.time) : 0;
+  return part.position.map((v, i) => v + a.offset[i] + (f ? (b.offset[i] - a.offset[i]) * f : 0));
+}
+
+// The destination key opts in to interpolation. Old switches remain hard cuts.
+export function placeMoveSpan(part, start, from, end, to) {
+  start = partTurnTime(start);
+  end = partTurnTime(end);
+  if (start >= end) return false;
+  const keys = part.moves ?? [];
+  const afterOrAt = keys.find(k => k.time >= start);
+  const before = keys.filter(k => k.time < start);
+  const after = keys.filter(k => k.time > end);
+  const entry = p => addDelta(p, part.position.map(x => -x), 100);
+  if (afterOrAt?.glide && before.length) {
+    before.push({time:start, offset:entry(from), glide:true});
+  } else {
+    before.push({time:start, offset:entry(from)});
+  }
+  part.moves = [...before, {time:end, offset:entry(to), glide:true}, ...after];
+  return true;
+}
 
 function addDelta(source, delta, limit) {
   return source.map((value,axis) => Math.max(-limit, Math.min(limit, value + delta[axis])));
@@ -43,13 +70,15 @@ function adjustPartTrack(part, property, track, delta, time) {
   }
   const frame = partTurnTime(time);
   const last = keyAt(part[track], frame);
-  const offset = addDelta(last?.offset ?? [0,0,0], delta, 100);
+  const original = track === 'moves' ? partPosition(part, frame).map((v, i) => v - part.position[i]) : last?.offset ?? [0,0,0];
+  const offset = addDelta(original, delta, 100);
   if (last?.time === frame) {
     last.offset = offset;
   } else {
     part[track] ??= [];
     const index = part[track].findIndex(key => key.time > frame);
-    part[track].splice(index < 0 ? part[track].length : index, 0, {time:frame, offset});
+    const glide = track === 'moves' && last && part[track][index]?.glide;
+    part[track].splice(index < 0 ? part[track].length : index, 0, {time:frame, offset, ...(glide ? {glide:true} : {})});
   }
 }
 export const adjustPartRotation = (part, delta, time = null) =>
@@ -85,7 +114,7 @@ function validPart(p) {
     ['box', 'sphere', 'cylinder', 'cone', 'ring', 'prism', 'group', 'glb'].includes(p.shape) &&
     (p.shape !== 'glb' || (typeof p.data === 'string' && p.data.length <= 28_000_000 && glb.test(p.data))) &&
     name(p.anchor) && (p.parent === '' || name(p.parent)) &&
-    vector(p.position) && vector(p.rotation) && validPartKeys(p.turns) && validPartKeys(p.moves) && vector(p.scale) && p.scale.every(n => n >= .001) &&
+    vector(p.position) && vector(p.rotation) && validPartKeys(p.turns) && validPartKeys(p.moves, true) && vector(p.scale) && p.scale.every(n => n >= .001) &&
     vector(p.pivot) && vector(p.deploy) && vector(p.extension) && color(p.color) &&
     number(p.opacity, 0, 1) && number(p.glow, 0, 5) && typeof p.visible === 'boolean' &&
     number(p.start, 0, 3600) && number(p.end, p.start, 3600) && number(p.open, 0, 3600) &&

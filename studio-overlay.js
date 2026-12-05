@@ -1,4 +1,4 @@
-import {editWeight, partWeight, partRotation, partPosition, latestHeldEdits} from './studio-data.js?v=0.15';
+import {editWeight, partWeight, partRotation, partPosition, latestHeldEdits} from './studio-data.js?v=0.16';
 
 // Both players apply this layer after the original animation has posed the models.
 export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, scene, GLTFLoader, reachHand, solveLeg}) {

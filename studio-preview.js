@@ -1,4 +1,4 @@
-import {partWeight, partRotation, partPosition} from './studio-data.js?v=0.15';
+import {partWeight, partRotation, partPosition} from './studio-data.js?v=0.16';
 import {captureObjects} from './studio-capture.js';
 
 // Runs inside the preview frame. All motion sampling comes from LEILA LAB.
@@ -250,6 +250,7 @@ export function mountStudioPreview(runtime) {
     emit('place', {anchor, parent, point:point.toArray()});
   }
 
+  let lockedPartDrag = null;
   canvas.addEventListener('pointerdown', event => {
     if (cameraMode || !clip || event.button !== 0 || drag) return;
     if (placement) {
@@ -259,10 +260,17 @@ export function mountStudioPreview(runtime) {
       return;
     }
     // A selected whole-body target stays selected when dragging on its actor.
-    const hit = pick(event);
-    if (!(selected === 'root' && hit && overlay.target(hit) && !hit.startsWith('dog')) &&
-        !(selected === 'dog' && hit?.startsWith('dog'))) selected = hit;
-    emit('selection', selected);
+    if (lockedPartDrag) {
+      // Drag the selected prop even if the finger lands on a child or just misses it.
+      if (!overlay.part(lockedPartDrag)) return;
+      selected = lockedPartDrag;
+      setRay(event);
+    } else {
+      const hit = pick(event);
+      if (!(selected === 'root' && hit && overlay.target(hit) && !hit.startsWith('dog')) &&
+          !(selected === 'dog' && hit?.startsWith('dog'))) selected = hit;
+      emit('selection', selected);
+    }
     dirty = true;
     const object = selectedObject();
     if (!object) return;
@@ -368,6 +376,7 @@ export function mountStudioPreview(runtime) {
     setPartFocus(value) { focusPart = value; dirty = true; },
     setRendering(active) { rendering = active; dirty = true; },
     setClip(value) { edits = value; dirty = true; },
+    lockPartDrag(value) { lockedPartDrag = value; },
     setPlacement(excluded) {
       placement = excluded;
       placementPress = null;

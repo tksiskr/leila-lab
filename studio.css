@@ -200,3 +200,7 @@ body.fullscreen .preview-column { position: static; }
   background: var(--accent);
   color: #082920;
 }
+
+.part-motion { margin: .5rem 0; padding: .5rem; border: 1px solid #426279; border-radius: .55rem; }
+.part-motion small { display: block; margin: .35rem 0 0; color: #cee2f2; }
+.part-motion button:not([hidden]) { min-height: 44px; }

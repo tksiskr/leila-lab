@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>LEILA STUDIO</title>
-  <link rel="stylesheet" href="./studio.css?v=0.15">
-  <script type="module" src="./studio.js?v=0.15"></script>
+  <link rel="stylesheet" href="./studio.css?v=0.16">
+  <script type="module" src="./studio.js?v=0.16"></script>
 </head>
 <body>
   <header class="masthead">
     <div>
       <h1 id="studio-heading">LEILA STUDIO</h1>
       <h1 id="workshop-heading" hidden>小道具づくり</h1>
-      <span class="version">v0.15</span>
+      <span class="version">v0.16</span>
     </div>
     <div class="controls">
       <button id="workshop-open" class="primary" type="button" disabled>小道具づくりを開く</button>
@@ -149,6 +149,16 @@
               <div class="picker-field"><span>装着先</span><select id="anchor" aria-label="装着先"></select></div>
               <div class="picker-field"><span>親パーツ</span><select id="parent-part" aria-label="親パーツ"></select></div>
               <button type="button" id="save-part">まとめて素材に保存</button>
+            </div>
+            <div id="part-motion-home">
+              <div id="part-motion" class="part-motion">
+                <div class="controls">
+                  <button type="button" id="part-move-start">ここから動かす</button>
+                  <button type="button" id="part-move-end" hidden>ここまで</button>
+                  <button type="button" id="part-move-cancel" hidden>やめる</button>
+                </div>
+                <small id="part-move-note" role="status">開始位置と到着位置を決めると、その間を自動でつなぎます。</small>
+              </div>
             </div>
             <div id="part-turn-home">
               <div id="part-turn-controls" class="controls">

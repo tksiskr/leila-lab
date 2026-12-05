@@ -1,5 +1,5 @@
 import {captureKey, loadCapture} from './studio-capture.js?v=0.5';
-import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree, partRotation, partTurnTime, adjustPartRotation, partPosition, adjustPartPosition, addPoseEdit} from './studio-data.js?v=0.15';
+import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree, partRotation, partTurnTime, adjustPartRotation, partPosition, adjustPartPosition, addPoseEdit, placeMoveSpan} from './studio-data.js?v=0.16';
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
@@ -18,7 +18,7 @@ const names = {
 };
 
 let preview, current, placing = false, focusingPart = false, position = 0, playing = false, previousTime = null, animation = 0;
-let loadingTimer;
+let loadingTimer, pathMove;
 let project = emptyProject(), selected = '', tool = 'move', comparing = false, drag;
 let rangeStart = 0, rangeEnd = 0, draftWrite = Promise.resolve(), draftRevision = 0;
 let embeddedActive = true, appliedWrite = Promise.resolve(), nudgeHold;
@@ -69,6 +69,7 @@ function keepDraft() {
 function commit(next) {
   try { validateProject(next); }
   catch (error) { message(error.message); return; }
+  pathMove = null;
   past.push(project);
   if (past.length > 35) past.shift();
   future.length = 0;
@@ -110,6 +111,7 @@ function setPartFocus(enabled) {
 el('part-focus').onclick = () => setPartFocus(!focusingPart);
 
 function setSelection(key) {
+  if (pathMove && key !== pathMove.target) cancelPathMove();
   finishNudge();
   if (placing) setPlacement(false);
   selected = key ?? '';
@@ -143,6 +145,7 @@ function groupList() {
 
 function updateSelection() {
   if (!current) return;
+  updatePathControls();
   const clip = getClip(), part = partOf(clip);
   if (selected.startsWith('part-') && !part) {
     if (placing) setPlacement(false);
@@ -181,7 +184,7 @@ function updateSelection() {
 function refreshEdit() {
   if (!current) return;
   const clip = getClip();
-  preview.setClip(comparing ? null : clip);
+  preview.setClip(comparing ? null : (pathMove ? pathDraft() : clip));
   el('motion-speed').value = String(clip.speed);
   el('motion-speed').disabled = Boolean(current.captured);
   el('undo').disabled = !past.length;
@@ -201,6 +204,7 @@ function updateLibraryButtons() {
 
 function setCompare(enabled) {
   finishNudge();
+  if (enabled) pathMove = null;
   comparing = enabled;
   el('compare').setAttribute('aria-pressed', String(enabled));
   el('compare').textContent = enabled ? '修正後を見る' : '修正前を見る';
@@ -209,13 +213,19 @@ function setCompare(enabled) {
 }
 
 function seek(time) {
-  position = Math.max(current.start ?? 0, Math.min(current.duration, time));
+  const next = Math.max(current.start ?? 0, Math.min(current.duration, time));
+  if (pathMove && partTurnTime(next) !== partTurnTime(position)) {
+    pathMove.to = null;
+  }
+  position = next;
+  if (pathMove) preview.setClip(pathDraft());
   preview.seek(position);
   updateTimeline();
 }
 
 function updateTimeline() {
   timeline.value = position;
+  updatePathControls();
   updatePartTurns();
   el('timecode').textContent = position.toFixed(2) + ' / ' + current.duration.toFixed(2) + ' 秒';
 }
@@ -249,6 +259,7 @@ function tick(now) {
 
 function open(id) {
   finishNudge();
+  pathMove = null;
   pause();
   if (placing) setPlacement(false);
   drag = null;
@@ -354,6 +365,7 @@ el('motion').addEventListener('change', event => open(event.target.value));
 timeline.addEventListener('input', () => { pause(); seek(Number(timeline.value)); });
 playButton.addEventListener('click', () => {
   if (playing) { pause(); return; }
+  if (pathMove) cancelPathMove();
   if (position >= current.duration) seek(current.start ?? 0);
   playing = true;
   playButton.textContent = '一時停止';
@@ -430,7 +442,8 @@ el('workshop-open').onclick = () => setWorkshop(true);
 el('workshop-close').onclick = () => setWorkshop(false);
 window.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  if (placing) setPlacement(false);
+  if (pathMove) cancelPathMove();
+  else if (placing) setPlacement(false);
   else if (!el('transform-popup').hidden) setTransformPopup(false, true);
   else if (document.body.classList.contains('fullscreen')) setFullscreen(false);
   else if (document.body.classList.contains('workshop')) setWorkshop(false);
@@ -485,7 +498,7 @@ function updatePartTurns() {
   el('turn-key-count').textContent = turns.length ? '角度の切り替え ' + turns.length + '件' : '';
   if (!part) return;
   const rotation = partRotation(part, position);
-  const translation = partPosition(part, position);
+  const translation = part.id === pathMove?.target && afterPathStart() ? pathMove.to ?? pathMove.from : partPosition(part, position);
   for (const input of el('part-fields').querySelectorAll('[data-part-angle], [data-part-position]')) {
     if (input !== document.activeElement) {
       const value = input.dataset.partAngle !== undefined
@@ -499,6 +512,64 @@ el('turn-key-remove').onclick = () => updatePart(part => {
   const time = partTurnTime(position);
   part.turns = part.turns.filter(key => key.time !== time);
 });
+
+const afterPathStart = () => pathMove && partTurnTime(position) > pathMove.start;
+function pathDraft(point = pathMove.to ?? pathMove.from) {
+  const clip = getClip();
+  if (!afterPathStart()) return clip;
+  const parts = clip.parts.map(p => {
+    if (p.id !== pathMove.target) return p;
+    const sample = partPosition(p, position);
+    return {...p, position: p.position.map((v, i) => v + point[i] - sample[i])};
+  });
+  return {...clip, parts};
+}
+function updatePathControls() {
+  const added = Boolean(pathMove);
+  preview?.lockPartDrag?.(pathMove?.target ?? null);
+  el('part-move-start').hidden = added;
+  el('part-move-start').disabled = !partOf() || comparing || position >= current.duration - .00005;
+  el('part-move-end').hidden = !added;
+  const changed = pathMove?.to?.some((v, i) => Math.abs(v - pathMove.from[i]) > 1e-5);
+  el('part-move-end').disabled = !afterPathStart() || !changed;
+  el('part-move-cancel').hidden = !added;
+  el('part-move-note').textContent = !added
+    ? '開始フレームで「ここから動かす」。'
+    : !afterPathStart()
+      ? '次に、時間バーを進めて到着フレームを選んでください。'
+      : 'フレーム差 ' + Math.max(1, Math.round((position - pathMove.start) * current.fps)) +
+        '。' + (changed ? 'よければ「ここまで」を押してください。' : 'プレビューを指でなぞって、選んだパーツを到着位置へ動かしてください。');
+}
+function cancelPathMove() {
+  pathMove = null;
+  preview.setClip(comparing ? null : getClip());
+  updateTimeline();
+}
+function setPathDestination(point) {
+  if (!afterPathStart()) return;
+  const part = partOf();
+  pathMove.to = point.map((v,i) => part.position[i] + Math.max(-100, Math.min(100, v - part.position[i])));
+  preview.setClip(pathDraft());
+  updatePathControls();
+}
+el('part-move-start').onclick = () => {
+  const part = partOf();
+  if (!part || comparing || drag) return;
+  pause();
+  finishNudge();
+  if (placing) setPlacement(false);
+  el('move').click();
+  setCameraMode(false);
+  pathMove = {target:part.id, start:partTurnTime(position), from:[...partPosition(part, position)], to:null};
+  updatePathControls();
+};
+el('part-move-end').onclick = () => {
+  if (el('part-move-end').disabled || !pathMove) return;
+  const {start,from,to} = pathMove;
+  const end = partTurnTime(position);
+  updatePart(part => placeMoveSpan(part,start,from,end,to));
+};
+el('part-move-cancel').onclick = cancelPathMove;
 
 function applyDelta(next, target, kind, delta, range, turnTime = selectedTurnTime()) {
   const part = next.clips[current.id]?.parts.find(p => p.id === target);
@@ -514,15 +585,33 @@ function applyDelta(next, target, kind, delta, range, turnTime = selectedTurnTim
 window.addEventListener('leila-studio-edit-start', ({detail}) => {
   if (!current || comparing) return;
   pause();
+  if (pathMove && detail.tool === 'move' && detail.target === pathMove.target) {
+    if (afterPathStart()) drag = {path:true, start:[...(pathMove.to ?? pathMove.from)], point:null};
+    return;
+  }
   drag = {...detail, range: workingRange(), turnTime:selectedTurnTime(), next: null};
 });
 window.addEventListener('leila-studio-edit-change', ({detail: delta}) => {
   if (!drag) return;
+  if (drag.path) {
+    if (!pathMove) return;
+    drag.point = drag.start.map((v, i) => v + delta[i]);
+    preview.setClip(pathDraft(drag.point));
+    return;
+  }
   drag.next = structuredClone(project);
   applyDelta(drag.next, drag.target, drag.tool, delta, drag.range, drag.turnTime);
   preview.setClip(drag.next.clips[current.id]);
 });
 window.addEventListener('leila-studio-edit-end', ({detail: finished}) => {
+  if (drag?.path) {
+    const point = drag.point;
+    drag = null;
+    if (pathMove && finished && point) setPathDestination(point);
+    else refreshEdit();
+    updatePartTurns();
+    return;
+  }
   const next = drag?.next;
   drag = null;
   if (finished && next) commit(next);
@@ -544,18 +633,23 @@ function nudgeOffset(button) {
 function tickNudge() {
   if (!nudgeHold) return;
   const {next, target, kind, offset, range, turnTime} = nudgeHold;
+  if (nudgeHold.path && pathMove) {
+    setPathDestination((pathMove.to ?? pathMove.from).map((v, i) => v + offset[i]));
+    updatePartTurns();
+    return;
+  }
   applyDelta(next, target, kind, offset, range, turnTime);
   preview.setClip(next.clips[current.id]);
 }
 
 function finishNudge() {
   if (!nudgeHold) return;
-  const {timer, next, button, pointer} = nudgeHold;
+  const {timer, next, button, pointer, path} = nudgeHold;
   nudgeHold = undefined;
   clearTimeout(timer);
   button.classList.remove('is-repeating');
   if (button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
-  commit(next);
+  if (!path) commit(next);
 }
 
 function scheduleNudge(delay) {
@@ -575,7 +669,8 @@ for (const button of nudges.querySelectorAll('button')) {
     const pointer = event.pointerId;
     button.setPointerCapture(pointer);
     nudgeHold = {button, pointer, next:structuredClone(project), target:selected,
-      kind:tool, offset:nudgeOffset(button), range:workingRange(), turnTime:selectedTurnTime()};
+      kind:tool, offset:nudgeOffset(button), range:workingRange(), turnTime:selectedTurnTime(),
+      path:Boolean(pathMove && selected === pathMove.target && tool === 'move')};
     button.classList.add('is-repeating');
     tickNudge();
     scheduleNudge(nudgeDelay);
@@ -589,6 +684,12 @@ for (const button of nudges.querySelectorAll('button')) {
     // Keyboard and assistive activation still produce a single step.
     if (event.detail !== 0 || event.pointerType || !selected || comparing || nudgeHold) return;
     pause();
+    if (pathMove && selected === pathMove.target && tool === 'move') {
+      const offset = nudgeOffset(button);
+      setPathDestination((pathMove.to ?? pathMove.from).map((v, i) => v + offset[i]));
+      updatePartTurns();
+      return;
+    }
     revise((_, next) => applyDelta(next, selected, tool, nudgeOffset(button), workingRange()));
   };
 }
@@ -611,6 +712,7 @@ el('mesh-visible').onclick = () => revise(clip => {
   else clip.hidden.push(selected);
 });
 el('undo').onclick = () => {
+  if (pathMove) cancelPathMove();
   finishNudge();
   if (!past.length || drag) return;
   future.push(project);
@@ -619,6 +721,7 @@ el('undo').onclick = () => {
   keepDraft();
 };
 el('redo').onclick = () => {
+  if (pathMove) cancelPathMove();
   finishNudge();
   if (!future.length || drag) return;
   past.push(project);
@@ -857,6 +960,13 @@ function renderPartFields(part) {
         input.value = value;
         return;
       }
+      if (input.dataset.partPosition !== undefined && pathMove) {
+        const point = [...(pathMove.to ?? pathMove.from)];
+        point[Number(input.dataset.partPosition)] = Number(input.value) / 100;
+        setPathDestination(point);
+        updatePartTurns();
+        return;
+      }
       updatePart(p => change(p, type === 'number' ? Number(input.value) : type === 'checkbox' ? input.checked : input.value));
     };
     label.append(input);
@@ -1053,7 +1163,7 @@ function setTransformPopup(open, restoreFocus = false) {
   const opener = el('transform-open');
   opener.setAttribute('aria-expanded', String(open));
   if (open) {
-    el('transform-content').append(el('transform-mode'), el('nudges'), el('part-turn-controls'));
+    el('transform-content').append(el('transform-mode'), el('nudges'), el('part-motion'), el('part-turn-controls'));
     transformPopup.hidden = false;
     moveTransformPopup(popupPosition?.x ?? 12, popupPosition?.y ?? 64);
     transformHandle.focus({preventScroll:true});
@@ -1063,6 +1173,7 @@ function setTransformPopup(open, restoreFocus = false) {
     transformPopup.hidden = true;
     el('transform-mode-home').append(el('transform-mode'));
     el('nudge-home').append(el('nudges'));
+    el('part-motion-home').append(el('part-motion'));
     el('part-turn-home').append(el('part-turn-controls'));
     if (restoreFocus) opener.focus({preventScroll:true});
   }
@@ -1096,7 +1207,7 @@ window.visualViewport?.addEventListener('resize', keepTransformOnScreen);
 window.visualViewport?.addEventListener('scroll', keepTransformOnScreen);
 
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.15');
+previewUrl.searchParams.set('studio-preview', '0.16');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

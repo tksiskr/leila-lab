@@ -26379,7 +26379,7 @@ function reportStudioActivity(id,label,instance,time,conditions){
 }
 try{
   const [{createStudioOverlay},{loadStudio},capture]=await Promise.all([
-    import('./studio-overlay.js?v=0.15'),import('./studio-data.js?v=0.15'),import('./studio-capture.js?v=0.5')
+    import('./studio-overlay.js?v=0.16'),import('./studio-data.js?v=0.16'),import('./studio-capture.js?v=0.5')
   ]);
   studioCapture=capture.createCaptureRecorder();
   studioCaptureObjects=capture.captureObjects;
@@ -26523,7 +26523,7 @@ if(!studioPreview){
 }
 
 if(studioPreview){
-  const {mountStudioPreview}=await import('./studio-preview.js?v=0.15');
+  const {mountStudioPreview}=await import('./studio-preview.js?v=0.16');
   const stageDance=(clip,time)=>{
     root.rotation.y=0;
     dance={heading:0};
