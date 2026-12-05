@@ -30,7 +30,7 @@ if (embedded) {
     },
     setActive(active) {
       embeddedActive = active;
-      if (!active) pause();
+      if (!active) { stopFrameHold(); pause(); }
       preview?.setRendering(active);
       if (active) updateCapture();
     }
@@ -258,6 +258,7 @@ function tick(now) {
 }
 
 function open(id) {
+  stopFrameHold();
   finishNudge();
   pathMove = null;
   pause();
@@ -372,16 +373,66 @@ playButton.addEventListener('click', () => {
   animation = requestAnimationFrame(tick);
 });
 
-for (const [id, direction] of [['previous', -1], ['next', 1]]) {
-  el(id).addEventListener('click', () => {
-    pause();
-    const framePosition = position * current.fps;
-    const nearest = Math.round(framePosition);
-    const target = Math.abs(framePosition - nearest) < 1e-6
-      ? nearest + direction : direction > 0 ? Math.ceil(framePosition) : Math.floor(framePosition);
-    seek(target / current.fps);
-  });
+// A press advances once immediately; holding repeats without a trailing click.
+let frameHold;
+function stepFrame(direction) {
+  pause();
+  const framePosition = position * current.fps;
+  const nearest = Math.round(framePosition);
+  const target = Math.abs(framePosition - nearest) < 1e-6
+    ? nearest + direction : direction > 0 ? Math.ceil(framePosition) : Math.floor(framePosition);
+  const before = position;
+  seek(target / current.fps);
+  return Math.abs(position - before) > 1e-8;
 }
+function stopFrameHold() {
+  if (!frameHold) return;
+  const {button,pointer,timer} = frameHold;
+  frameHold = null;
+  clearTimeout(timer);
+  button.classList.remove('frame-held');
+  if (button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
+}
+function repeatFrame() {
+  if (!frameHold) return;
+  if (stepFrame(frameHold.direction)) frameHold.timer = setTimeout(repeatFrame,65);
+}
+for (const [id,direction] of [['previous',-1],['next',1]]) {
+  const button = el(id);
+  button.addEventListener('pointerdown',event => {
+    if (!current || frameHold || button.matches(':disabled') || event.button !== 0 || event.isPrimary === false) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    button.classList.add('frame-held');
+    frameHold = {button, pointer:event.pointerId, direction};
+    if (stepFrame(direction)) frameHold.timer = setTimeout(repeatFrame,340);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(type,event => {
+      if (frameHold?.pointer === event.pointerId) stopFrameHold();
+    });
+  }
+  button.addEventListener('click',event => {
+    // Keyboard and assistive action; touch/mouse already stepped on pointerdown.
+    if (current && event.detail === 0 && !event.pointerType) stepFrame(direction);
+  });
+  button.addEventListener('contextmenu', event => event.preventDefault());
+}
+window.addEventListener('blur',stopFrameHold);
+document.addEventListener('visibilitychange',() => { if (document.hidden) stopFrameHold(); });
+
+const tapFeedback = new WeakMap();
+function showPress(event) {
+  if (event.type === 'pointerdown' && (event.button !== 0 || event.isPrimary === false)) return;
+  if (event.type === 'click' && event.detail > 0) return;
+  const button = event.target.closest?.('button');
+  if (!button || button.matches(':disabled')) return;
+  clearTimeout(tapFeedback.get(button));
+  button.classList.add('studio-tapped');
+  tapFeedback.set(button,setTimeout(() => button.classList.remove('studio-tapped'),240));
+}
+document.addEventListener('pointerdown',showPress,true);
+document.addEventListener('click',showPress,true);
 
 function toggle(button) {
   const enabled = button.getAttribute('aria-pressed') !== 'true';
