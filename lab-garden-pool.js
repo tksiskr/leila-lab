@@ -1,3 +1,4 @@
+import {lounge228 as lounger} from './lab-pool-motion.js?v=228';
 // The swimming pool has its own basin, separate from the hot-spring deck.
 export const basin = {x0:11.25,x1:17.45,z0:-3.82,z1:-.42,water:-.086};
 export function makeGardenPool(T,facility){
@@ -58,13 +59,16 @@ export function makeGardenPool(T,facility){
   }
   const rug=box(wood,13.04,.009,-5.68,2.55,.02,1.6);rug.receiveShadow=true;
   function lounge(x,z,m){
-    box(wood,x,.086,z,.46,.16,1.08);
-    box(m,x,.19,z+.19,.43,.065,.69).receiveShadow=true;
-    const back=box(m,x,.313,z-.29,.43,.062,.51);back.rotation.x=.49;
-    const pillow=box(ivory,x,.405,z-.452,.35,.062,.126);pillow.rotation.x=.49;
-    for(const x2 of [-.22,.22])for(const z2 of [-.44,.44])box(wood,x+x2,.098,z+z2,.055,.195,.055);
+    box(wood,x,.105,z+.11,.54,.16,1.18);
+    box(m,x,lounger.seatTop-.032,z+.240,.54,.064,.82).receiveShadow=true;
+    const back=box(m,x,.333,z-.199,.54,.061,.48);
+    back.rotation.x=lounger.backAngle;
+    const pillow=box(ivory,x,.443,z-.387,.35,.053,.13);
+    pillow.rotation.x=lounger.backAngle;
+    for(const x2 of [-.243,.243])for(const z2 of [-.43,.57])
+      box(wood,x+x2,.085,z+z2,.055,.17,.055);
   }
-  lounge(12.43,-5.65,sky);lounge(13.40,-5.65,coral);
+  lounge(lounger.x,lounger.z,sky);lounge(13.40,lounger.z,coral);
   ground(ivory,12.95,13.27,-5.22,-4.91,.03);
   box(wood,12.92,.22,-5.80,.28,.44,.28);box(ivory,12.92,.456,-5.80,.38,.049,.38);
   const cup=mesh(new T.CylinderGeometry(.055,.041,.107,14),coral,12.98,.528,-5.79);
