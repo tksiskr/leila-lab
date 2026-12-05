@@ -9,7 +9,7 @@ const clipName = value => typeof value === 'string' && /^(dance\/\d{2}|capoeira\
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const glb = /^data:model\/gltf-binary;base64,[A-Za-z0-9+/]+={0,2}$/;
 
-function validPartTurns(turns) {
+function validPartKeys(turns) {
   return turns === undefined || (Array.isArray(turns) && turns.length <= 2400 &&
     turns.every((key,i) => key && number(key.time, 0, 3600) && vector(key.offset) &&
       (i === 0 || key.time > turns[i - 1].time)));
@@ -17,37 +17,67 @@ function validPartTurns(turns) {
 
 export const partTurnTime = time => Math.round(time * 10000) / 10000;
 
-function turnAt(part, time) {
+function keyAt(keys, time) {
   time = partTurnTime(time);
-  const turns = part.turns;
-  if (turns) for (let i = turns.length - 1; i >= 0; i--) {
-    if (turns[i].time <= time) return turns[i];
+  if (keys) for (let i = keys.length - 1; i >= 0; i--) {
+    if (keys[i].time <= time) return keys[i];
   }
   return null;
 }
 
-export function partRotation(part, time) {
-  const key = turnAt(part, time);
-  return key ? part.rotation.map((value,axis) => value + key.offset[axis]) : part.rotation;
+function samplePartTrack(part, property, track, time) {
+  const key = keyAt(part[track], time);
+  return key ? part[property].map((value,axis) => value + key.offset[axis]) : part[property];
+}
+export const partRotation = (part, time) => samplePartTrack(part, 'rotation', 'turns', time);
+export const partPosition = (part, time) => samplePartTrack(part, 'position', 'moves', time);
+
+function addDelta(source, delta, limit) {
+  return source.map((value,axis) => Math.max(-limit, Math.min(limit, value + delta[axis])));
 }
 
-export function adjustPartRotation(part, delta, time = null) {
-  const apply = (source, limit) => source.map((value,axis) =>
-    Math.max(-limit, Math.min(limit, value + delta[axis])));
+function adjustPartTrack(part, property, track, delta, time) {
   if (time === null) {
-    part.rotation = apply(part.rotation, 100);
+    part[property] = addDelta(part[property], delta, 100);
     return;
   }
   const frame = partTurnTime(time);
-  const last = turnAt(part, frame);
-  const next = apply(last?.offset ?? [0,0,0], 100);
+  const last = keyAt(part[track], frame);
+  const offset = addDelta(last?.offset ?? [0,0,0], delta, 100);
   if (last?.time === frame) {
-    last.offset = next;
+    last.offset = offset;
   } else {
-    part.turns ??= [];
-    const index = part.turns.findIndex(key => key.time > frame);
-    part.turns.splice(index < 0 ? part.turns.length : index, 0, {time:frame, offset:next});
+    part[track] ??= [];
+    const index = part[track].findIndex(key => key.time > frame);
+    part[track].splice(index < 0 ? part[track].length : index, 0, {time:frame, offset});
   }
+}
+export const adjustPartRotation = (part, delta, time = null) =>
+  adjustPartTrack(part, 'rotation', 'turns', delta, time);
+export const adjustPartPosition = (part, delta, time = null) =>
+  adjustPartTrack(part, 'position', 'moves', delta, time);
+
+export function latestHeldEdits(edits, time) {
+  const active = new Map();
+  const frame = partTurnTime(time);
+  for (const edit of edits) {
+    if (!edit.hold || edit.start > frame) continue;
+    const key = edit.target + ':' + edit.tool;
+    if (!active.has(key) || active.get(key).start <= edit.start) active.set(key, edit);
+  }
+  return active;
+}
+
+export function addPoseEdit(edits, target, tool, delta, range) {
+  const previous = edits.find(edit => edit.target === target && edit.tool === tool &&
+    Boolean(edit.hold) === Boolean(range.hold) &&
+    edit.start === range.start && edit.end === range.end && edit.fade === range.fade);
+  if (previous) {
+    previous.offset = addDelta(previous.offset, delta, 10);
+    return;
+  }
+  const last = range.hold && latestHeldEdits(edits, range.start).get(target + ':' + tool);
+  edits.push({target, tool, ...range, offset:addDelta(last?.offset ?? [0,0,0], delta, 10)});
 }
 
 function validPart(p) {
@@ -55,7 +85,7 @@ function validPart(p) {
     ['box', 'sphere', 'cylinder', 'cone', 'ring', 'prism', 'group', 'glb'].includes(p.shape) &&
     (p.shape !== 'glb' || (typeof p.data === 'string' && p.data.length <= 28_000_000 && glb.test(p.data))) &&
     name(p.anchor) && (p.parent === '' || name(p.parent)) &&
-    vector(p.position) && vector(p.rotation) && validPartTurns(p.turns) && vector(p.scale) && p.scale.every(n => n >= .001) &&
+    vector(p.position) && vector(p.rotation) && validPartKeys(p.turns) && validPartKeys(p.moves) && vector(p.scale) && p.scale.every(n => n >= .001) &&
     vector(p.pivot) && vector(p.deploy) && vector(p.extension) && color(p.color) &&
     number(p.opacity, 0, 1) && number(p.glow, 0, 5) && typeof p.visible === 'boolean' &&
     number(p.start, 0, 3600) && number(p.end, p.start, 3600) && number(p.open, 0, 3600) &&
@@ -86,7 +116,7 @@ export function validateProject(project) {
       !Array.isArray(clip.edits) || clip.edits.length > 1500 ||
       !clip.edits.every(e => e && name(e.target) && ['move', 'turn'].includes(e.tool) &&
         vector(e.offset, 10) && number(e.start, 0, 3600) && number(e.end, e.start, 3600) &&
-        number(e.fade, 0, 30))) throw new Error('モーションの設定に読み込めない値があります。');
+        number(e.fade, 0, 30) && (e.hold === undefined || e.hold === true))) throw new Error('モーションの設定に読み込めない値があります。');
   }
   return project;
 }

@@ -1,5 +1,5 @@
 import {captureKey, loadCapture} from './studio-capture.js?v=0.5';
-import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree, partRotation, partTurnTime, adjustPartRotation} from './studio-data.js?v=0.14';
+import {emptyProject, emptyClip, loadStudio, saveStudio, validateProject, newPart, partTree, copyPartTree, partRotation, partTurnTime, adjustPartRotation, partPosition, adjustPartPosition, addPoseEdit} from './studio-data.js?v=0.15';
 
 const el = id => document.getElementById(id);
 const launch = new URLSearchParams(location.search);
@@ -87,6 +87,7 @@ function revise(fn) {
 }
 
 function workingRange() {
+  if (el('scope').value === 'hold') return {start:partTurnTime(position), end:3600, fade:0, hold:true};
   if (el('scope').value === 'all') return current.captured ? {start: 0, end: 3599, fade: 0} :
     {start: 0, end: current.duration, fade: 0};
   if (el('scope').value === 'range') return {
@@ -97,10 +98,7 @@ function workingRange() {
 
 function addOffset(next, target, kind, offset, range) {
   const clip = next.clips[current.id] ??= emptyClip();
-  const previous = clip.edits.find(edit => edit.target === target && edit.tool === kind &&
-    edit.start === range.start && edit.end === range.end && edit.fade === range.fade);
-  if (previous) previous.offset = previous.offset.map((value, axis) => Math.min(10, Math.max(-10, value + offset[axis])));
-  else clip.edits.push({target, tool: kind, offset, ...range});
+  addPoseEdit(clip.edits, target, kind, offset, range);
 }
 
 function setPartFocus(enabled) {
@@ -476,7 +474,7 @@ el('range-start').onclick = () => { rangeStart = position; updateRange(); };
 el('range-end').onclick = () => { rangeEnd = position; updateRange(); };
 
 function selectedTurnTime() {
-  return el('turn-from-here').checked ? position : null;
+  return el('turn-from-here').checked || el('scope').value === 'hold' ? position : null;
 }
 
 function updatePartTurns() {
@@ -487,9 +485,13 @@ function updatePartTurns() {
   el('turn-key-count').textContent = turns.length ? '角度の切り替え ' + turns.length + '件' : '';
   if (!part) return;
   const rotation = partRotation(part, position);
-  for (const input of el('part-fields').querySelectorAll('[data-part-angle]')) {
+  const translation = partPosition(part, position);
+  for (const input of el('part-fields').querySelectorAll('[data-part-angle], [data-part-position]')) {
     if (input !== document.activeElement) {
-      input.value = Number((rotation[Number(input.dataset.partAngle)] * 180 / Math.PI).toFixed(3));
+      const value = input.dataset.partAngle !== undefined
+        ? rotation[Number(input.dataset.partAngle)] * 180 / Math.PI
+        : translation[Number(input.dataset.partPosition)] * 100;
+      input.value = Number(value.toFixed(3));
     }
   }
 }
@@ -505,7 +507,7 @@ function applyDelta(next, target, kind, delta, range, turnTime = selectedTurnTim
   } else if (kind === 'turn') {
     adjustPartRotation(part, delta, turnTime);
   } else {
-    part.position = part.position.map((value, axis) => Math.max(-100, Math.min(100, value + delta[axis])));
+    adjustPartPosition(part, delta, range.hold ? range.start : null);
   }
 }
 
@@ -876,8 +878,16 @@ function renderPartFields(part) {
     }, -100 * degrees, 100 * degrees, 'any');
     input.dataset.partAngle = index;
   });
+  ['横', '縦', '奥行き'].forEach((axis, index) => {
+    const input = field('位置・' + axis + ' cm', 'number', 0, (p, value) => {
+      const delta = [0,0,0];
+      delta[index] = value / 100 - partPosition(p, position)[index];
+      const range = workingRange();
+      adjustPartPosition(p, delta, range.hold ? range.start : null);
+    }, -10000, 10000, 'any');
+    input.dataset.partPosition = index;
+  });
   for (const [key, title, unit] of [
-    ['position', '位置', 100],
     ['pivot', '支点', 100], ['deploy', '展開時の回転', degrees], ['extension', '展開時の移動', 100]
   ]) {
     const suffix = unit === degrees ? ' °' : unit === 100 ? ' cm' : ' 倍';
@@ -1086,7 +1096,7 @@ window.visualViewport?.addEventListener('resize', keepTransformOnScreen);
 window.visualViewport?.addEventListener('scroll', keepTransformOnScreen);
 
 const previewUrl = new URL('./index.html', location.href);
-previewUrl.searchParams.set('studio-preview', '0.14');
+previewUrl.searchParams.set('studio-preview', '0.15');
 const update = new URL(location.href).searchParams.get('_update');
 if (update) previewUrl.searchParams.set('_update', update);
 frame.src = previewUrl.href;

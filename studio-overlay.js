@@ -1,4 +1,4 @@
-import {editWeight, partWeight, partRotation} from './studio-data.js?v=0.14';
+import {editWeight, partWeight, partRotation, partPosition, latestHeldEdits} from './studio-data.js?v=0.15';
 
 // Both players apply this layer after the original animation has posed the models.
 export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, scene, GLTFLoader, reachHand, solveLeg}) {
@@ -78,10 +78,11 @@ export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, 
 
   function applyPose(edits, time) {
     const totals = new Map();
+    const held = latestHeldEdits(edits, time);
     for (const edit of edits) {
-      const weight = editWeight(edit, time);
-      if (!weight) continue;
       const id = edit.target + ':' + edit.tool;
+      const weight = edit.hold ? Number(held.get(id) === edit) : editWeight(edit, time);
+      if (!weight) continue;
       if (!totals.has(id)) totals.set(id, {...edit, delta: new T.Vector3()});
       totals.get(id).delta.addScaledVector(offset.fromArray(edit.offset), weight);
     }
@@ -233,7 +234,7 @@ export function createStudioOverlay({T, root, groups, parts, rigKeys, shepherd, 
       if (group.parent !== parent) parent.add(group);
       group.visible = p.visible && time >= p.start && time <= p.end;
       const deployment = partWeight(p, time);
-      group.position.fromArray(p.position).addScaledVector(offset.fromArray(p.extension), deployment);
+      group.position.fromArray(partPosition(p, time)).addScaledVector(offset.fromArray(p.extension), deployment);
       group.scale.fromArray(p.scale);
       group.rotation.fromArray(partRotation(p, time));
       pivot.position.fromArray(p.pivot);

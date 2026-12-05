@@ -145,7 +145,7 @@ body.fullscreen .preview-column { position: static; }
 }
 .workshop .workspace > * { flex: none; }
 .workshop #parts-panel { order: -1; margin-top: 0; }
-.workshop #pose-scope, .workshop #range, .workshop #pose-reset, .workshop #pose-speed { display: none; }
+.workshop #pose-reset, .workshop #pose-speed { display: none; }
 @media (max-width: 760px) {
   .workshop main {
     grid-template-columns: minmax(0, 1fr);
