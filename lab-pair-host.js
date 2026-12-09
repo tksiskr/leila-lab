@@ -64,13 +64,41 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
   const cameraBtn=mainUI.camera;
+  const observationMenu=document.getElementById('lab223DogPlay');
+  const observationActor=document.getElementById('dogObservationActor');
+  const observationNames=[...observationMenu?.querySelectorAll('option')??[]]
+    .filter(option=>!observationActor?.contains(option)&&option.textContent.includes('レイラ'))
+    .map(option=>[option,option.textContent]);
+  const watchButton=document.getElementById('dogPlayWatch'),holdButton=document.getElementById('dogPlayHold');
+  const observationState=()=>states[control.cameraActor]?.observeState?.();
+  function updateObservation(){
+    const id=control.cameraActor;
+    if(observationActor&&observationActor.value!==id)observationActor.value=id;
+    const kemoko=id==='kemoko';
+    for(const [option,original] of observationNames){
+      const text=kemoko?original.replaceAll('レイラ','ケモ子'):original;
+      if(option.textContent!==text)option.textContent=text;
+    }
+    const state=observationState();
+    if(!state)return;
+    for(const [button,on,label] of [
+      [watchButton,state.watch,'ずっとじゃれ合う'],
+      [holdButton,state.hold,state.cycle?'その場所でずっと':'押さえ込んだまま']
+    ]){
+      if(!button)continue;
+      const text=label+'：'+(on?'ON':'OFF');
+      if(button.textContent!==text)button.textContent=text;
+      if(button.getAttribute('aria-pressed')!==String(on))button.setAttribute('aria-pressed',String(on));
+      if(button.disabled===state.ready)button.disabled=!state.ready;
+    }
+  }
   function kemokoFaceContact(sweep){
     return child&&rig.faceContact?.(child.root,child.groups,sweep);
   }
   const cameraLabel=()=>control.cameraActor==='kemoko'?'ケモ子':'レイラ';
   // The autonomous Layla runtime writes its own announcements even while the
   // Kemoko camera is active. Mirror the selected actor, never overwrite Layla.
-  const announcementIds=['destination','dogNote','reactionStatus','devLoopStatus'];
+  const announcementIds=['destination','dogNote','reactionStatus','devLoopStatus','partner226Note'];
   let announcementSlots=[];
   function buildAnnouncementSlots(){
     const style=document.createElement('style');
@@ -169,6 +197,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     main.resetView();
     mainUI.note.textContent='';
     displayAnnouncements(id==='kemoko');
+    updateObservation();
   }
   function onChild(api){
     if(stopped||child)return;
@@ -184,6 +213,11 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     rig.sync(api.root,api.groups,0);
     cameraBtn.disabled=false;cameraBtn.textContent='追尾：レイラ';
     buildAnnouncementSlots();
+    if(observationActor){
+      observationActor.disabled=false;
+      observationActor.onchange=()=>setCamera(observationActor.value==='kemoko'?'kemoko':'layla');
+    }
+    updateObservation();
     frame.dataset.ready='1';interceptButtons();
   }
   cameraBtn.onclick=()=>setCamera(control.other(control.cameraActor));
@@ -214,11 +248,14 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const key=commandKey(btn,document);if(!key)return false;
     const which=control.cameraActor;
     const stop=()=>{event?.preventDefault();event?.stopImmediatePropagation();};
-    if(!start(which,key,null,true)){stop();return true;}
+    const state=observationState();
+    const stopping=btn===watchButton&&state?.watch||btn===holdButton&&state?.hold;
+    if(!stopping&&!start(which,key,null,true)){stop();return true;}
     if(which!=='kemoko')return false;
     stop();
-    const inputs=Object.fromEntries([...btn.closest('details')?.querySelectorAll('select[id],input[id]')??[]].map(i=>[i.id,i.type==='checkbox'?i.checked:i.value]));
-    if(!child.button(btn.id,inputs))finish(which);
+    const inputs=Object.fromEntries([...btn.closest('details')?.querySelectorAll('select[id],input[id]')??[]].filter(i=>i!==observationActor).map(i=>[i.id,i.type==='checkbox'?i.checked:i.value]));
+    if(!child.button(btn.id,inputs)&&!stopping)finish(which);
+    if(observationMenu?.contains(btn)){updateObservation();displayAnnouncements(true);}
     return true;
   }
   function interceptButtons(){
@@ -294,6 +331,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
 
     }
     displayAnnouncements(secondarySelected);
+    updateObservation();
     main.orbit.update();
   }
   function shutdown(){
@@ -307,6 +345,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     main.scene.add(main.root);mountDog(main.dog,main.scene);
     rig.root.removeFromParent();
     cameraBtn.onclick=null;
+    control.setCamera('layla');
+    if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
+    updateObservation();
   }
   return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,
     get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
