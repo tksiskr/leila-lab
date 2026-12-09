@@ -33,7 +33,7 @@ const acts={
  dogView:'dog-view',threeFetchFallback:'dog-play',
 };
 const nonAction=/^(dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
-const stationResources={sofa:'sofa',bed:'bed',gardenpool222:'garden-pool',pool:'garden-pool',bath:'bath',terrace:'terrace', 'bath-wash':'bath','dog-sofa':'sofa','dog-bed':'bed'};
+const stationResources={dogrestmat:'quilt',sofa:'sofa',bed:'bed',gardenpool222:'garden-pool',pool:'garden-pool',bath:'bath',terrace:'terrace', 'bath-wash':'bath','dog-sofa':'sofa','dog-bed':'bed'};
 export function targetKey(t) {
   if(!t)return '';
   const raw=String(t.kind??t.name??'target').toLowerCase();
