@@ -65,6 +65,43 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   const states={layla:main,kemoko:null};
   const cameraBtn=mainUI.camera;
   const cameraLabel=()=>control.cameraActor==='kemoko'?'ケモ子':'レイラ';
+  // The autonomous Layla runtime writes its own announcements even while the
+  // Kemoko camera is active. Mirror the selected actor, never overwrite Layla.
+  const announcementIds=['destination','dogNote','reactionStatus','devLoopStatus'];
+  let announcementSlots=[];
+  function buildAnnouncementSlots(){
+    const style=document.createElement('style');
+    style.textContent=`
+      .lab-pair-announcement-off{display:none!important}
+      [data-pair-announcement][hidden]{display:none!important}
+      [data-pair-announcement="destination"]:not([hidden]){color:var(--lab900-cyan);padding:3px 1px}
+      [data-pair-announcement="reactionStatus"]:not([hidden]){color:var(--lab900-amber);padding:3px 1px}
+      [data-pair-announcement="devLoopStatus"]:not([hidden]){display:block;margin:6px 0;color:#b8cce5;font-size:.8rem}
+    `;
+    document.head.append(style);
+    announcementSlots=announcementIds.flatMap(id=>{
+      const original=document.getElementById(id);
+      if(!original)return [];
+      const mirror=original.cloneNode(false);
+      mirror.removeAttribute('id');
+      mirror.dataset.pairAnnouncement=id;
+      mirror.hidden=true;
+      original.after(mirror);
+      return [{id,original,mirror}];
+    });
+  }
+  function displayAnnouncements(kemoko){
+    const peer=kemoko?frame.contentDocument:null;
+    for(const {id,original,mirror} of announcementSlots){
+      const source=peer?.getElementById(id);
+      const text=kemoko&&(!source?.hidden)?(source?.textContent??(id==='destination'?child?.status():'')):'';
+      const message=String(text??'').replaceAll('レイラ','ケモ子');
+      if(mirror.textContent!==message)mirror.textContent=message;
+      mirror.hidden=!kemoko||!message.trim();
+      original.classList.toggle('lab-pair-announcement-off',kemoko);
+    }
+  }
+
   const readStates={layla:{at:0,requested:'',mode:''},kemoko:{at:0,requested:'',mode:''}};
   const dog=()=>states[dogOwner()]?.dog??main.dog;
   function dogOwner(){
@@ -135,6 +172,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     cameraBtn.setAttribute('aria-pressed',String(id==='kemoko'));
     main.resetView();
     mainUI.note.textContent='';
+    displayAnnouncements(id==='kemoko');
   }
   function onChild(api){
     if(stopped||child)return;
@@ -149,6 +187,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     control.updatePosition('layla',main.root.position);control.updatePosition('kemoko',api.root.position);
     rig.sync(api.root,api.groups,0);
     cameraBtn.disabled=false;cameraBtn.textContent='追尾：レイラ';
+    buildAnnouncementSlots();
     frame.dataset.ready='1';interceptButtons();
   }
   cameraBtn.onclick=()=>setCamera(control.other(control.cameraActor));
@@ -251,12 +290,16 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       }
       lastPosition=now.clone();
       child.cutaway(main.camera);
-      mainUI.destination.textContent='ケモ子　'+child.status();
+
     }
+    displayAnnouncements(secondarySelected);
     main.orbit.update();
   }
   function shutdown(){
     stopped=true;
+    displayAnnouncements(false);
+    for(const {mirror} of announcementSlots)mirror.remove();
+    announcementSlots=[];
     if(child&&dogOwner()==='kemoko')prepDog('layla');
     child=null;states.kemoko=null;scene=main.scene;
     main.scene.add(main.root,main.dog.object);
