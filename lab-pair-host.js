@@ -103,39 +103,27 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
 
   const readStates={layla:{at:0,requested:'',mode:''},kemoko:{at:0,requested:'',mode:''}};
-  const dog=()=>states[dogOwner()]?.dog??main.dog;
-  function dogOwner(){
-    return ['layla','kemoko'].find(id=>control.active(id)?.resources.includes('dog'))??'layla';
-  }
-  function prepDog(id){
-    const d=states[id]?.dog, ref=dog();
-    if(d&&ref&&d!==ref){
-      d.object.position.copy(ref.object.position);
-      d.object.quaternion.copy(ref.object.quaternion);
-    }
+  const dogs=()=>Object.entries(states).flatMap(([id,api])=>api?.dog?[[id,api.dog]]:[]);
+  const dog=()=>states[control.cameraActor]?.dog??main.dog;
+  const dogObjects=d=>[d.object,d.toy,d.shadow].filter(Boolean);
+  function mountDog(d,scene){
+    for(const object of dogObjects(d))if(object.parent!==scene)scene.add(object);
   }
   function start(id,action,point,notify){
     if(!child&&id==='layla')return true;
     if(free.has(action))return true;
     const m=readStates[id];
-    // Entering a stage must not restart the exclusive dog resource just acquired
-    // by a direct command for another stage of the same encounter.
-    const previous=control.active(id);
-    const resources=actionResources(action);
-    if(previous?.resources.includes('dog')&&(/^dog-|^pool$/.test(action)||!notify))resources.push('dog');
-    const oldDog=dogOwner();
-    if(resources.includes('dog')&&oldDog!==id)prepDog(id);
+    // Each runtime has its own dog. Only locations and shared actions contend.
+    const resources=actionResources(action).filter(r=>r!=='dog');
     const a=control.start(id,action,{resources,destination:point&&{x:point.x,z:point.z}});
     if(!a.ok){
-      if(notify)mainUI.note.textContent=a.reason==='same_action'?'もうひとりが同じことをしています。':a.resource==='dog'?'犬は今、もうひとりと一緒です。':'もうひとりがそこにいます。';
+      if(notify)mainUI.note.textContent=a.reason==='same_action'?'もうひとりが同じことをしています。':'もうひとりがそこにいます。';
       return false;
     }
     m.at=performance.now();m.requested=action;
     return true;
   }
   function finish(id){
-    const was=dogOwner();
-    if(was===id&&id==='kemoko')prepDog('layla');
     control.finish(id);readStates[id].requested='';
   }
   function read(id,t){
@@ -201,10 +189,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     }
     return false;
   }
-  function dogTap(orig){
-    const which=control.cameraActor;
+  function dogTap(which=control.cameraActor){
+    if(!child||!states[which]?.dog?.ready)return false;
     if(!start(which,'dog-play',null,true))return true;
-    if(which==='kemoko'){if(!child?.dogTap(orig))finish(which);return true;}
+    if(which==='kemoko'){if(!child?.dogTap())finish(which);return true;}
     return false;
   }
   const wrapped=new WeakSet();
@@ -234,10 +222,6 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   },true);
   function tick(t,dt,camBefore){
     if(!child)return;
-    // Independent simulation clocks, one actual renderer. The unused driver's
-    // dog receives the authoritative position before/after the visible owner's tick.
-    const oldDog=dogOwner();
-    if(oldDog==='layla')prepDog('kemoko');
     const secondarySelected=control.cameraActor==='kemoko';
     const snap=camBefore;
     if(secondarySelected&&snap){
@@ -251,7 +235,6 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
       main.setLight?.(value);child.setLight?.(value);lastLight=value;
     }else if(one!==undefined)lastLight=one;
-    if(oldDog==='kemoko')prepDog('layla');
     read('layla',t);read('kemoko',t);
     const active=states[control.cameraActor];
     rig.sync(child.root,child.groups,dt);
@@ -274,13 +257,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       lastLook=lookKey(wardrobe.current());
     }
     wardrobe.update?.(dt);
-    // Always display one Shepherd; keep the non-owner ghost out of render and hit testing.
-    const owner=dogOwner(), real=states[owner].dog;
-    for(const id of ['layla','kemoko'])states[id].dog.object.visible=id===owner;
     scene=active.scene;
     if(main.root.parent!==scene)scene.add(main.root);
     if(rig.root.parent!==scene)scene.add(rig.root);
-    if(real.object.parent!==scene)scene.add(real.object);
+    for(const [,d] of dogs())mountDog(d,scene);
     if(secondarySelected){
       const now=child.root.position;
       if(lastPosition&&follow&&main.shouldFollow()){
@@ -300,15 +280,14 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     displayAnnouncements(false);
     for(const {mirror} of announcementSlots)mirror.remove();
     announcementSlots=[];
-    if(child&&dogOwner()==='kemoko')prepDog('layla');
+    if(child)for(const object of dogObjects(child.dog))object.removeFromParent();
     child=null;states.kemoko=null;scene=main.scene;
-    main.scene.add(main.root,main.dog.object);
-    main.dog.object.visible=true;
+    main.scene.add(main.root);mountDog(main.dog,main.scene);
     rig.root.removeFromParent();
     cameraBtn.onclick=null;
   }
   return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,
-    get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},
+    get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
     captureCamera(){return control.cameraActor==='kemoko'?{position:main.camera.position.clone(),target:main.orbit.target.clone()}:null;}
