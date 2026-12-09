@@ -64,6 +64,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
   const cameraBtn=mainUI.camera;
+  function kemokoFaceContact(sweep){
+    return child&&rig.faceContact?.(child.root,child.groups,sweep);
+  }
   const cameraLabel=()=>control.cameraActor==='kemoko'?'ケモ子':'レイラ';
   // The autonomous Layla runtime writes its own announcements even while the
   // Kemoko camera is active. Mirror the selected actor, never overwrite Layla.
@@ -109,13 +112,14 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   function mountDog(d,scene){
     for(const object of dogObjects(d))if(object.parent!==scene)scene.add(object);
   }
-  function start(id,action,point,notify){
+  function start(id,action,point,notify,priorityDogTap=false){
     if(!child&&id==='layla')return true;
     if(free.has(action))return true;
     const m=readStates[id];
     // Each runtime has its own dog. Only locations and shared actions contend.
     const resources=actionResources(action).filter(r=>r!=='dog');
-    const a=control.start(id,action,{resources,destination:point&&{x:point.x,z:point.z}});
+    const key=priorityDogTap&&id==='kemoko'?'dog-tap:'+id:action;
+    const a=control.start(id,key,{resources,destination:point&&{x:point.x,z:point.z}});
     if(!a.ok){
       if(notify)mainUI.note.textContent=a.reason==='same_action'?'もうひとりが同じことをしています。':'もうひとりがそこにいます。';
       return false;
@@ -155,6 +159,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function setCamera(id){
     if(!child&&id==='kemoko')return;
+    if(control.cameraActor!==id){
+      main.cinemaFrame?.(0,false);
+      child?.cinemaFrame?.(0,false);
+    }
     control.setCamera(id);lastPosition=null;follow=true;
     cameraBtn.textContent='追尾：'+cameraLabel();
     cameraBtn.setAttribute('aria-pressed',String(id==='kemoko'));
@@ -191,8 +199,13 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function dogTap(which=control.cameraActor){
     if(!child||!states[which]?.dog?.ready)return false;
+    if(which==='kemoko'){
+      // Start the local interruption before replacing any reservation. Each
+      // actor has a dog, so Layla's dog-play reservation is not a blocker.
+      if(child.dogTap())start(which,'dog-play',null,true,true);
+      return true;
+    }
     if(!start(which,'dog-play',null,true))return true;
-    if(which==='kemoko'){if(!child?.dogTap())finish(which);return true;}
     return false;
   }
   const wrapped=new WeakSet();
@@ -263,7 +276,15 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     for(const [,d] of dogs())mountDog(d,scene);
     if(secondarySelected){
       const now=child.root.position;
-      if(lastPosition&&follow&&main.shouldFollow()){
+      const input=main.cinemaStatus?.();
+      // For Kemoko, the same shot director runs against Kemoko's joints, dog
+      // and activities in its own scene. Copy its shot into the real camera.
+      child.orbit.target.copy(main.orbit.target);
+      const isComposing=child.cinemaFrame?.(dt,!!input?.full,input,main.camera);
+      if(isComposing){
+        main.camera.position.copy(child.camera.position);
+        main.orbit.target.copy(child.orbit.target);
+      }else if(lastPosition&&follow&&main.shouldFollow()){
         const dx=now.x-lastPosition.x,dz=now.z-lastPosition.z;
         main.camera.position.x+=dx;main.camera.position.z+=dz;
         main.orbit.target.x+=dx;main.orbit.target.z+=dz;
@@ -280,13 +301,14 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     displayAnnouncements(false);
     for(const {mirror} of announcementSlots)mirror.remove();
     announcementSlots=[];
+    child?.cinemaFrame?.(0,false);
     if(child)for(const object of dogObjects(child.dog))object.removeFromParent();
     child=null;states.kemoko=null;scene=main.scene;
     main.scene.add(main.root);mountDog(main.dog,main.scene);
     rig.root.removeFromParent();
     cameraBtn.onclick=null;
   }
-  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,
+  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,
     get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},

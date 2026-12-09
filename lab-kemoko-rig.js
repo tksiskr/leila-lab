@@ -174,8 +174,21 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     align(midBone,sourceMid,curr);
     setModelRotation(tipBone,fromSource(tipBone,sourceTip));
   }
+  // Calibrate three lower-cheek pads against the real character, not
+  // the taller motion driver's mask. Bind-space pads follow the head bone.
+  const cheekHead=bones.Head, chinRest=cheekHead.getWorldPosition(v());
+  const cheekRay=new T.Raycaster(), cheekFront=v().set(0,0,1), cheekDown=v().set(0,-1,0);
+  const restHeadInv=cheekHead.getWorldQuaternion(q()).invert();
+  cheekFront.applyQuaternion(restHeadInv);cheekDown.applyQuaternion(restHeadInv);
+  const cheeks=[-.026,0,.026].map(x=>{
+    const base=chinRest.clone().add(v().set(x,.021+Math.abs(x)*.16,0));
+    cheekRay.set(base.clone().add(v().set(0,0,.22)),v().set(0,0,-1));
+    cheekRay.far=.30;
+    const hit=cheekRay.intersectObjects(meshList,false)[0]?.point??base.add(v().set(0,0,.054));
+    return cheekHead.worldToLocal(hit);
+  });
   const footTargets={Left:v(),Right:v()}, handTarget=v(), hipsDelta=v();
-  function sync(actorRoot,driverGroups=groups,dt=1/60){
+  function syncUpperPose(actorRoot,driverGroups){
     if(!actorRoot)throw new Error('Kemoko: missing motion-driver root');
     sourcePose(actorRoot,driverGroups);
     transform.copy(actorRoot.matrixWorld);
@@ -198,6 +211,17 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     torsoMidQ.slerp(desiredQ,.55).multiply(rest.Spine1.q);
     setModelRotation('Spine1',torsoMidQ);
     for(const [name,key] of transfers.slice(2,5))setModelRotation(name,fromSource(name,key));
+  }
+  function faceContact(actorRoot,driverGroups,sweep){
+    syncUpperPose(actorRoot,driverGroups);
+    const sample=T.MathUtils.clamp(sweep,-1,1)+1;
+    const i=Math.min(1,Math.floor(sample));
+    const headQ=cheekHead.getWorldQuaternion(q()), point=cheeks[i].clone().lerp(cheeks[i+1],sample-i);
+    return {point:cheekHead.localToWorld(point), outward:cheekFront.clone().applyQuaternion(headQ),
+      down:cheekDown.clone().applyQuaternion(headQ)};
+  }
+  function sync(actorRoot,driverGroups=groups,dt=1/60){
+    syncUpperPose(actorRoot,driverGroups);
     for(const [label,k] of sides) {
       setModelRotation(label+'Shoulder',fromSource(label+'Shoulder','chest'));
       handTarget.copy(frame['hand'+k].p);
@@ -272,5 +296,5 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     return root;
   }
-  return {root,assetRoot,bones,sync};
+  return {root,assetRoot,bones,sync,faceContact};
 }
