@@ -58,10 +58,10 @@ export function actionResources(key){
   if(stationResources[key])result.push(stationResources[key]);
   return result;
 }
-export function createLabPairHost({main,rig,wardrobe,mainUI,frame,seed}){
+export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
   const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
   const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
-  let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null;
+  let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
   const cameraBtn=mainUI.camera;
   const cameraLabel=()=>control.cameraActor==='kemoko'?'ケモ子':'レイラ';
@@ -137,7 +137,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,seed}){
     mainUI.note.textContent='';
   }
   function onChild(api){
-    if(child)return;
+    if(stopped||child)return;
     child=api;states.kemoko=api;
     api.root.visible=false;
     const positions=[[.83,.04],[-.83,.04],[0,.99],[.71,1.16],[-.71,1.16]];
@@ -206,7 +206,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,seed}){
       child.camera.position.copy(main.camera.position);
       child.orbit.target.copy(main.orbit.target);
     }
-    child.step(t);
+    if(t-driverAt>=driverFrameMs){child.step(t);driverAt=t;}
     const one=main.light?.(),two=child.light?.();
     if(one!==two){
       const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
@@ -255,7 +255,16 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,seed}){
     }
     main.orbit.update();
   }
-  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,
+  function shutdown(){
+    stopped=true;
+    if(child&&dogOwner()==='kemoko')prepDog('layla');
+    child=null;states.kemoko=null;scene=main.scene;
+    main.scene.add(main.root,main.dog.object);
+    main.dog.object.visible=true;
+    rig.root.removeFromParent();
+    cameraBtn.onclick=null;
+  }
+  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,
     get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
