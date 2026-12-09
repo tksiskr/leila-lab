@@ -1,0 +1,276 @@
+// Kemoko's proportions and joint lengths are not Layla's. Copying local Euler
+// angles would rotate different bind axes and miss the floor, props and dog.
+// Instead take a fresh pose from a Layla motion driver, in driver-root space,
+// then solve the target chains with Kemoko's existing rest rig.
+export function createKemokoRig({T,asset,groups,sourceDefinitions}){
+  const assetRoot=asset.scene??asset;
+  const root=new T.Group();
+  root.name='Kemoko actor';
+  root.add(assetRoot);
+  const v=()=>new T.Vector3(), q=()=>new T.Quaternion(), m=()=>new T.Matrix4();
+  const bones=Object.create(null);
+  const meshList=[];
+  assetRoot.traverse(o=>{
+    if(o.isBone){
+      const k=o.name.replace(/^mixamorig\W*/i,'');
+      bones[k]=o;
+    }
+    if(o.isSkinnedMesh){
+      // The cast bounds of the original bind pose do not enclose a capoeira
+      // kick or a reaching arm. Skip Three's static frustum test for these.
+      o.frustumCulled=false;
+      o.castShadow=true;
+      o.receiveShadow=true;
+      meshList.push(o);
+    }
+  });
+  const sides=[['Left','P'],['Right','N']];
+  const transfers=[['Hips','pelvis'],['Spine','abdomen'],['Spine2','chest'],['Neck','neck'],['Head','head']];
+  for (const [label,key] of sides) {
+    transfers.push([label+'Shoulder','chest'],[label+'Arm','upper'+key],[label+'ForeArm','elbow'+key],
+      [label+'Hand','hand'+key],[label+'UpLeg','thigh'+key],[label+'Leg','knee'+key],[label+'Foot','foot'+key]);
+  }
+  const sourceKeys=new Set(transfers.map(t=>t[1]));
+  for(const s of sourceKeys)if(!groups[s])throw new Error('Kemoko: source joint missing '+s);
+  for(const [s] of transfers)if(!bones[s])throw new Error('Kemoko: target bone missing '+s);
+  if(!meshList.length)throw new Error('Kemoko: skinned character asset is missing');
+  root.updateMatrixWorld(true);
+  // Center Kemoko on the motion driver's world origin without changing the
+  // relative positions of mesh, rig, and every garment in the asset.
+  const cx=bones.Hips.getWorldPosition(v()).x;
+  assetRoot.position.x-=cx;
+  root.updateMatrixWorld(true);
+  const rest=Object.create(null),sourceRest=Object.create(null),frame=Object.create(null);
+  const targetRestHipLocal=bones.Hips.position.clone();
+  for (const s of [...transfers.map(t=>t[0]),'Spine1']){
+    const b=bones[s];
+    rest[s]={p:b.getWorldPosition(v()),q:b.getWorldQuaternion(q()),local:b.quaternion.clone()};
+  }
+  for (const s of sourceKeys) {
+    const d=sourceDefinitions?.[s];
+    sourceRest[s]={p:d?v().fromArray(d.slice(1,4)):v(),q:q()};
+    frame[s]={p:v(),q:q()};
+  }
+  const invRoot=m(), invDriver=m(), driverQ=q(), invDriverQ=q();
+  const torsoMidQ=q(), rootParent=m(), transform=m(), pQ=q(), desiredQ=q(), worldQ=q(), swingQ=q();
+  const curr=v(), spot=v(), axis=v(), bend=v(), uDir=v(), solverTip=v(), elbow=v(), delta=v();
+  const oldP=v(), lastRoot=v(), linear=v();
+  const pivot=new T.Vector3(0,1,0), checkUp=v(), foreBend=new T.Vector3(0,0,1);
+  const floorDelta=v(), tmpScale=v(), posWorld=v(), modelPos=v(), sourceSole=v();
+  const armLocal=new Map();
+  const contact=[];
+  // Sample actual rest geometry at heel, toe and both lateral edges. This is
+  // a handful of skinned vertices each frame, rather than walking the mesh.
+  for(const [label, side] of sides){
+    for(const [b,ch] of [['Arm','ForeArm'],['ForeArm','Hand'],['UpLeg','Leg'],['Leg','Foot']]){
+      const o=bones[label+b],pt=rest[label+ch].p.clone();
+      o.worldToLocal(pt);
+      armLocal.set(o,pt.normalize());
+    }
+    const byStrip=new Map(), checkX=rest[label+'Foot'].p.x;
+    for(const mesh of meshList){
+      if(mesh.geometry.morphAttributes?.position?.some((a,i)=>Object.keys(mesh.morphTargetDictionary??{}).some(k=>k.startsWith('lift_')&&mesh.morphTargetDictionary[k]===i)))continue;
+      const a=mesh.geometry.attributes.position;
+      for(let i=0;i<a.count;i++){
+        modelPos.fromBufferAttribute(a,i).applyMatrix4(mesh.matrixWorld);
+        if(modelPos.y>.040||Math.abs(modelPos.x-checkX)>.056)continue;
+        const k=Math.floor(modelPos.z/.022)+':'+Math.floor((modelPos.x-checkX)/.021);
+        const old=byStrip.get(k);
+        if(!old||modelPos.y<old.y)byStrip.set(k,{mesh,i,y:modelPos.y});
+      }
+    }
+    for(const sample of byStrip.values())contact.push(sample);
+  }
+  const tails=Object.values(bones).filter(b=>/^KemokoTail[._]?\d/i.test(b.name)).sort((a,b)=>a.name.localeCompare(b.name))
+    .map(b=>{
+      const bind=b.getWorldQuaternion(q()).invert();
+      return {b,rest:b.quaternion.clone(),side:new T.Vector3(0,0,1).applyQuaternion(bind),
+        raise:new T.Vector3(1,0,0).applyQuaternion(bind)};
+    });
+  const footPads=[new T.Vector3(0,-.082,-.032),new T.Vector3(0,-.082,.067)];
+  const hands=Object.fromEntries(sides.map(([s])=>[s,{
+    upper:rest[s+'Arm'].p.distanceTo(rest[s+'ForeArm'].p),
+    lower:rest[s+'ForeArm'].p.distanceTo(rest[s+'Hand'].p)
+  }]));
+  const legs=Object.fromEntries(sides.map(([s])=>[s,{
+    upper:rest[s+'UpLeg'].p.distanceTo(rest[s+'Leg'].p),
+    lower:rest[s+'Leg'].p.distanceTo(rest[s+'Foot'].p)
+  }]));
+  let first=true, seconds=0, velocity=0, rotVel=0, prevYaw=0;
+  const localPoint=(b,out)=>b.getWorldPosition(out).applyMatrix4(invRoot);
+  function sourcePose(actor,g,writeRest=false){
+    actor.updateWorldMatrix(true,false);
+    invDriver.copy(actor.matrixWorld).invert();
+    actor.matrixWorld.decompose(posWorld,driverQ,tmpScale);
+    invDriverQ.copy(driverQ).invert();
+    for(const k of sourceKeys){
+      const o=g[k], f=writeRest?sourceRest[k]:frame[k];
+      o.updateWorldMatrix(true,false);
+      f.p.setFromMatrixPosition(o.matrixWorld).applyMatrix4(invDriver);
+      o.getWorldQuaternion(f.q); f.q.premultiply(invDriverQ).normalize();
+    }
+  }
+  if(!sourceDefinitions){
+    const a=groups.pelvis.parent;
+    if(!a)throw new Error('Kemoko: source bind root is missing');
+    sourcePose(a,groups,true);
+  }
+  function setModelRotation(name,inModel){
+    const b=bones[name];
+    root.getWorldQuaternion(worldQ);
+    worldQ.multiply(inModel);
+    b.parent.getWorldQuaternion(pQ).invert();
+    b.quaternion.copy(pQ.multiply(worldQ)).normalize();
+    b.updateMatrix();
+  }
+  function fromSource(name,key){
+    desiredQ.copy(sourceRest[key].q).invert().premultiply(frame[key].q).multiply(rest[name].q).normalize();
+    return desiredQ;
+  }
+  function align(name,key,direction,weight=1){
+    const want=fromSource(name,key);
+    if(direction.lengthSq()>1e-10){
+      uDir.copy(armLocal.get(bones[name])).applyQuaternion(want);
+      swingQ.setFromUnitVectors(uDir.normalize(),spot.copy(direction).normalize()).multiply(want);
+      want.slerp(swingQ,weight);
+    }
+    setModelRotation(name,want);
+  }
+  function moveHip(offset){
+    const b=bones.Hips;
+    b.parent.getWorldQuaternion(pQ).invert();
+    root.getWorldQuaternion(worldQ);
+    b.position.copy(targetRestHipLocal).add(delta.copy(offset).applyQuaternion(worldQ).applyQuaternion(pQ));
+    b.updateMatrix();
+  }
+  function solveChain(firstBone,midBone,tipBone,sourceFirst,sourceMid,sourceTip,target,lengths,arm=false){
+    localPoint(bones[firstBone],oldP);
+    axis.subVectors(target,oldP);
+    let dist=axis.length();
+    if(dist<1e-5){
+      axis.subVectors(frame[sourceTip].p,frame[sourceFirst].p).normalize();
+      if(axis.lengthSq()<.1)axis.set(0,-1,0);
+    }else axis.multiplyScalar(1/dist);
+    const a=lengths.upper, b=lengths.lower;
+    dist=T.MathUtils.clamp(dist,Math.abs(a-b)+.002,a+b-.0006);
+    // In a straight limb both circle intersections coincide: keep the small,
+    // anatomically valid bend in the direction that the source knee/elbow used.
+    bend.subVectors(frame[sourceMid].p,frame[sourceFirst].p);
+    bend.addScaledVector(axis,-bend.dot(axis));
+    if(bend.lengthSq()<.000045){
+      // Knees bend in the direction of the pelvis's forward, not the camera.
+      bend.copy(foreBend).applyQuaternion(frame[arm?'chest':'pelvis'].q).multiplyScalar(arm?-1:1);
+      bend.addScaledVector(axis,-bend.dot(axis));
+      if(bend.lengthSq()<.001){bend.set(1,0,0);bend.addScaledVector(axis,-bend.dot(axis));}
+    }
+    bend.normalize();
+    const f=(dist*dist+a*a-b*b)/(2*dist);
+    elbow.copy(oldP).addScaledVector(axis,f).addScaledVector(bend,Math.sqrt(Math.max(0,a*a-f*f)));
+    solverTip.copy(oldP).addScaledVector(axis,dist);
+    // Save the wanted bend before the inter-joint matrix updates.
+    curr.subVectors(elbow,oldP);
+    align(firstBone,sourceFirst,curr);
+    curr.subVectors(solverTip,elbow);
+    align(midBone,sourceMid,curr);
+    setModelRotation(tipBone,fromSource(tipBone,sourceTip));
+  }
+  const footTargets={Left:v(),Right:v()}, handTarget=v(), hipsDelta=v();
+  function sync(actorRoot,driverGroups=groups,dt=1/60){
+    if(!actorRoot)throw new Error('Kemoko: missing motion-driver root');
+    sourcePose(actorRoot,driverGroups);
+    transform.copy(actorRoot.matrixWorld);
+    if(root.parent){
+      root.parent.updateWorldMatrix(true,false);
+      transform.premultiply(rootParent.copy(root.parent.matrixWorld).invert());
+    }
+    transform.decompose(root.position,root.quaternion,root.scale);
+    root.updateWorldMatrix(true,false);
+    invRoot.copy(root.matrixWorld).invert();
+
+    // Core rotation tracks the driver. Spine1, absent in Layla's segmentation,
+    // blends the upper and lower back to avoid hinging the whole waist.
+    hipsDelta.subVectors(frame.pelvis.p,sourceRest.pelvis.p);
+    moveHip(hipsDelta);
+    setModelRotation('Hips',fromSource('Hips','pelvis'));
+    setModelRotation('Spine',fromSource('Spine','abdomen'));
+    torsoMidQ.copy(sourceRest.abdomen.q).invert().premultiply(frame.abdomen.q);
+    desiredQ.copy(sourceRest.chest.q).invert().premultiply(frame.chest.q);
+    torsoMidQ.slerp(desiredQ,.55).multiply(rest.Spine1.q);
+    setModelRotation('Spine1',torsoMidQ);
+    for(const [name,key] of transfers.slice(2,5))setModelRotation(name,fromSource(name,key));
+    for(const [label,k] of sides) {
+      setModelRotation(label+'Shoulder',fromSource(label+'Shoulder','chest'));
+      handTarget.copy(frame['hand'+k].p);
+      // World-space wrist target is signed to the same side, so an instrument,
+      // dog, mirror or furniture action ends at the original hand location.
+      solveChain(label+'Arm',label+'ForeArm',label+'Hand',
+        'upper'+k,'elbow'+k,'hand'+k,handTarget,hands[label],true);
+      footTargets[label].copy(frame['foot'+k].p);
+      footTargets[label].y+=rest[label+'Foot'].p.y-sourceRest['foot'+k].p.y;
+      footTargets[label].z+=.45*(rest[label+'Foot'].p.z-sourceRest['foot'+k].p.z);
+    }
+    const sourceUp=checkUp.copy(pivot).applyQuaternion(frame.pelvis.q).y;
+    if(sourceUp>.55&&frame.pelvis.p.y>.49){
+      // Avoid dragging Kemoko's wider paws through each other during the
+      // narrow Layla walk; not applied to floor poses or crossed-leg sitting.
+      const L=footTargets.Left,R=footTargets.Right;
+      const gap=.035+.019*Math.max(0,1-Math.abs(L.z-R.z)/.12);
+      if(L.x-R.x<gap&&L.x-R.x>-.025){
+        const n=(gap-(L.x-R.x))*.5;L.x+=n;R.x-=n;
+      }
+    }
+    for(const [label,k] of sides)solveChain(label+'UpLeg',label+'Leg',label+'Foot',
+      'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label]);
+
+    dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
+    seconds+=dt;
+    let y=Math.atan2(2*(root.quaternion.w*root.quaternion.y+root.quaternion.x*root.quaternion.z),
+      1-2*(root.quaternion.z**2+root.quaternion.y**2));
+    if(first){lastRoot.copy(root.position);prevYaw=y;first=false;}
+    linear.copy(root.position).sub(lastRoot);linear.y=0;
+    const instant=T.MathUtils.clamp(linear.length()/dt,0,1.5);
+    const turn=Math.atan2(Math.sin(y-prevYaw),Math.cos(y-prevYaw));
+    velocity+=(instant-velocity)*Math.min(1,dt*9);
+    rotVel+=(T.MathUtils.clamp(turn/dt,-4,4)-rotVel)*Math.min(1,dt*10);
+    lastRoot.copy(root.position);prevYaw=y;
+    for(let i=0;i<tails.length;i++){
+      const {b,rest:q0,side,raise}=tails[i];
+      // Motion on its own bones; the approved straight-back rest shape and
+      // shoulders/legs are not part of the tail sway.
+      const a=(.012+.027*Math.min(1,velocity))*Math.sin(seconds*(2.4+Math.min(1,velocity)*3.4)-i*.42)
+        -.019*rotVel*(i+1)/tails.length;
+      b.quaternion.copy(q0).multiply(swingQ.setFromAxisAngle(side,a));
+      // While an upright pelvis descends onto furniture, turn the hanging
+      // tail back so that its animated chain doesn't point through the seat.
+      if(i===0&&sourceUp>.38){
+        const tuck=T.MathUtils.smoothstep(sourceRest.pelvis.p.y-frame.pelvis.p.y,.09,.28);
+        b.quaternion.multiply(swingQ.setFromAxisAngle(raise,.82*tuck));
+      }
+      b.updateMatrix();
+    }
+    root.updateWorldMatrix(false,true);
+    if(sourceUp>.62&&frame.pelvis.p.y>.46&&contact.length){
+      let guideY=Infinity, minY=Infinity;
+      for(const [,k] of sides)for(const pad of footPads){
+        sourceSole.copy(pad).applyQuaternion(frame['foot'+k].q).add(frame['foot'+k].p);
+        guideY=Math.min(guideY,sourceSole.y);
+      }
+      // The driver supplies furniture/water/jump heights. Ground only a
+      // near-floor locomotion pose; never pin an airborne or lying action.
+      if(guideY>-.10&&guideY<.034){
+        for(const s of contact){
+          s.mesh.getVertexPosition(s.i,modelPos).applyMatrix4(s.mesh.matrixWorld).applyMatrix4(invRoot);
+          minY=Math.min(minY,modelPos.y);
+        }
+        if(Number.isFinite(minY)){
+          const targetY=Math.max(0,guideY);
+          floorDelta.copy(hipsDelta); floorDelta.y+=T.MathUtils.clamp(targetY-minY,-.011,.047);
+          moveHip(floorDelta);
+          root.updateWorldMatrix(false,true);
+        }
+      }
+    }
+    return root;
+  }
+  return {root,assetRoot,bones,sync};
+}

@@ -1,0 +1,264 @@
+import {createPairControl} from './lab-pair-control.js?v=230';
+export const pairDriver = new URLSearchParams(location.search).has('kemoko-driver') && parent !== window;
+export const pairActor = pairDriver ? 'kemoko' : 'layla';
+export function actorStorage(storage, separate) {
+  if(!separate)return storage;
+  const prefix='lab230.kemoko:';
+  return {
+    getItem(k){return storage.getItem(prefix+k);},
+    setItem(k,v){storage.setItem(prefix+k,v);},
+    removeItem(k){storage.removeItem(prefix+k);},
+    key(i){return Object.keys(storage).filter(k=>k.startsWith(prefix))[i]?.slice(prefix.length)??null;},
+    get length(){return Object.keys(storage).filter(k=>k.startsWith(prefix)).length;}
+  };
+}
+export function simulationRenderer() {
+  const domElement=document.createElement('canvas');
+  let callback;
+  return {domElement, shadowMap:{},capabilities:{getMaxAnisotropy:()=>1},
+    setPixelRatio(){},setSize(w,h){domElement.width=w;domElement.height=h;},
+    setAnimationLoop(fn){callback=fn;},render(){},
+    step(t){callback?.(t);}
+  };
+}
+const acts={
+ autoWait:'autonomy',standWait:'wait',offerHandButton:'offer-hand',danceLoop:'dance',
+ capoeiraPlay:'capoeira',capoeiraRushPlay:'capoeira-rush',charm220Play:'gesture',charm220All:'gestures',
+ charm220Stop:'wait',lab221Visit:'facility',terrace191Try:'terrace',bath211Try:'bath',bath211Wash:'bath-wash',
+ pool222Try:'pool',pool222Night:'pool',partner226Try:'dog-play',dogPlay:'dog-play',dogPlayThree:'dog-play',
+ dogPlayWatch:'dog-play',dogPlayHold:'dog-play',dogChaseTest:'dog-play',dogBond:'dog-pet',
+ dogSofa:'dog-sofa',dogBed:'dog-bed',dogMeal:'dog-meal',bath212Try:'dog-play',dogSit135Try:'dog-sit',
+ dogSit135Release:'dog-sit',sofaPreview:'sofa',bedPreview:'bed',radioPreview:'radio',
+ easelPreview:'easel',terrariumPreview:'terrarium',approachPreview:'user',mirrorPreview:'mirror',
+ dogView:'dog-view',threeFetchFallback:'dog-play',
+};
+const nonAction=/^(dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
+const stationResources={sofa:'sofa',bed:'bed',gardenpool222:'garden-pool',pool:'garden-pool',bath:'bath',terrace:'terrace', 'bath-wash':'bath','dog-sofa':'sofa','dog-bed':'bed'};
+export function targetKey(t) {
+  if(!t)return '';
+  const raw=String(t.kind??t.name??'target').toLowerCase();
+  if(raw==='facility221') return 'facility:'+t.facility;
+  if(raw==='home121') return 'home:'+t.work;
+  return raw;
+}
+export function commandKey(btn,doc) {
+  if(!btn?.id||btn.disabled)return '';
+  const id=btn.id;
+  const belongs=btn.closest('#lab223Action,#lab223Dog,#lab223Out');
+  if(nonAction.test(id)&&id!=='charm220Stop')return '';
+  if(!belongs&&!acts[id])return '';
+  const k=acts[id]??((/^(?:dog|hip|partner|bath212|bell210|lab144|threeFetch)/i).test(id)?'dog-play':id.toLowerCase());
+  if(k==='facility')return 'facility:'+doc.getElementById('lab221Pick')?.value;
+  if(k==='gesture')return 'gesture:'+doc.getElementById('charm220Pick')?.value;
+  return k;
+}
+export function actionResources(key){
+  const result=[];
+  if(/^dog-|^pool$|^bath-wash$/.test(key)&&key!=='dog-view')result.push('dog');
+  if(stationResources[key])result.push(stationResources[key]);
+  return result;
+}
+export function createLabPairHost({main,rig,wardrobe,mainUI,frame,seed}){
+  const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
+  const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
+  let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null;
+  const states={layla:main,kemoko:null};
+  const cameraBtn=mainUI.camera;
+  const cameraLabel=()=>control.cameraActor==='kemoko'?'ケモ子':'レイラ';
+  const readStates={layla:{at:0,requested:'',mode:''},kemoko:{at:0,requested:'',mode:''}};
+  const dog=()=>states[dogOwner()]?.dog??main.dog;
+  function dogOwner(){
+    return ['layla','kemoko'].find(id=>control.active(id)?.resources.includes('dog'))??'layla';
+  }
+  function prepDog(id){
+    const d=states[id]?.dog, ref=dog();
+    if(d&&ref&&d!==ref){
+      d.object.position.copy(ref.object.position);
+      d.object.quaternion.copy(ref.object.quaternion);
+    }
+  }
+  function start(id,action,point,notify){
+    if(!child&&id==='layla')return true;
+    if(free.has(action))return true;
+    const m=readStates[id];
+    // Entering a stage must not restart the exclusive dog resource just acquired
+    // by a direct command for another stage of the same encounter.
+    const previous=control.active(id);
+    const resources=actionResources(action);
+    if(previous?.resources.includes('dog')&&(/^dog-|^pool$/.test(action)||!notify))resources.push('dog');
+    const oldDog=dogOwner();
+    if(resources.includes('dog')&&oldDog!==id)prepDog(id);
+    const a=control.start(id,action,{resources,destination:point&&{x:point.x,z:point.z}});
+    if(!a.ok){
+      if(notify)mainUI.note.textContent=a.reason==='same_action'?'もうひとりが同じことをしています。':a.resource==='dog'?'犬は今、もうひとりと一緒です。':'もうひとりがそこにいます。';
+      return false;
+    }
+    m.at=performance.now();m.requested=action;
+    return true;
+  }
+  function finish(id){
+    const was=dogOwner();
+    if(was===id&&id==='kemoko')prepDog('layla');
+    control.finish(id);readStates[id].requested='';
+  }
+  function read(id,t){
+    const q=states[id];if(!q)return;
+    const m=readStates[id];const k=q.activity();
+    const old=control.active(id);
+    if(k&&!free.has(k)){
+      if(!old){if(!start(id,k,null,false))q.stop();}
+      m.mode=k;m.at=t;
+    }else{
+      m.mode='';
+      if(old&&t-m.at>1800)finish(id);
+    }
+  }
+  function separate(id,point,prev){
+    if(!child)return point;
+    const ret=control.separate(id,point,{from:prev,reservations:false})??point;
+    control.updatePosition(id,ret);return ret;
+  }
+  function clearSegment(id,a,b) {
+    if(!child)return true;
+    const other=control.snapshot()[control.other(id)];
+    const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
+    return [other.position,other.destination].every(p=>{
+      if(!p)return true;
+      const u=l>1e-9?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l)):0;
+      return Math.hypot(a.x+u*dx-p.x,a.z+u*dz-p.z)>=.46;
+    });
+  }
+  function setCamera(id){
+    if(!child&&id==='kemoko')return;
+    control.setCamera(id);lastPosition=null;follow=true;
+    cameraBtn.textContent='追尾：'+cameraLabel();
+    cameraBtn.setAttribute('aria-pressed',String(id==='kemoko'));
+    main.resetView();
+    mainUI.note.textContent='';
+  }
+  function onChild(api){
+    if(child)return;
+    child=api;states.kemoko=api;
+    api.root.visible=false;
+    const positions=[[.83,.04],[-.83,.04],[0,.99],[.71,1.16],[-.71,1.16]];
+    const spawn=positions.find(([x,z])=>Math.hypot(x-main.root.position.x,z-main.root.position.z)>.57)??positions[0];
+    api.root.position.set(spawn[0],0,spawn[1]);
+    api.setOutfit?.(wardrobe.current());
+    lastLight=main.light?.()??null;api.setLight?.(lastLight);
+    api.camera.position.copy(main.camera.position);
+    control.updatePosition('layla',main.root.position);control.updatePosition('kemoko',api.root.position);
+    rig.sync(api.root,api.groups,0);
+    cameraBtn.disabled=false;cameraBtn.textContent='追尾：レイラ';
+    frame.dataset.ready='1';interceptButtons();
+  }
+  cameraBtn.onclick=()=>setCamera(control.other(control.cameraActor));
+  function sameDestination(target){
+    const which=control.cameraActor;
+    const key=targetKey(target);
+    if(!start(which,key,target?.point,true))return true;
+    if(which==='kemoko'){
+      if(!child?.destination({key,name:target.name,point:target.point&&[target.point.x,target.point.z]}))finish(which);
+      return true;
+    }
+    return false;
+  }
+  function dogTap(orig){
+    const which=control.cameraActor;
+    if(!start(which,'dog-play',null,true))return true;
+    if(which==='kemoko'){if(!child?.dogTap(orig))finish(which);return true;}
+    return false;
+  }
+  const wrapped=new WeakSet();
+  function dispatchButton(btn,event){
+    if(!child)return false;
+    const key=commandKey(btn,document);if(!key)return false;
+    const which=control.cameraActor;
+    const stop=()=>{event?.preventDefault();event?.stopImmediatePropagation();};
+    if(!start(which,key,null,true)){stop();return true;}
+    if(which!=='kemoko')return false;
+    stop();
+    const inputs=Object.fromEntries([...btn.closest('details')?.querySelectorAll('select[id],input[id]')??[]].map(i=>[i.id,i.type==='checkbox'?i.checked:i.value]));
+    if(!child.button(btn.id,inputs))finish(which);
+    return true;
+  }
+  function interceptButtons(){
+    for(const btn of document.querySelectorAll('button[id]')){
+      const original=btn.onclick;
+      if(typeof original!=='function'||wrapped.has(btn))continue;
+      wrapped.add(btn);
+      btn.onclick=function(e){if(!dispatchButton(this,e))return original.call(this,e);};
+    }
+  }
+  document.addEventListener('click',event=>{
+    const btn=event.target.closest?.('button[id]');
+    if(btn&&!wrapped.has(btn))dispatchButton(btn,event);
+  },true);
+  function tick(t,dt,camBefore){
+    if(!child)return;
+    // Independent simulation clocks, one actual renderer. The unused driver's
+    // dog receives the authoritative position before/after the visible owner's tick.
+    const oldDog=dogOwner();
+    if(oldDog==='layla')prepDog('kemoko');
+    const secondarySelected=control.cameraActor==='kemoko';
+    const snap=camBefore;
+    if(secondarySelected&&snap){
+      main.camera.position.copy(snap.position);main.orbit.target.copy(snap.target);
+      child.camera.position.copy(main.camera.position);
+      child.orbit.target.copy(main.orbit.target);
+    }
+    child.step(t);
+    const one=main.light?.(),two=child.light?.();
+    if(one!==two){
+      const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
+      main.setLight?.(value);child.setLight?.(value);lastLight=value;
+    }else if(one!==undefined)lastLight=one;
+    if(oldDog==='kemoko')prepDog('layla');
+    read('layla',t);read('kemoko',t);
+    const active=states[control.cameraActor];
+    rig.sync(child.root,child.groups,dt);
+    wardrobe.setBath?.(child.isBath());
+    // Synchronize the wardrobe choreography with the actor's independent
+    // selector, not with the other actor's wardrobe.
+    const userLook=wardrobe.current(), driverLook=child.outfit?.();
+    if(driverLook){
+      const lookKey=o=>[o.top,o.bottom,o.set].join('|');
+      const uk=lookKey(userLook), dk=lookKey(driverLook);
+      if(lastLook!==null&&uk!==lastLook)child.setOutfit?.(userLook);
+      else if(dk!==uk){
+        if(driverLook.set)wardrobe.wear('set',driverLook.set);
+        else {
+          if(userLook.set)wardrobe.wear('set','');
+          if(userLook.top!==driverLook.top)wardrobe.wear('top',driverLook.top);
+          if(userLook.bottom!==driverLook.bottom)wardrobe.wear('bottom',driverLook.bottom);
+        }
+      }
+      lastLook=lookKey(wardrobe.current());
+    }
+    wardrobe.update?.(dt);
+    // Always display one Shepherd; keep the non-owner ghost out of render and hit testing.
+    const owner=dogOwner(), real=states[owner].dog;
+    for(const id of ['layla','kemoko'])states[id].dog.object.visible=id===owner;
+    scene=active.scene;
+    if(main.root.parent!==scene)scene.add(main.root);
+    if(rig.root.parent!==scene)scene.add(rig.root);
+    if(real.object.parent!==scene)scene.add(real.object);
+    if(secondarySelected){
+      const now=child.root.position;
+      if(lastPosition&&follow&&main.shouldFollow()){
+        const dx=now.x-lastPosition.x,dz=now.z-lastPosition.z;
+        main.camera.position.x+=dx;main.camera.position.z+=dz;
+        main.orbit.target.x+=dx;main.orbit.target.z+=dz;
+      }
+      lastPosition=now.clone();
+      child.cutaway(main.camera);
+      mainUI.destination.textContent='ケモ子　'+child.status();
+    }
+    main.orbit.update();
+  }
+  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,
+    get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},
+    get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
+    get ready(){return Boolean(child);},
+    captureCamera(){return control.cameraActor==='kemoko'?{position:main.camera.position.clone(),target:main.orbit.target.clone()}:null;}
+  };
+}
