@@ -191,6 +191,53 @@ function torsoProfile(T,meshes,toActor,hips){
     q.x=cx+x*f;q.z=cz+z*f;return q;
   };
 }
+// Project the sewn upper edge onto the real pelvic surface. The broad cage
+// used to keep a moving leg inside a skirt is deliberately NOT a waistband.
+function waistSurface(T,meshes,toActor,hips){
+  const lo=.525,hi=.652,step=.004,cx=hips.x,cz=hips.z+.012;
+  const bins=Array.from({length:Math.ceil((hi-lo)/step)+1},()=>[]);
+  const tmp=new T.Vector3();
+  const ray=new T.Ray(),hit=new T.Vector3(),bary=new T.Vector3();
+  for(const mesh of meshes){
+    const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
+    const excluded=mesh.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck/.test(b.name));
+    const bind=new T.Matrix4().multiplyMatrices(toActor,mesh.matrixWorld);
+    const verts=Array.from({length:p.count},(_,i)=>{
+      tmp.fromBufferAttribute(p,i).applyMatrix4(bind);
+      if(tmp.y<lo-.013||tmp.y>hi+.018||Math.abs(tmp.x-cx)>.124)return null;
+      let x=0;for(let a=0;a<4;a++)if(excluded[j.getComponent(i,a)])x+=w.getComponent(i,a);
+      return x>.13?null:tmp.clone();
+    });
+    const ix=g.index;
+    for(let i=0; i<(ix?.count??p.count);i+=3){
+      const id=[0,1,2].map(k=>ix?ix.getX(i+k):i+k),v=id.map(k=>verts[k]);
+      if(v.some(x=>!x))continue;
+      const low=Math.max(0,Math.floor((Math.min(...v.map(x=>x.y))-lo)/step));
+      const high=Math.min(bins.length-1,Math.floor((Math.max(...v.map(x=>x.y))-lo)/step));
+      const triangle={v,id,mesh};
+      for(let row=low;row<=high;row++)bins[row].push(triangle);
+    }
+  }
+  const cache=new Map();
+  return (y,dx,dz)=>{
+    if(y<lo||y>hi)return null;
+    if(Math.abs(dx)<1e-8)dx=0;
+    const key=[y.toFixed(6),dx.toFixed(6),dz.toFixed(6)].join(',');
+    if(cache.has(key))return cache.get(key);
+    ray.origin.set(cx,y,cz);ray.direction.set(dx,0,dz);
+    let furthest=.017,answer=null;
+    for(const tri of bins[Math.floor((y-lo)/step)]){
+      const [a,b,c]=tri.v;
+      if(!ray.intersectTriangle(a,b,c,false,hit))continue;
+      const d=(hit.x-cx)*dx+(hit.z-cz)*dz;
+      if(d<=furthest||d>.122)continue;
+      T.Triangle.getBarycoord(hit,a,b,c,bary);
+      furthest=d;answer={...tri,w:bary.toArray(),at:hit.clone(),dx,dz};
+    }
+    cache.set(key,answer);
+    return answer;
+  };
+}
 function makeShield(T,mesh){
   const p=mesh.geometry.getAttribute('position'), j=mesh.geometry.getAttribute('skinIndex'), w=mesh.geometry.getAttribute('skinWeight'), info=new Float32Array(p.count*4);
   for(let n=0;n<p.count;n++){
@@ -260,6 +307,8 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   let pantsProfile;
   const traceLower=(...args)=>(pantsProfile??=lowerProfile(T,body,toActor,world))(...args);
   const fitTorso=torsoProfile(T,body,toActor,origin);
+  let waist;
+  const sampleWaist=(...key)=>(waist??=waistSurface(T,body,toActor,origin))(...key);
   const tailSwitch=selects.tail;
   let tailShown=true;
   try{tailShown=storage?.getItem(storageKey+'.tail')!=='off';}catch{}
@@ -329,7 +378,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       const H=traceLower(y,0,signedAngle);
       // Carry only quiet hem and pocket details over from the original.
       // Armor clearance isn't fabric thickness on Kemoko.
-      const ease=(pattern?.ease??.004)+.0031*smooth(p.y,.604,.649);
+      const ease=(pattern?.ease??.0022)+.0008*smooth(p.y,.604,.649);
       const length=pattern?.u??0;
       const hem=pattern?.hem??0;
       const slack=ease+hem*smooth(length,.78,1);
@@ -415,8 +464,8 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     let waistY=-Infinity,hemY=Infinity;
     if(isTrouserPattern)for(let j=0;j<p.count;j++){waistY=Math.max(waistY,p.getY(j));hemY=Math.min(hemY,p.getY(j));}
     const shortHem=hemY>.35;
-    const styleHem=shortHem?.0075:/wide|culotte|suit|linen/i.test(mode)?.005:.0025;
-    const styleEase=/denim|cargo|outdoor|work/i.test(mode)?.005:.0038;
+    const styleHem=shortHem?.005:/wide|culotte|suit|linen/i.test(mode)?.0035:.0016;
+    const styleEase=/denim|cargo|outdoor|work/i.test(mode)?.0027:.0018;
     for(let j=0;j<p.count;j++){
       const pt=V().fromBufferAttribute(p,j).applyMatrix4(mat);original.push(pt);
       let arm=0;
@@ -429,12 +478,34 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
         isClosed:Math.floor((j%(p.count/2))/56)<=10,
         ease:styleEase,hem:styleHem,u:clamp((waistY-pt.y)/Math.max(.01,waistY-hemY))
       }:null;
-      const q=fitPoint(pt,arm,hint,j);q.toArray(xyz,j*3);
+      const q=fitPoint(pt,arm,hint,j);
+      let waistHit=null,waistMix=0;
+      if(hint&&pt.y>.601&&Math.sin(hint.angle)>=-1e-6){
+        const dx=hint.side*Math.sin(hint.angle),dz=Math.cos(hint.angle);
+        waistMix=smooth(pt.y,.601,.641);
+        waistHit=sampleWaist(q.y,dx,dz);
+        if(waistHit){
+          const edge=waistHit.at;
+          q.x=lerp(q.x,edge.x+dx*.0017,waistMix);
+          q.z=lerp(q.z,edge.z+dz*.0017,waistMix);
+        }
+      }
+      q.toArray(xyz,j*3);
       if(si&&sw){
         const blend={};
         for(let k=0;k<4;k++){
           const n=named[si.getComponent(j,k)]||'chest',b=index[names[n]],w=sw.getComponent(j,k);
           if(b!==undefined&&w>0)blend[b]=(blend[b]??0)+w;
+        }
+        if(waistHit){
+          // Use the same weight distribution as the skin beneath the band,
+          // so a bend cannot pull its top edge away from the body.
+          for(const k of Object.keys(blend))blend[k]*=1-waistMix;
+          const src=waistHit.mesh.geometry.attributes;
+          for(let n=0;n<3;n++)for(let k=0;k<4;k++){
+            const v=waistHit.id[n], b=src.skinIndex.getComponent(v,k);
+            blend[b]=(blend[b]??0)+src.skinWeight.getComponent(v,k)*waistHit.w[n]*waistMix;
+          }
         }
         // Add the mid-spine to the source's calibrated abdomen/chest path.
         if(kind==='upper'&&blend[index.Spine]>0&&q.y>.629){
@@ -541,8 +612,38 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       return {mesh,points:[...cells.values()]};
     });
   }
+  function subdivideWaist(g){
+    const n=96,p=g.attributes.position, original=g.index;
+    const sections=p.count/n-1;
+    if(!Number.isInteger(sections)||sections<6||!original)return g;
+    const rows=[],ix=[],xyz=[],q=V(),next=V();
+    for(let j=0;j<sections;j++){
+      rows.push(j);
+      // The near edge hugs the curved waist. Sample in-between rows too,
+      // rather than cutting a straight chord through the belly.
+      if(j<4)rows.push(j+.5);
+    }
+    rows.push(sections);
+    for(const f of rows)for(let i=0;i<n;i++){
+      const j=Math.floor(f);
+      q.fromBufferAttribute(p,j*n+i);
+      if(j!==f)q.lerp(next.fromBufferAttribute(p,(j+1)*n+i),f-j);
+      xyz.push(q.x,q.y,q.z);
+    }
+    const shell=new T.BufferGeometry();
+    shell.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    for(let j=0;j<rows.length-1;j++){
+      for(let i=0;i<n;i++){
+        const a=j*n+i,b=j*n+(i+1)%n,c=a+n,d=b+n;
+        ix.push(a,c,b,b,c,d);
+      }
+      const src=Math.floor(rows[j])*n*6, slot=g.groups.find(g=>src>=g.start&&src<g.start+g.count);
+      shell.addGroup(j*n*6,n*6,slot?.materialIndex??0);
+    }
+    shell.setIndex(ix);g.dispose();return shell;
+  }
   function skirtFit(o,mode){
-    const g=prepareSkirt(o)??o.geometry.clone(),p=g.getAttribute('position'),mat=sourceTransform(o);
+    const g=subdivideWaist(prepareSkirt(o)??o.geometry.clone()),p=g.getAttribute('position'),mat=sourceTransform(o);
     // All skirt patterns are rings of 96 vertices and a final inner hem
     // strip. Preserve the original index, material groups, length and pleats.
     const N=96,A=32,R=p.count/N-1,tau=2*Math.PI;
@@ -627,6 +728,13 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
         restR[i]=base+(pleatMode?.0045:.0011)*folds[k%8]*smooth(u,.24,.86);
       }
     }
+    // Attach the top of the skirt to exact points on the animated body.
+    // Fade that constraint out below the waist so the moving leg solver
+    // still owns the lower panel and the designed hem stays intact.
+    const bandRows=planeY.map(y=>1-smooth(top-y,.011,.063));
+    const band=bandRows.flatMap((f,row)=>f>0?rays.map(([x,z])=>sampleWaist(planeY[row],x,z)):Array(N).fill(null));
+    const skinPoint=V(),bandPoint=V(),bandMatrices=new Map(),sewn=band.map(a=>a?V():null);
+    for(const w of band)if(w&&!bandMatrices.has(w.mesh))bandMatrices.set(w.mesh,new T.Matrix4());
     const picked=cage.map(({mesh,points})=>({mesh,points,posed:points.map(()=>V())}));
     const posed=picked.flatMap(x=>x.posed);
     const bends=['Left','Right'].map(side=>({start:skeleton.bones[index[side+'UpLeg']],end:skeleton.bones[index[side+'Leg']]}));
@@ -650,6 +758,19 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
         for(let i=0;i<points.length;i++)mesh.getVertexPosition(points[i].i,dest[i]).applyMatrix4(modelToHip);
       }
       section(support,posed,tilt);
+      for(const [mesh,m] of bandMatrices)m.multiplyMatrices(actorInverse,mesh.matrixWorld);
+      for(let i=0;i<band.length;i++){
+        const anchor=band[i];
+        if(!anchor)continue;
+        const dst=sewn[i].set(0,0,0),j=Math.floor(i/N);
+        for(let k=0;k<3;k++){
+          anchor.mesh.getVertexPosition(anchor.id[k],skinPoint);
+          dst.addScaledVector(skinPoint,anchor.w[k]);
+        }
+        dst.applyMatrix4(bandMatrices.get(anchor.mesh));
+        skinPoint.set(anchor.dx,0,anchor.dz).transformDirection(restore);
+        dst.addScaledVector(skinPoint,.0030+.0020*smooth(anchor.dz,.78,1)*smooth(top-planeY[j],.002,.012));
+      }
       for(let row=0;row<R;row++)for(let k=0;k<N;k++){
         const i=row*N+k;
         corrections[i]=Math.max(0,bound(row,k,.0058)-restR[i]);
@@ -685,6 +806,17 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
         const z=centerZ[j]+r*dz;
         const y=planeY[j]+tilt*(z-origin.z)*slopes[j]+(row===R?.002:0);
         v.set(origin.x+r*dx,y,z).applyMatrix4(restore);
+        if(sewn[i]){
+          // Smooth small surface creases out of the actual sewn edge
+          // without changing its height or bringing back a broad stand-off.
+          bandPoint.set(0,0,0);let weight=0;
+          for(let d=-3;d<=3;d++){
+            const node=sewn[j*N+(k+N+d)%N],w=4-Math.abs(d);
+            if(node){bandPoint.addScaledVector(node,w);weight+=w;}
+          }
+          bandPoint.multiplyScalar(1/weight);
+          v.lerp(bandPoint,bandRows[j]);
+        }
         p.setXYZ(row*N+k,v.x,Math.max(.008,v.y),v.z);
       }
       p.needsUpdate=true;g.computeVertexNormals();
@@ -823,7 +955,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     if(lower.length){
       const pants=lower.find(x=>x.kind==='pants'), skirt=lower.find(x=>x.kind==='skirt');
       if(pants){low=pants.hem+.004;high=pants.top-.005;}
-      else if(skirt){low=skirt.top-Math.min(.118,(skirt.top-skirt.hem)*.43);high=skirt.top-.018;}
+      else if(skirt){low=skirt.top-Math.min(.118,(skirt.top-skirt.hem)*.43);high=skirt.top-.006;}
       // High-cut briefs use no broad trouser mask; the geometric cut stays distinct.
     }
     if(shirt.length){
