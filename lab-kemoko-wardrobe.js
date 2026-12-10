@@ -1,3 +1,4 @@
+import {kemokoSurfaceOff} from './lab-kemoko-surface-off.js?v=250';
 import {kemokoRootOff} from './lab-kemoko-root-off.js?v=248';
 import {teeFit,teePattern} from './lab-kemoko-fit.js?v=238';
 
@@ -261,6 +262,24 @@ function makeShield(T,mesh){
     surface.push(a,b,c);
   }
   const withoutTail=surface.length===limit?whole:new T.BufferAttribute(new (p.count<=65536?Uint16Array:Uint32Array)(surface),1);
+  const repairSurface=mesh.material.name==='Kemoko | original body'&&p.count===50295;
+  const noTail={value:0};
+  let repairedSurfaceBytes;
+  function installSurface(){
+    const rgba=new Float32Array(p.count*4), rm=new Uint8Array(p.count*2);
+    const bytes=repairedSurfaceBytes=Uint8Array.from(atob(kemokoSurfaceOff),c=>c.charCodeAt(0));
+    const srgb=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+    for(let i=0;i<bytes.length;i+=20){
+      const n=bytes[i]+256*bytes[i+1], k=4*n;
+      rgba[k]=srgb(bytes[i+2]/255);rgba[k+1]=srgb(bytes[i+3]/255);rgba[k+2]=srgb(bytes[i+4]/255);
+      rgba[k+3]=bytes[i+5]/255;
+      rm[2*n]=bytes[i+6];rm[2*n+1]=bytes[i+7];
+    }
+    mesh.geometry.setAttribute('kemokoRootColor',new T.BufferAttribute(rgba,4));
+    mesh.geometry.setAttribute('kemokoRootRM',new T.BufferAttribute(rm,2,true));
+  }
+  // ON remains pixel-identical at the material level: blend is zero there.
+  if(repairSurface)installSurface();
   const relax={value:new T.Vector2(0,0)}, uniform={value:new T.Vector4(2,0,2,0)}, top={value:new T.Vector4()}, origin={value:new T.Vector3()};
   const patch=shader=>{
     shader.uniforms.kemokoCoverRelax=relax;shader.uniforms.kemokoClothBounds=uniform;shader.uniforms.kemokoClothTop=top;shader.uniforms.kemokoClothOrigin=origin;
@@ -286,8 +305,26 @@ function makeShield(T,mesh){
       }`);
   };
   const mat=mesh.material.clone(), original=mesh.material.onBeforeCompile, key=mesh.material.customProgramCacheKey();
-  mat.onBeforeCompile=function(shader,renderer){original.call(this,shader,renderer);patch(shader);};
-  mat.customProgramCacheKey=()=>key+'-kemoko-wear-3';
+  mat.onBeforeCompile=function(shader,renderer){
+    original.call(this,shader,renderer);patch(shader);
+    if(!repairSurface)return;
+    shader.uniforms.kemokoTailSurfaceOff=noTail;
+    shader.vertexShader='attribute vec4 kemokoRootColor; attribute vec2 kemokoRootRM; varying vec4 vKemokoRootColor; varying vec2 vKemokoRootRM;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKemokoRootColor=kemokoRootColor; vKemokoRootRM=kemokoRootRM;');
+    shader.fragmentShader='uniform float kemokoTailSurfaceOff; varying vec4 vKemokoRootColor; varying vec2 vKemokoRootRM;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      float rootMix=kemokoTailSurfaceOff*vKemokoRootColor.a;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vKemokoRootColor.rgb,rootMix);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,roughness*vKemokoRootRM.x,rootMix);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+      metalnessFactor=mix(metalnessFactor,metalness*vKemokoRootRM.y,rootMix);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+      vec3 rootBaseNormal=normal;
+      #include <normal_fragment_maps>
+      normal=normalize(mix(normal,rootBaseNormal,rootMix));`);
+  };
+  mat.customProgramCacheKey=()=>key+(repairSurface?'-kemoko-wear-250-surface':'-kemoko-wear-3');
   mesh.material=mat;
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
   depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-wardrobe-depth-3';mesh.customDepthMaterial=depth;
@@ -324,13 +361,25 @@ function makeShield(T,mesh){
         for(let k=0;k<4;k++){ joints.setComponent(id,k,top[k]?.[0]??0);weights.setComponent(id,k,(top[k]?.[1]??0)/sum); }
       }
     }
+    const surface=new DataView(repairedSurfaceBytes.buffer);
+    for(let i=0;i<surface.byteLength;i+=20){
+      const id=surface.getUint16(i,true), t=surface.getUint8(i+5)/255;
+      const bump=k=>surface.getInt16(i+k,true)*.000002;
+      position.setXYZ(id,position.getX(id)+bump(12),position.getY(id)+bump(14),position.getZ(id)+bump(16));
+      const x=T.MathUtils.lerp(normals.getX(id),surface.getInt8(i+8)/127,t);
+      const y=T.MathUtils.lerp(normals.getY(id),surface.getInt8(i+9)/127,t);
+      const z=T.MathUtils.lerp(normals.getZ(id),surface.getInt8(i+10)/127,t);
+      const inv=1/(Math.hypot(x,y,z)||1);
+      normals.setXYZ(id,x*inv,y*inv,z*inv);
+    }
     return {position,normals,joints,weights};
   }
   return {uniform,top,origin,relax,setTail(on){
     mesh.geometry.setIndex(on?whole:withoutTail);
     // The original rump also retained a deformed strip from the old graft.
     // Only the no-tail silhouette uses the corrected body surface.
-    if(mesh.material.name!=='Kemoko | original body'||p.count!==50295||!normal)return;
+    if(!repairSurface||!normal)return;
+    noTail.value=on?0:1;
     if(!on)rootOff??=smoothRump();
     mesh.geometry.setAttribute('position',on?p:rootOff.position);
     mesh.geometry.setAttribute('normal',on?normal:rootOff.normals);
