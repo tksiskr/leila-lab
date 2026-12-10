@@ -313,12 +313,20 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   let waist;
   const sampleWaist=(...key)=>(waist??=waistSurface(T,body,bindToActor,origin))(...key);
   const tailSwitch=selects.tail;
+  // The repaired stem is a separate GLB primitive, pinned partly to the
+  // pelvis at the attachment. Bone-weight clipping only covers the distal
+  // tail on the body primitive; hide the complete stem (and its shadow) too.
+  const tailRoots=all.filter(o=>o.isSkinnedMesh&&o.material?.name==='Kemoko | tail root repair');
   let tailShown=true;
   try{tailShown=storage?.getItem(storageKey+'.tail')!=='off';}catch{}
-  for(const m of bodies)m.tail.value=+tailShown;
+  function applyTailVisibility(){
+    for(const m of bodies)m.tail.value=+tailShown;
+    for(const root of tailRoots)root.visible=tailShown;
+  }
+  applyTailVisibility();
   function setTail(on){
     tailShown=Boolean(on);
-    for(const m of bodies)m.tail.value=+tailShown;
+    applyTailVisibility();
     if(tailSwitch){
       tailSwitch.setAttribute('aria-pressed',String(tailShown));
       tailSwitch.textContent='ケモ子の尻尾：'+(tailShown?'ON':'OFF');
