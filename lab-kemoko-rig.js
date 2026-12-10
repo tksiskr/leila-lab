@@ -597,11 +597,35 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       setModelRotation(key,q().setFromAxisAngle(across,angle).multiply(base));
       for(const [name,rotation] of core)setModelRotation(name,rotation);
     }
-    // .112 lies on the established elbow support line in rendered stage
-    // space. The rig is solved before the host applies the .24 tail offset.
+    // Preserve the support solve from LAB 282; the host's new .22 tail
+    // offset moves the body .02 headward without moving the dog.
     const mark=floor.origin.clone().add(v().set(Math.sin(floor.yaw),0,Math.cos(floor.yaw)).multiplyScalar(.352)).applyMatrix4(invRoot);
     const shift=heading.clone().multiplyScalar(mark.sub(shoulder()).dot(heading)*w);
-    moveHip(hipsDelta.clone().add(shift));
+    const home=hipsDelta.clone().add(shift);
+    moveHip(home);
+    const savedShoulder=shoulder();
+    const up=v().set(0,1,0);
+    const phase=floor.swayTime*5.25+.23*Math.sin(floor.swayTime*1.9);
+    const swing=(.78*Math.sin(phase)+.22*Math.sin(phase*2-.5))*w*(1+.13*floor.perk);
+    const posture=['Hips','Spine','Spine1','Spine2','Neck','Head']
+      .map(name=>[name,rootInverse.clone().multiply(bones[name].getWorldQuaternion(q()))]);
+    const hip=home.clone().addScaledVector(across,.027*swing);
+    moveHip(hip);
+    setModelRotation('Hips',q().setFromAxisAngle(up,.085*swing).multiply(posture[0][1]));
+    for(const [name,rotation] of posture.slice(1))setModelRotation(name,rotation);
+    // Counter-bend the lower back, leaving the shoulders supported and the
+    // head free to lift. The leg solve below keeps the feet planted.
+    for(let i=0;i<3;i++){
+      const error=savedShoulder.clone().sub(shoulder()).dot(across);
+      const lever=localPoint(bones.Spine1,v()).sub(localPoint(bones.Spine,v()));
+      const gradient=v().crossVectors(up,lever).dot(across);
+      if(Math.abs(error)<.0001||Math.abs(gradient)<.018)break;
+      const current=rootInverse.clone().multiply(bones.Spine.getWorldQuaternion(q()));
+      setModelRotation('Spine',q().setFromAxisAngle(up,T.MathUtils.clamp(error/gradient,-.28,.28)).multiply(current));
+      for(const [name,rotation] of posture.slice(2))setModelRotation(name,rotation);
+    }
+    const drift=savedShoulder.sub(shoulder());drift.y=0;
+    moveHip(hip.add(drift));
   }
   function cozyElbows(floor){
     const weight=floor.weight,up=v().set(0,1,0);
@@ -624,7 +648,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       const pad=floor.paws[label==='Left'?0:1];
       if(pad){
         const normal=pad.normal.clone().transformDirection(invRoot);
-        const point=pad.point.clone().applyMatrix4(invRoot).addScaledVector(heading,.24*weight);
+        const point=pad.point.clone().applyMatrix4(invRoot).addScaledVector(heading,floor.shift*weight);
         // The supported elbow is fixed. Find the wrist on its reach sphere
         // with the palm center touching the coat. Flip neither wrist nor elbow
         // as the fur rolls: use the tangent branch pointing toward the head.
@@ -703,6 +727,16 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       const a=(.012+.027*Math.min(1,velocity))*Math.sin(seconds*(2.4+Math.min(1,velocity)*3.4)-i*.42)
         -.019*rotVel*(i+1)/tails.length;
       b.quaternion.copy(q0).multiply(swingQ.setFromAxisAngle(side,a));
+      if(rearFloor?.mode==='cozy'){
+        // The tip follows the base with a small lag instead of swinging as
+        // one rigid piece. Use the floor's vertical axis in the bone frame.
+        const time=rearFloor.swayTime;
+        const phase=time*5.25+.23*Math.sin(time*1.9)-.53-i*.38;
+        const amp=i===0?.24:.13;
+        b.updateMatrix();
+        const lateral=v().set(0,1,0).applyQuaternion(b.getWorldQuaternion(q()).invert());
+        b.quaternion.multiply(swingQ.setFromAxisAngle(lateral,amp*Math.sin(phase)*rearFloor.weight));
+      }
       // While an upright pelvis descends onto furniture, turn the hanging
       // tail back so that its animated chain doesn't point through the seat.
       if(i===0&&sourceUp>.38){
