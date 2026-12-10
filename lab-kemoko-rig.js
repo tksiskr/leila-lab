@@ -480,7 +480,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     // Hold the shoulder-blade support on the floor; the old lift curve now
     // moves the pelvis along the floor, not up and down.
     const dorsalOffset=looseBack.clone().applyQuaternion(alignFloor);
-    const hip=p[0].clone().lerp(toLocal(v().set(0,.1233,-.13291-(floor.glide??0))),w);
+    const hip=p[0].clone().lerp(toLocal(v().set(0,.1733,-.139-(floor.glide??0))),w);
     const fixed=p[3].clone().lerp(toLocal(v().set(0,.005-dorsalOffset.y,-.306)),w);
     const L=bridgeLengths, span=fixed.distanceTo(hip);
     const virtual=T.MathUtils.clamp(Math.max(L[0]+L[1]-.004,span-L[2]+.00015),.07,L[0]+L[1]-.0001);
@@ -507,7 +507,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     setModelRotation('Neck',fromSource('Neck','neck'));
     const tilt=v().set(1,0,0).applyQuaternion(stageQ).transformDirection(invRoot);
     const head=fromSource('Head','head').clone();
-    setModelRotation('Head',q().setFromAxisAngle(tilt,.12*w).multiply(head));
+    setModelRotation('Head',q().setFromAxisAngle(tilt,.21*w).multiply(head));
   }
   function settleFrontFloor(floor){
     // Kemoko is on her back with her head opposite the stage heading.
@@ -532,6 +532,27 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       setModelRotation(ankle,footRotation);
     }
   }
+  function restHandsOnPaws(floor){
+    if(!floor.paws?.every(Boolean))return;
+    const up=v().set(0,1,0);
+    const headward=v().set(-Math.sin(floor.yaw),0,-Math.cos(floor.yaw)).transformDirection(invRoot);
+    const across=v().crossVectors(up,headward).normalize();
+    for(let i=0;i<sides.length;i++){
+      const [label,k]=sides[i],a=rearLimbs[label],w=floor.weight;
+      const arm=label+'Arm',elbow=label+'ForeArm',hand=label+'Hand';
+      const fingers=headward.clone().addScaledVector(across,i===0?.10:-.10).normalize();
+      const palm=q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,fingers),up,fingers))
+        .multiply(a.handBasis);
+      const top=floor.paws[i].clone().applyMatrix4(invRoot);
+      const wrist=top.clone().addScaledVector(fingers,-.038);
+      wrist.y+=groundHeight(a.points.hand,palm,.006);
+      wrist.lerp(localPoint(a.hand,v()),1-w);
+      const pole=localPoint(bones[arm],v()).addScaledVector(across,i===0?-.125:.125)
+        .addScaledVector(up,.025).addScaledVector(headward,-.055);
+      solveChain(arm,elbow,hand,'upper'+k,'elbow'+k,'hand'+k,wrist,hands[label],true,{pole});
+      setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),w));
+    }
+  }
   function sync(actorRoot,driverGroups=groups,dt=1/60,rearFloor=null){
     syncUpperPose(actorRoot,driverGroups);
     if(rearFloor?.mode==='front')bridgeFrontUpper(rearFloor);
@@ -553,7 +574,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     for(const [label,k] of sides)solveChain(label+'UpLeg',label+'Leg',label+'Foot',
       'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label]);
-    if(rearFloor?.mode==='front')settleFrontFloor(rearFloor);
+    if(rearFloor?.mode==='front'){settleFrontFloor(rearFloor);restHandsOnPaws(rearFloor);}
     else if(rearFloor)settleRearFloor(rearFloor);
 
     dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
