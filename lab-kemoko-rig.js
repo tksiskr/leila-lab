@@ -232,6 +232,11 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     bend.normalize();
     const f=(dist*dist+a*a-b*b)/(2*dist);
+    if(support?.turn){
+      const derivative=v().crossVectors(axis,bend);
+      const sign=derivative.dot(support.inward)>=0?1:-1;
+      bend.applyAxisAngle(axis,sign*support.turn);
+    }
     const radius=Math.sqrt(Math.max(0,a*a-f*f));
     elbow.copy(oldP).addScaledVector(axis,f);
     if(support?.side&&radius>1e-6){
@@ -267,6 +272,17 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     const hit=cheekRay.intersectObjects(meshList,false)[0]?.point??base.add(v().set(0,0,.054));
     return cheekHead.worldToLocal(hit);
   });
+  // Find the nose tip on the centered grafted head mesh at bind pose.
+  const noseLocal=(()=>{
+    const headMeshes=meshList.filter(mesh=>mesh.material?.name==='Kemoko | preferred head');
+    let best=null;
+    for(let h=.049;h<=.092;h+=.003){
+      cheekRay.set(chinRest.clone().add(v().set(0,h,.22)),v().set(0,0,-1));
+      const hit=cheekRay.intersectObjects(headMeshes,false)[0]?.point;
+      if(hit&&(!best||hit.z>best.z))best=hit;
+    }
+    return cheekHead.worldToLocal(best??chinRest.clone().add(v().set(0,.069,.081)));
+  })();
   const footTargets={Left:v(),Right:v()}, handTarget=v(), hipsDelta=v();
   function syncUpperPose(actorRoot,driverGroups){
     if(!actorRoot)throw new Error('Kemoko: missing motion-driver root');
@@ -337,7 +353,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     const headQ=cheekHead.getWorldQuaternion(q()), point=cheeks[i].clone().lerp(cheeks[i+1],sample-i);
     return {point:cheekHead.localToWorld(point), outward:cheekFront.clone().applyQuaternion(headQ),
       down:cheekDown.clone().applyQuaternion(headQ),
-      hips:bones.Hips.getWorldPosition(v()),sternum:bones.Spine2.getWorldPosition(v())};
+      nose:cheekHead.localToWorld(noseLocal.clone()),hips:bones.Hips.getWorldPosition(v()),sternum:bones.Spine2.getWorldPosition(v())};
   }
   // Calibrate the actual paws/palms; the proxy's foot sole and wrist height
   // are not suitable for Kemoko when the ankles and forearms are on the floor.
@@ -448,7 +464,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       // Ease into the lock on arrival. While settled the full hinge motion
       // goes into the knee, with the two bone lengths and heel fixed.
       const foot=oldFoot.lerp(planted,floor.weight);
-      solveChain(hip,knee,ankle,'thigh'+k,'knee'+k,'foot'+k,foot,legs[label],false,{pole:target});
+      solveChain(hip,knee,ankle,'thigh'+k,'knee'+k,'foot'+k,foot,legs[label],false,{pole:target,turn:.01*2*Math.PI*floor.weight,inward:side.clone().multiplyScalar(k==='P'?1:-1)});
       setModelRotation(ankle,footRotation);
     }
   }
