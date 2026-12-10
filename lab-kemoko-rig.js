@@ -278,6 +278,44 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     setModelRotation('Spine1',torsoMidQ);
     for(const [name,key] of transfers.slice(2,5))setModelRotation(name,fromSource(name,key));
   }
+  // Track a point on the visible back of each shoulder. Resolve the skin
+  // triangle once in the rest pose, then skin only three vertices per pad.
+  const rearRay=new T.Raycaster();
+  rearRay.far=.27;
+  const rearBody=meshList.filter(mesh=>mesh.material?.name==='Kemoko | original body');
+  const rearPads=['Right','Left'].map(label=>{
+    const arm=bones[label+'Arm'],sign=label==='Left'?1:-1;
+    const base=rest[label+'Arm'].p.clone().add(v().set(-.008*sign,.011,0));
+    rearRay.set(base.clone().add(v().set(0,0,-.18)),v().set(0,0,1));
+    const hit=rearRay.intersectObjects(rearBody,false)[0];
+    if(!hit?.face)return {arm,local:arm.worldToLocal(base.add(v().set(0,0,-.03)))};
+    const mesh=hit.object,ids=[hit.face.a,hit.face.b,hit.face.c];
+    const triangle=new T.Triangle(...ids.map(i=>mesh.getVertexPosition(i,v()).applyMatrix4(mesh.matrixWorld)));
+    return {arm,mesh,ids,weights:triangle.getBarycoord(hit.point,v())};
+  });
+  function matchArms(){
+    for(const [label,k] of sides){
+      setModelRotation(label+'Shoulder',fromSource(label+'Shoulder','chest'));
+      handTarget.copy(frame['hand'+k].p);
+      solveChain(label+'Arm',label+'ForeArm',label+'Hand',
+        'upper'+k,'elbow'+k,'hand'+k,handTarget,hands[label],true);
+    }
+  }
+  function rearShoulders(actorRoot,driverGroups){
+    syncUpperPose(actorRoot,driverGroups);
+    matchArms();
+    root.updateMatrixWorld(true);
+    return rearPads.map(pad=>{
+      const point=pad.mesh?pad.ids.reduce((sum,id,i)=>
+        sum.addScaledVector(pad.mesh.getVertexPosition(id,v()),pad.weights.getComponent(i)),v())
+        .applyMatrix4(pad.mesh.matrixWorld):pad.arm.localToWorld(pad.local.clone());
+      // Avoid snapping beneath the shoulder if the bind sample lands on
+      // its inside edge as the upper arm folds underneath the torso.
+      const jointY=pad.arm.getWorldPosition(v()).y;
+      point.y=Math.max(point.y,jointY+.045)+.004;
+      return point;
+    });
+  }
   function faceContact(actorRoot,driverGroups,sweep){
     syncUpperPose(actorRoot,driverGroups);
     const sample=T.MathUtils.clamp(sweep,-1,1)+1;
@@ -288,13 +326,8 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
   }
   function sync(actorRoot,driverGroups=groups,dt=1/60){
     syncUpperPose(actorRoot,driverGroups);
+    matchArms();
     for(const [label,k] of sides) {
-      setModelRotation(label+'Shoulder',fromSource(label+'Shoulder','chest'));
-      handTarget.copy(frame['hand'+k].p);
-      // World-space wrist target is signed to the same side, so an instrument,
-      // dog, mirror or furniture action ends at the original hand location.
-      solveChain(label+'Arm',label+'ForeArm',label+'Hand',
-        'upper'+k,'elbow'+k,'hand'+k,handTarget,hands[label],true);
       footTargets[label].copy(frame['foot'+k].p);
       footTargets[label].y+=rest[label+'Foot'].p.y-sourceRest['foot'+k].p.y;
       footTargets[label].z+=.45*(rest[label+'Foot'].p.z-sourceRest['foot'+k].p.z);
@@ -362,5 +395,5 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     return root;
   }
-  return {root,assetRoot,bones,sync,faceContact};
+  return {root,assetRoot,bones,sync,faceContact,rearShoulders};
 }

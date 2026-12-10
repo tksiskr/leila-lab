@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 254｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 255｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -292,7 +292,7 @@ body.leilaFullView #studioViewActions{display:flex}
 #kemokoWardrobe{border-top:1px solid #46505e;margin-top:12px;padding-top:8px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 254</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 255</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><button id="pairCamera" type="button" aria-label="カメラの追尾先を切り替える" aria-pressed="false" disabled>ケモ子を準備中…</button><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -649,7 +649,7 @@ import {facilitySpecs,makeFacility} from './lab-facilities.js?v=221';
 import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=228';
 import {poolStroke,poolLounge,lounge228} from './lab-pool-motion.js?v=228';
 import {makeModelLoader,texturePixels} from './lab-model-textures.js?v=227';
-import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,createLabPairHost} from './lab-pair-host.js?v=249';
+import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,createLabPairHost} from './lab-pair-host.js?v=255';
 let labPair=null;
 const labParams=new URLSearchParams(location.search);
 const pairSolo=labParams.get('solo')==='1';
@@ -16747,6 +16747,8 @@ function createShepherd() {
       ];
       let bellyFloorRaise=0;
       const bellySole=V(0,-.031,.027);
+      // Pad centers measured from the lowest vertices of the four GLB paws.
+      const rearPlaySoles=[[0,-.074,.072],[.030,-.074,.070],[-.019,-.074,.060],[.017,-.074,.054]].map(p=>V(...p));
       const limbIndices=legs.map(({front,s,paw},index)=>{
         const [hipRest,kneeRest,ankleRest]=legRest[index].map(point=>V(...point));
         const thigh=hipRest.distanceTo(kneeRest), shin=kneeRest.distanceTo(ankleRest);
@@ -16797,7 +16799,9 @@ function createShepherd() {
             if(d.tumble.edge||d.tumble.stepsArePads){
               // The requested point is a surface contact, rather than a proxy joint.
               const rotation=new T.Quaternion().setFromEuler(new T.Euler(front&&d.tumble.edge&&!d.tumble.couch?-.18:0,0,0,'YXZ'));
-              ankle.lerp(contact.clone().sub(bellySole.clone().applyQuaternion(rotation)),d.tumble.pawBlend);
+              
+              const sole=d.tumble.kemokoRearPads?rearPlaySoles[index]:bellySole;
+              ankle.lerp(contact.clone().sub(sole.clone().applyQuaternion(rotation)),d.tumble.pawBlend);
               if(!front){
                 // Small haunch flex prevents the supporting foot hovering at full reach.
                 const horiz=Math.hypot(ankle.x-hip.x,ankle.z-hip.z);
@@ -16814,6 +16818,10 @@ function createShepherd() {
           bendDirection.copy(kneePlane).lerp(foldedBend,Math.max(fold,(belly?.roll??0)*.65)).applyQuaternion(body.quaternion);
           if(d.tumble?.edge&&front&&contact)
             bendDirection.lerp((d.tumble.couch?V(index===0?.93:-.93,-.34,-.09):V(index===0?-.43:.43,.12,-.90)).normalize(),(d.tumble.couch?.95:.74)*d.tumble.pawBlend);
+          if(!front&&d.tumble?.rearKnees){
+            // Keep a small forward bias on the stifle while opening outward.
+            bendDirection.lerp(V(s,.08,.27).normalize(),d.tumble.rearKnees);
+          }
           if(hug)bendDirection.lerp(hug.bend,hug.weight);
           bendDirection.addScaledVector(direction,-bendDirection.dot(direction)).normalize();
           const along=(thigh*thigh-shin*shin+length*length)/(2*length);
@@ -23822,6 +23830,7 @@ const dogTumble=(()=>{
     const surge=Math.sin(Math.PI*ease(t,.06,.83));
     const hold=ease(t,.83,1.19)*(1-ease(t,timing.release,timing.clear));
     const v=V(0,0,0);
+    const kemokoRear=pairDriver&&a.kind==='rear'&&!a.surface;
     const heavy=ease(t,1.02,1.60)*(1-ease(t,timing.release-.01,timing.clear+.16));
     const push=a.front?heavy*(a.frontExchange?.reply??0):0;
     const next=v.lerpVectors(a.start,a.finish,charge);
@@ -23839,6 +23848,14 @@ const dogTumble=(()=>{
       rearWaist=waistPress(a);
       rearPose=rearPinStyle.solve(a.origin,a.dogYaw,a.press??0,obj);
       rearChin=rearPose.chin;
+      if(kemokoRear){
+        // Plant the hind pads, not the pelvis. Lowering the trunk then
+        // naturally flexes the two rear legs without sinking the toes.
+        const drop=.083;
+        rearPose.bodyY-=drop/shepherdScale;
+        rearPose.pitch-=.035;
+        rearChin.y-=drop;
+      }
       next.x=T.MathUtils.lerp(next.x,rearPose.origin.x,heavy);
       next.z=T.MathUtils.lerp(next.z,rearPose.origin.z,heavy);
     }
@@ -23927,6 +23944,23 @@ const dogTumble=(()=>{
         data.lick=(.27+.73*lap)*ease(t,1.37,1.54)*(1-ease(t,timing.release-.08,timing.release+.22));
       }
     }
+    const slide=kemokoRear?.10*ease(t,.035,.68)*(1-backOff)*arriving.blend:0;
+    if(kemokoRear&&rearPose&&hold>.20){
+      const shoulders=getPairHost()?.kemokoRearShoulders?.();
+      if(shoulders){
+        const fit=heavy*arriving.blend;
+        const spread=ease(t,1.60,1.94)*(1-ease(t,timing.release,timing.clear))*arriving.blend;
+        const shift=V(Math.sin(a.yaw)*slide,0,Math.cos(a.yaw)*slide);
+        const fore=[-1,1].map((side,i)=>shoulderPress(a,side).add(V(0,.027,0))
+          .add(shift).lerp(shoulders[i],fit).sub(shift));
+        const hind=[-1,1].map((side,i)=>local(a,mix(i===0?-.087:.080,side*.197,spread),
+          mix(.043,.004,fit),mix(.077,-.023,spread)).sub(shift));
+        data.steps=[...fore,...hind].map(p=>obj.worldToLocal(p));
+        data.stepsArePads=true;
+        data.kemokoRearPads=true;
+        data.rearKnees=spread;
+      }
+    }
     d.tumble=data;
     if(a.chase&&arriving.blend<1){
       data.catchRoll=(a.chase.dogChases?.44:-.40)*Math.sin(Math.PI*a.chase.t/a.chase.duration);
@@ -23936,8 +23970,7 @@ const dogTumble=(()=>{
     if(a.chase)mixChaseDog(a,arriving.blend);
     // In floor rear play, translate the complete posed white dog along
     // Kemoko's headward axis. Keep the original gait and IK in dog space.
-    if(pairDriver&&a.kind==='rear'&&!a.surface){
-      const slide=.10*ease(t,.035,.68)*(1-backOff)*arriving.blend;
+    if(kemokoRear){
       a.rearShiftX=Math.sin(a.yaw)*slide;
       a.rearShiftZ=Math.cos(a.yaw)*slide;
       obj.position.x+=a.rearShiftX;obj.position.z+=a.rearShiftZ;
@@ -26852,7 +26885,7 @@ function showLabRecovery(message) {
   const link=document.createElement('a');
   const next=new URL(location.href);
   next.searchParams.set('solo','1');
-  next.searchParams.set('v','254');
+  next.searchParams.set('v','255');
   link.href=next.href;link.textContent='レイラだけで開き直す';link.style.color='inherit';
   note.append(link);
 }
@@ -26869,7 +26902,7 @@ function pauseLabPair(error) {
   const btn=$('pairCamera');btn.disabled=true;btn.hidden=true;
   for(const key of ['top','bottom','set','accessory','tail'])$('kemoko-'+key).disabled=true;
   showLabRecovery('ケモ子の表示を停止しました。レイラで続けられます。');
-  if(error)console.warn('LAB 254: ケモ子表示を停止',error);
+  if(error)console.warn('LAB 255: ケモ子表示を停止',error);
 }
 function renderLabFrame(){
   try{r.render(labPair?.scene??scene,camera);}
@@ -26978,7 +27011,7 @@ if(pairDriver){
     if(pairAborted||labContextLost)return;
     pairLoading=true;
     const [{createKemokoRig},{installKemokoWardrobe},{smoothKemokoSkin},asset]=await Promise.all([
-      import('./lab-kemoko-rig.js?v=240'),import('./lab-kemoko-wardrobe.js?v=253'),import('./lab-kemoko-body.js?v=239'),
+      import('./lab-kemoko-rig.js?v=255'),import('./lab-kemoko-wardrobe.js?v=253'),import('./lab-kemoko-body.js?v=239'),
       makeModelLoader(T,GLTFLoader).parseAsync(await (await loadAsset('./kemoko.glb?v=230')).arrayBuffer(),'')
     ]);
     if(pairAborted||labContextLost)return;
@@ -26992,7 +27025,7 @@ if(pairDriver){
     labPair=createLabPairHost({main:pairAPI,rig,wardrobe,mainUI:{camera:button,note:$('pairActionNote'),destination:$('destination')},frame,driverFrameMs:labMobileQuality?30:0});
     window.__lab230Host=labPair;
     window.__lab230Ready=api=>{if(pairAborted||!labPair)return;labPair.onChild(api);clearTimeout(pairTimeout);delete window.__lab230Ready;delete window.__lab230LeilaBind;};
-    frame.src=location.pathname+'?kemoko-driver=1&v=254';
+    frame.src=location.pathname+'?kemoko-driver=1&v=255';
     document.body.appendChild(frame);
   };
   startPairAfterDraw=()=>{
@@ -27004,7 +27037,7 @@ if(pairDriver){
   $('pairCamera').hidden=true;
   const note=$('pairActionNote'), back=document.createElement('a'), next=new URL(location.href);
   next.searchParams.delete('solo');
-  next.searchParams.set('v','254');
+  next.searchParams.set('v','255');
   back.href=next.href;back.textContent='ふたり表示に戻す';back.style.color='inherit';
   note.textContent='復旧モード：レイラだけ表示中。 ';note.append(back);
 }

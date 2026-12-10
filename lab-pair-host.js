@@ -95,6 +95,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   function kemokoFaceContact(sweep){
     return child&&rig.faceContact?.(child.root,child.groups,sweep);
   }
+  function kemokoRearShoulders(){
+    return child&&rig.rearShoulders?.(child.root,child.groups);
+  }
   const cameraLabel=()=>control.cameraActor==='kemoko'?'ケモ子':'レイラ';
   // The autonomous Layla runtime writes its own announcements even while the
   // Kemoko camera is active. Mirror the selected actor, never overwrite Layla.
@@ -359,7 +362,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
     updateObservation();
   }
-  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,
+  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
