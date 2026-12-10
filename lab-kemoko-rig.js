@@ -221,7 +221,8 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     dist=T.MathUtils.clamp(dist,Math.abs(a-b)+.002,a+b-.0006);
     // In a straight limb both circle intersections coincide: keep the small,
     // anatomically valid bend in the direction that the source knee/elbow used.
-    bend.subVectors(frame[sourceMid].p,frame[sourceFirst].p);
+    if(support?.pole)bend.subVectors(support.pole,oldP);
+    else bend.subVectors(frame[sourceMid].p,frame[sourceFirst].p);
     bend.addScaledVector(axis,-bend.dot(axis));
     if(bend.lengthSq()<.000045){
       // Knees bend in the direction of the pelvis's forward, not the camera.
@@ -233,7 +234,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     const f=(dist*dist+a*a-b*b)/(2*dist);
     const radius=Math.sqrt(Math.max(0,a*a-f*f));
     elbow.copy(oldP).addScaledVector(axis,f);
-    if(support&&radius>1e-6){
+    if(support?.side&&radius>1e-6){
       const vertical=v().set(0,1,0).addScaledVector(axis,-axis.y);
       const extent=vertical.length();
       if(extent>1e-4){
@@ -425,6 +426,9 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),weight));
     }
   }
+  // Ankle centers from the lowest settled frame in LAB 261. These are in
+  // stage space so each replay plants at its own position and heading.
+  const frontHeelAnchors={"Left":[0.14675,0.07162,0.02304],"Right":[-0.14674,0.07189,0.02922]};
   function settleFrontFloor(floor){
     // Kemoko is on her back with her head opposite the stage heading.
     const towardHead=v().set(-Math.sin(floor.yaw),0,-Math.cos(floor.yaw)).transformDirection(invRoot);
@@ -433,20 +437,18 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       const hip=label+'UpLeg',knee=label+'Leg',ankle=label+'Foot';
       const hi=localPoint(bones[hip],v()), oldKnee=localPoint(bones[knee],v()), oldFoot=localPoint(bones[ankle],v());
       const footRotation=bones[ankle].getWorldQuaternion(q()).premultiply(root.getWorldQuaternion(q()).invert());
-      const thigh=oldKnee.clone().sub(hi),upper=legs[label].upper,lower=legs[label].lower;
+      const thigh=oldKnee.clone().sub(hi),upper=legs[label].upper;
       const along=thigh.dot(towardHead)+.10*floor.weight;
       const across=thigh.dot(side);
       const kneeY=Math.sqrt(Math.max(0,upper*upper-along*along-across*across));
       const target=hi.clone().addScaledVector(towardHead,along).addScaledVector(side,across);
       target.y+=kneeY;
-      // Keep the ankle on the same floor plane and choose the point on the
-      // shin arc that lets the heel follow, rather than stretching the leg.
-      const lateral=oldFoot.clone().sub(target).dot(side), vertical=oldFoot.y-target.y;
-      const h=Math.sqrt(Math.max(0,lower*lower-vertical*vertical-lateral*lateral));
-      const foot=target.clone().addScaledVector(side,lateral).addScaledVector(towardHead,-h);
-      foot.y=oldFoot.y;
-      align(hip,'thigh'+k,target.clone().sub(hi));
-      align(knee,'knee'+k,foot.sub(target));
+      const planted=v().fromArray(frontHeelAnchors[label])
+        .applyAxisAngle(v().set(0,1,0),floor.yaw).add(floor.origin).applyMatrix4(invRoot);
+      // Ease into the lock on arrival. While settled the full hinge motion
+      // goes into the knee, with the two bone lengths and heel fixed.
+      const foot=oldFoot.lerp(planted,floor.weight);
+      solveChain(hip,knee,ankle,'thigh'+k,'knee'+k,'foot'+k,foot,legs[label],false,{pole:target});
       setModelRotation(ankle,footRotation);
     }
   }
