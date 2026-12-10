@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 295｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 296｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -296,7 +296,7 @@ body.leilaFullView #studioViewActions{display:flex}
 #kemokoWardrobe{border-top:1px solid #46505e;margin-top:12px;padding-top:8px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 295</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 296</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="labDuetCurtain" aria-hidden="true"></div><div id="labDuetCue" aria-live="polite" hidden></div><button id="labDuetExit" type="button" hidden>終了</button><button id="pairCamera" type="button" aria-label="カメラの追尾先を切り替える" aria-pressed="false" disabled>ケモ子を準備中…</button><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -659,7 +659,7 @@ import {facilitySpecs,makeFacility} from './lab-facilities.js?v=221';
 import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=228';
 import {poolStroke,poolLounge,lounge228} from './lab-pool-motion.js?v=228';
 import {makeModelLoader,texturePixels} from './lab-model-textures.js?v=227';
-import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,commandKey,createLabPairHost} from './lab-pair-host.js?v=279';
+import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,commandKey,createLabPairHost} from './lab-pair-host.js?v=296';
 import {duets,duetFrame,duetPose,duetEffects} from './lab-duets.js?v=277';
 let labPair=null;
 const labParams=new URLSearchParams(location.search);
@@ -1578,14 +1578,19 @@ block(bed,bedFrame,.112,(baseTop+baseBottom)/2,0,1.444,baseTop-baseBottom,1.58);
 block(bed,bedFrame,.112,.325-bedDrop/2,-.755,1.444,.42-bedDrop,.07);
 block(bed,bedFabric,.112,.244-bedDrop,0,1.404,.185,1.52);
 block(bed,bedLinen,.112,.335-bedDrop,.28,1.414,.006,.91);
-const bedPillow = block(bed,mat(0xe6e3dc,.96),0,.333-bedDrop,-.575,.62,.040,.26);
+// Left/right are as seen from the foot, looking toward the headboard.
+const bedSide=pairDriver?-1:1, bedMidX=bedCenter.x+.112;
+const bedLane=bedCenter.clone();bedLane.x=bedMidX+bedSide*.35;
+const pillowMaterial=mat(0xe6e3dc,.96);
+const bedPillows=[-1,1].map(side=>block(bed,pillowMaterial,.112+side*.35,.333-bedDrop,-.575,.58,.040,.26));
+const bedPillow=bedPillows[bedSide<0?0:1];
 bedPillow.updateWorldMatrix(true,false);
 const bedPillowBounds = new T.Box3().setFromObject(bedPillow);
 const bedHeadBounds = new T.Box3();
 for (const x of [-.51,.734]) for (const z of [-.66,.66]) block(bed,bedFrame,x,.043-bedDrop/2,z,.082,.086-bedDrop,.084);
 const bedTarget = {
-  kind:'bed',name:'ベッド',point:bedCenter.clone().add(new T.Vector3(-.85,0,0)),
-  lookAt:bedCenter.clone().add(new T.Vector3(-.22,bedHeight,0)),heading:-Math.PI/2
+  kind:'bed',name:'ベッド',point:new T.Vector3(bedMidX+bedSide*.96,0,bedCenter.z),
+  lookAt:bedLane.clone().setY(bedHeight),heading:bedSide*Math.PI/2
 };
 const bedBounds = new T.Box3(bedCenter.clone().add(new T.Vector3(-.70,-1,-.85)),
   bedCenter.clone().add(new T.Vector3(.924,1,.84)));
@@ -13222,19 +13227,19 @@ function layOnBed(pose,time) {
   const [a,b,fraction]=sampleIndices(time*clip.fps,Math.max(1,clip.hips.length-1),true);
   const movement=mix(clip.hips[a].y,clip.hips[b].y,fraction)-clip.hips[0].y;
   const clearance=pose==='lounge' ? .074 : pose==='sleepAlternate' ? .136 : .122;
-  restAnchor.copy(bedCenter).add(V(0,bedHeight+clearance+movement*transferScale,-.01));
+  restAnchor.copy(bedLane).add(V(0,bedHeight+clearance+movement*transferScale,-.01));
   groups.pelvis.position.copy(root.worldToLocal(restAnchor));
   // Keep the retargeted head shell clear as the body settles onto the mattress.
   groups.chest.rotateX(.18);
   groups.neck.rotateX(.24);
   groups.head.rotateX(.09);
   bedHeadBounds.setFromObject(groups.head).getCenter(restAnchor);
-  restAnchor.x = bedCenter.x+T.MathUtils.clamp(bedCenter.x-restAnchor.x,-.17,.17);
+  restAnchor.x = bedLane.x+T.MathUtils.clamp(bedLane.x-restAnchor.x,-.085,.085);
   restAnchor.y = bedHeight+clearance+movement*transferScale;
   restAnchor.z = bedCenter.z-.01+T.MathUtils.clamp(bedCenter.z-.555-restAnchor.z,-.28,.10);
+  // Keep sleeping arms away from the seam without changing the play lanes.
+  restAnchor.x+=bedSide*(pairDriver?.025:.100);
   groups.pelvis.position.copy(root.worldToLocal(restAnchor));
-  // Keep Leila's lying poses on the original side of the shared mattress.
-  groups.pelvis.position.add(V(-.155,0,0).applyAxisAngle(V(0,1,0),-root.rotation.y));
   // Give the boots separate tracks on the mattress when the retargeted clips cross the legs.
   if (pose === 'lounge') {
     poseBedLeg('P',V(.022,.085,.202),V(.021,-.044,.283),V(0,1,.10));
@@ -13277,7 +13282,7 @@ function bedSurfaceGap(meshes,point,includePillow=false,rim=null) {
       const x=vertices[i], y=vertices[i+1], z=vertices[i+2];
       const wx=m[0]*x+m[4]*y+m[8]*z+m[12];
       const wz=m[2]*x+m[6]*y+m[10]*z+m[14];
-      const outside=rim?Math.max(rim.minX-wx,wx-rim.maxX,rim.minZ-wz,wz-rim.maxZ):Math.max(Math.abs(wx-bedCenter.x)-.59,Math.abs(wz-bedCenter.z)-.76);
+      const outside=rim?Math.max(rim.minX-wx,wx-rim.maxX,rim.minZ-wz,wz-rim.maxZ):Math.max(Math.abs(wx-bedMidX)-.702,Math.abs(wz-bedCenter.z)-.76);
       if (outside>.09) continue;
       const wy=m[1]*x+m[5]*y+m[9]*z+m[13];
       const onPillow = includePillow && wx >= bedPillowBounds.min.x && wx <= bedPillowBounds.max.x
@@ -13349,7 +13354,7 @@ function fitBedContact(amount) {
 function braceHandOnBed(weight) {
   if (weight <= 0) return;
   const orientation=orientPalm('P',bedHandDirection,palmDown);
-  restAnchor.copy(bedCenter).add(V(-.49,bedHeight+.007,.11));
+  restAnchor.set(bedMidX+bedSide*.595,bedHeight+.007,bedCenter.z-bedSide*.11);
   bedHandWrist.copy(palmRig.P.center).applyQuaternion(orientation).negate().add(restAnchor);
   reachHand('P',bedHandWrist,orientation,weight,false,bedBraceBend);
 }
@@ -14664,7 +14669,7 @@ function arriveAtDestination() {
     roam.pause=48+Math.random()*22;
     if(dogBedRequested){
       dogBedRequested=false;roam.pause=66;
-      dogFollowCamera(bedCenter.clone().add(V(.06,.44,0)),V(1.22,1.62,2.22));
+      dogFollowCamera(bedLane.clone().setY(.44),V(1.22,1.62,2.22));
     }
     mood.nextBedAt=mood.seconds+72;
     $('destination').textContent='ベッドでくつろいでいます';
@@ -16246,13 +16251,16 @@ function createShepherd() {
     legs.push({upper,lower,anklePiece,paw,toes,s,front});
   }
   const shadow=makeContactShadow();shadow.visible=false;
-  const home=pairDriver?V(1.35,0,.72):V(-.80,0,.15), bedFoot=bedCenter.clone().add(V(.49,0,1.35));
-  const bedSlot=bedCenter.clone().add(V(.43,bedHeight,.10));
-  const bedHeading=3.055;
-  const pillowChin=V(bedPillowBounds.max.x-.157,bedPillowBounds.max.y+.022,bedPillowBounds.max.z-.050);
-  const snuggleSlot=pillowChin.clone().sub(V(shepherdChin.x,0,shepherdChin.z-.065)
+  const home=pairDriver?V(1.35,0,.72):V(-.80,0,.15);
+  const bedSlot=bedLane.clone().add(V(bedSide*(pairDriver?.15:.115),bedHeight,.30));
+  const bedFoot=bedSlot.clone().setY(0);bedFoot.z=bedCenter.z+1.35;
+  const bedHeading=bedSide>0?3.055:-3.055;
+  const snuggleSlot=bedSlot.clone().add(V(0,0,-.04));
+  // The dog curls near the foot on the same side; don't pull either dog
+  // across the mattress to the other actor's pillow.
+  const pillowChin=snuggleSlot.clone().add(V(shepherdChin.x,0,shepherdChin.z-.065)
     .multiplyScalar(shepherdScale).applyAxisAngle(anyUp,bedHeading));
-  snuggleSlot.y=bedSlot.y;
+  pillowChin.y=bedHeight+.052;
   // The dog faces the headboard; head and tail curl towards the middle of its own lane.
   const arena=V(-1.47,0,2.05), player=V(-1.47,0,1.25);
   const tosses=[V(-3.36,0,2.39),V(-2.79,0,3.29)];
@@ -17917,7 +17925,7 @@ function requestDogBed(){
   if(!restClips||!bed.visible)return;
   if(mode==='roam'&&roam.phase==='bed'){
     roam.pause=Math.max(roam.pause,roam.elapsed+48);
-    dogFollowCamera(bedCenter.clone().add(V(.06,.46,0)),V(1.22,1.62,2.22));
+    dogFollowCamera(bedLane.clone().setY(.46),V(1.22,1.62,2.22));
     return;
   }
   if(mode==='roam'&&roam.phase==='route'&&(roam.pending?.target??roam.target)===bedTarget){
@@ -22593,22 +22601,10 @@ const dogTumble=(()=>{
   // The actor's +Z points into the aisle, so negative Z lies over the mattress.
   const edgeClock={release:12.3,end:15.6};
   let nextEdgeAt=mood.seconds+95;
-  function requestEdge(manual,watch,hold){
-    if(!bed.visible||!restClips||!d.ready)return false;
-    const dest=roam?.pending?.target??roam?.target;
-    if(active?.edge&&!active.couch&&active.hold===hold&&!active.cancel||
-       roam?.phase==='route'&&dest?.edgePlay&&dest.hold===hold)return;
-    if(manual)prepareDogCommand();
-    requestDestination({...bedTarget,name:'ベッドの縁でじゃれ合う',edgePlay:true,hold,watch,dogWatch:watch,dogHold:hold,
-      onArrival(){
-        if(watch&&!previewHas('dogPlayWatch')||hold&&(!previewHas('dogPlayHold')||developerPreview.option!=='bedEdge')){
-          beginEdge(false,true);return;
-        }
-        beginEdge(hold);
-      }});
-    return true;
-  }
   function maybeEdge(){
+    // The right aisle is narrow for a ground approach. Its edge play is
+    // picked from the settled bed session, not from the walking dog route.
+    if(bedSide>0)return false;
     if(roam.target!==bedTarget||roam.pending||devOwned()||mood.seconds<nextEdgeAt||
        !bed.visible||!d.ready||d.jump||d.play||d.object.position.y>.04||
        ['curl','couchCurl','up','down'].includes(d.state)||
@@ -22887,7 +22883,7 @@ const dogTumble=(()=>{
   // The accepted edge scenes are independent. These acts run only once both
   // actors are already on the seat/mattress, and enter the game at its hold.
   const surfaceKinds={
-    bedFront:['bed','front'],bedRear:['bed','rear'],winnerBed:['bed','winner'],cozyBed:['bed','cozyRoll'],
+    bedEdge:['bed','front'],bedFront:['bed','front'],bedRear:['bed','rear'],winnerBed:['bed','winner'],cozyBed:['bed','cozyRoll'],
     sofaFront:['sofa','front'],sofaRear:['sofa','rear'],sofaWinner:['sofa','winner'],
     matFront:['mat','front'],matRear:['mat','rear'],matWinner:['mat','winner'],matCozy:['mat','cozyRoll']
   };
@@ -22946,7 +22942,8 @@ const dogTumble=(()=>{
     if(Math.random()>(feeling==='playful'?.56:.72)){
       startSurface(loop[0],false,false,{loop,index:0,auto:{rounds:0}});
     }else{
-      const key=surfaceOrder[room][surfaceCursor[room]++%surfaceOrder[room].length];
+      const order=room==='bed'?[...surfaceOrder.bed,'bedEdge']:surfaceOrder[room];
+      const key=order[surfaceCursor[room]++%order.length];
       startSurface(key,false,false,Math.random()<.75?{scene226:partner226.pick(room)}:null);
     }
   }
@@ -22976,7 +22973,7 @@ const dogTumble=(()=>{
       pelvisQ=groups.pelvis.getWorldQuaternion(new T.Quaternion());
     const obj=d.object, normalDog={point:obj.position.clone(),yaw:obj.rotation.y,state:d.state,
       t:d.t,bones:d.captureBellyEntry(),lap:d.lapPoint?.clone(),pillow:d.pillowPoint?.clone()};
-    let home=bath?(edge?bath.edge:bath.center.clone().add(V(-.14,0,kind==='rear'?(rollIn?.026:-.13):.112))):matSession?matSession.quilt.plans[key].point:key==='cozyBed'?bedCenter.clone().setY(0).add(V(-.09,0,-.21)):edge?(room==='bed'?bedTarget.point:sofaDock).clone().setY(0):room==='bed'?bedCenter.clone().setY(0).add(V(-.14,0,kind==='rear'?(rollIn?.026:-.13):.112)):
+    let home=bath?(edge?bath.edge:bath.center.clone().add(V(-.14,0,kind==='rear'?(rollIn?.026:-.13):.112))):matSession?matSession.quilt.plans[key].point:key==='cozyBed'?bedLane.clone().setY(0).add(V(0,0,-.21)):edge?(room==='bed'?bedTarget.point:sofaDock).clone().setY(0):room==='bed'?bedLane.clone().setY(0).add(V(0,0,kind==='rear'?(rollIn?.026:-.13):.112)):
       sofa.localToWorld(V(sofaMiddle,0,kind==='winner'?.181:.151)).setY(0).add(V(0,0,kind==='rear'?-.031:.036));
     const height=bath?0:matSession?matSession.quilt.height:edge?0:room==='bed'?bedHeight:sofaSeat.y;
     let yaw=bath&&edge?Math.PI/2:matSession?matSession.quilt.plans[key].yaw:edge?(room==='bed'?bedTarget.heading:sofaHeading):rollIn?Math.PI:0;
@@ -23261,7 +23258,7 @@ const dogTumble=(()=>{
   }
 
   function beginBedPlay(hold=false){
-    const a={kind:'winner',winner:true,front:false,bed:true,hold,yaw:Math.PI,dogYaw:Math.PI,origin:bedCenter.clone().add(V(.20,bedHeight,.143)),
+    const a={kind:'winner',winner:true,front:false,bed:true,hold,yaw:Math.PI,dogYaw:Math.PI,origin:bedLane.clone().add(V(0,bedHeight,.143)),
       t:0,entry:captureSofaPose(),bedState:{elapsed:roam.elapsed,pause:roam.pause,point:d.object.position.clone(),yaw:d.object.rotation.y,t:d.t,bones:d.captureBellyEntry()}};
     a.middle=a.entry;
     a.start=a.bedState.point.clone();a.startYaw=a.bedState.yaw;
@@ -23753,7 +23750,6 @@ const dogTumble=(()=>{
   }
   function request(kind,manual=true,watch=false,hold=false,streak=0){
     if(surfaceKinds[kind]||surfaceLoops[kind])return requestSurface(kind,manual,watch,hold);
-    if(kind==='bedEdge')return requestEdge(manual,watch,hold);
     if(kind==='sofaEdge')return requestCouch(manual,watch,hold);
     if(kind==='cozyRoll'&&(!d.ready||!d.bellyChestPoint))return false;
     if(active?.kind===kind&&active.hold===hold&&!active.cancel)return;
@@ -27369,7 +27365,7 @@ function showLabRecovery(message) {
   const link=document.createElement('a');
   const next=new URL(location.href);
   next.searchParams.set('solo','1');
-  next.searchParams.set('v','295');
+  next.searchParams.set('v','296');
   link.href=next.href;link.textContent='レイラだけで開き直す';link.style.color='inherit';
   note.append(link);
 }
@@ -27388,7 +27384,7 @@ function pauseLabPair(error) {
   const btn=$('pairCamera');btn.disabled=true;btn.hidden=true;
   for(const key of ['top','bottom','set','accessory','tail'])$('kemoko-'+key).disabled=true;
   showLabRecovery('ケモ子の表示を停止しました。レイラで続けられます。');
-  if(error)console.warn('LAB 295: ケモ子表示を停止',error);
+  if(error)console.warn('LAB 296: ケモ子表示を停止',error);
 }
 function renderLabFrame(){
   try{r.render(labPair?.scene??scene,camera);}
@@ -27654,6 +27650,10 @@ function pairActivity(){
   if(mode==='dance')return dance.capoeira?(dance.rush?'capoeira-rush':'capoeira'):'dance';
   if(mode==='standWait'){const mark=charm220.studioFrame();return mark?'gesture:'+mark[0]:'wait';}
   if(mode!=='roam')return mode;
+  if(roam.phase==='dogTumble'){
+    const play=dogTumble.studioFrame()?.[2];
+    if(play&&!play.surface?.bath&&(play.bed||play.kind==='bedEdge'||play.surface?.room==='bed'))return 'bed-play';
+  }
   if(['dogPlay','dogTumble','dogBond','dogMeal'].includes(roam.phase))return ({dogBond:'dog-pet',dogMeal:'dog-meal'})[roam.phase]??'dog-play';
   if(roam.phase==='bed')return 'bed';
   if(roam.phase==='reading')return 'book';
@@ -27663,7 +27663,7 @@ function pairActivity(){
   return 'wait';
 }
 const pairAPI={
-  scene,root,groups,camera,orbit,dog:shepherd,activity:pairActivity,
+  scene,root,groups,camera,orbit,dog:shepherd,activity:pairActivity,bedDock:bedTarget.point,
   rearFloorContact:()=>duetLocal?null:dogTumble.kemokoRearFloor(),
   cozyPlacement:()=>duetLocal?null:dogTumble.cozyPlacement(),
   duetFreeze,duetStage,duetEndLocal,duetSetIntent,duetBodyState,duetCancel:()=>{duetCancelOffer(24);duetStop(true);},
@@ -27745,7 +27745,7 @@ if(pairDriver){
     labPair=createLabPairHost({main:pairAPI,rig,wardrobe,mainUI:{camera:button,note:$('pairActionNote'),destination:$('destination')},frame,driverFrameMs:labMobileQuality?30:0});
     window.__lab230Host=labPair;
     window.__lab230Ready=api=>{if(pairAborted||!labPair)return;labPair.onChild(api);duetAvailable();clearTimeout(pairTimeout);delete window.__lab230Ready;delete window.__lab230LeilaBind;};
-    frame.src=location.pathname+'?kemoko-driver=1&v=295';
+    frame.src=location.pathname+'?kemoko-driver=1&v=296';
     document.body.appendChild(frame);
   };
   startPairAfterDraw=()=>{
@@ -27757,7 +27757,7 @@ if(pairDriver){
   $('pairCamera').hidden=true;
   const note=$('pairActionNote'), back=document.createElement('a'), next=new URL(location.href);
   next.searchParams.delete('solo');
-  next.searchParams.set('v','295');
+  next.searchParams.set('v','296');
   back.href=next.href;back.textContent='ふたり表示に戻す';back.style.color='inherit';
   note.textContent='復旧モード：レイラだけ表示中。 ';note.append(back);
 }
