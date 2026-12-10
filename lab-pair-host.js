@@ -99,9 +99,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   // The autonomous Layla runtime writes its own announcements even while the
   // Kemoko camera is active. Mirror the selected actor, never overwrite Layla.
   const announcementIds=['destination','dogNote','reactionStatus','devLoopStatus','partner226Note'];
-  let announcementSlots=[];
+  let announcementSlots=[],announcementStyle=null;
   function buildAnnouncementSlots(){
-    const style=document.createElement('style');
+    const style=announcementStyle=document.createElement('style');
     style.textContent=`
       .lab-pair-announcement-off{display:none!important}
       [data-pair-announcement][hidden]{display:none!important}
@@ -128,7 +128,8 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       const text=kemoko&&(!source?.hidden)?(source?.textContent??(id==='destination'?child?.status():'')):'';
       const message=String(text??'').replaceAll('レイラ','ケモ子');
       if(mirror.textContent!==message)mirror.textContent=message;
-      mirror.hidden=!kemoko||!message.trim();
+      const hidden=!kemoko||!message.trim();
+      if(mirror.hidden!==hidden)mirror.hidden=hidden;
       original.classList.toggle('lab-pair-announcement-off',kemoko);
     }
   }
@@ -242,7 +243,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(!start(which,'dog-play',null,true))return true;
     return false;
   }
-  const wrapped=new WeakSet();
+  const wrapped=new Map();
   function dispatchButton(btn,event){
     if(!child)return false;
     const key=commandKey(btn,document);if(!key)return false;
@@ -262,14 +263,16 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     for(const btn of document.querySelectorAll('button[id]')){
       const original=btn.onclick;
       if(typeof original!=='function'||wrapped.has(btn))continue;
-      wrapped.add(btn);
-      btn.onclick=function(e){if(!dispatchButton(this,e))return original.call(this,e);};
+      const handler=function(e){if(!dispatchButton(this,e))return original.call(this,e);};
+      wrapped.set(btn,{handler,original});
+      btn.onclick=handler;
     }
   }
-  document.addEventListener('click',event=>{
+  function captureButton(event){
     const btn=event.target.closest?.('button[id]');
     if(btn&&!wrapped.has(btn))dispatchButton(btn,event);
-  },true);
+  }
+  document.addEventListener('click',captureButton,true);
   function tick(t,dt,camBefore){
     if(!child)return;
     const secondarySelected=control.cameraActor==='kemoko';
@@ -336,9 +339,16 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function shutdown(){
     stopped=true;
+    document.removeEventListener('click',captureButton,true);
+    for(const [btn,{handler,original}] of wrapped){
+      if(btn.onclick===handler)btn.onclick=original;
+    }
+    wrapped.clear();
     displayAnnouncements(false);
     for(const {mirror} of announcementSlots)mirror.remove();
     announcementSlots=[];
+    announcementStyle?.remove();
+    announcementStyle=null;
     child?.cinemaFrame?.(0,false);
     if(child)for(const object of dogObjects(child.dog))object.removeFromParent();
     child=null;states.kemoko=null;scene=main.scene;
