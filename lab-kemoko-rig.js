@@ -283,6 +283,16 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     return cheekHead.worldToLocal(best??chinRest.clone().add(v().set(0,.069,.081)));
   })();
+  const lickProfile=(()=>{
+    const face=meshList.filter(mesh=>mesh.material?.name==='Kemoko | preferred head');
+    // Sample the chin-to-philtrum centerline on the modeled face.
+    return [.019,.029,.039,.049,.058].map(h=>{
+      const base=chinRest.clone().add(v().set(0,h,0));
+      cheekRay.set(base.clone().add(v().set(0,0,.22)),v().set(0,0,-1));
+      const hit=cheekRay.intersectObjects(face,false)[0]?.point;
+      return cheekHead.worldToLocal(hit??base.add(v().set(0,0,.056)));
+    });
+  })();
   const footTargets={Left:v(),Right:v()}, handTarget=v(), hipsDelta=v();
   function syncUpperPose(actorRoot,driverGroups){
     if(!actorRoot)throw new Error('Kemoko: missing motion-driver root');
@@ -346,12 +356,18 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       return point;
     });
   }
-  function faceContact(actorRoot,driverGroups,sweep){
+  function faceContact(actorRoot,driverGroups,sweep,floor=null,stroke=null){
     syncUpperPose(actorRoot,driverGroups);
+    if(floor?.mode==='front')bridgeFrontUpper(floor);
     const sample=T.MathUtils.clamp(sweep,-1,1)+1;
     const i=Math.min(1,Math.floor(sample));
     const headQ=cheekHead.getWorldQuaternion(q()), point=cheeks[i].clone().lerp(cheeks[i+1],sample-i);
-    return {point:cheekHead.localToWorld(point), outward:cheekFront.clone().applyQuaternion(headQ),
+    const line=T.MathUtils.clamp(stroke??0,0,1)*(lickProfile.length-1);
+    const j=Math.min(lickProfile.length-2,Math.floor(line));
+    const lickPoint=stroke==null?null:cheekHead.localToWorld(
+      lickProfile[j].clone().lerp(lickProfile[j+1],line-j));
+    const lickFocus=stroke==null?null:cheekHead.localToWorld(lickProfile[2].clone());
+    return {point:cheekHead.localToWorld(point),lickPoint,lickFocus, outward:cheekFront.clone().applyQuaternion(headQ),
       down:cheekDown.clone().applyQuaternion(headQ),
       nose:cheekHead.localToWorld(noseLocal.clone()),hips:bones.Hips.getWorldPosition(v()),sternum:bones.Spine2.getWorldPosition(v())};
   }
@@ -445,6 +461,54 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
   // Ankle centers from the lowest settled frame in LAB 261. These are in
   // stage space so each replay plants at its own position and heading.
   const frontHeelAnchors={"Left":[0.14675,0.07162,0.02304],"Right":[-0.14674,0.07189,0.02922]};
+  const bridgeChain=['Hips','Spine','Spine1','Spine2'];
+  const bridgeLengths=bridgeChain.slice(1).map((name,i)=>rest[name].p.distanceTo(rest[bridgeChain[i]].p));
+  const looseBack=(()=>{
+    const center=rest.Spine2.p.clone().add(v().set(0,.022,0));
+    rearRay.set(center.clone().add(v().set(0,0,-.18)),v().set(0,0,1));
+    const back=rearRay.intersectObjects(rearBody,false)[0]?.point??center.add(v().set(0,0,-.107));
+    return back.sub(rest.Spine2.p);
+  })();
+  function bridgeFrontUpper(floor){
+    const w=floor.weight, stageQ=q().setFromAxisAngle(v().set(0,1,0),floor.yaw);
+    const rootInv=root.getWorldQuaternion(q()).invert();
+    const toLocal=p=>p.applyQuaternion(stageQ).add(floor.origin).applyMatrix4(invRoot);
+    const alignFloor=q().setFromEuler(new T.Euler(-Math.PI/2,floor.yaw,0,'YXZ'));
+    const chestFrame=rootInv.clone().multiply(alignFloor);
+    const up=v().set(0,1,0).transformDirection(invRoot);
+    const p=bridgeChain.map(k=>localPoint(bones[k],v()));
+    // Hold the shoulder-blade support on the floor; the old lift curve now
+    // moves the pelvis along the floor, not up and down.
+    const dorsalOffset=looseBack.clone().applyQuaternion(alignFloor);
+    const hip=p[0].clone().lerp(toLocal(v().set(0,.1233,-.13291-(floor.glide??0))),w);
+    const fixed=p[3].clone().lerp(toLocal(v().set(0,.005-dorsalOffset.y,-.306)),w);
+    const L=bridgeLengths, span=fixed.distanceTo(hip);
+    const virtual=T.MathUtils.clamp(Math.max(L[0]+L[1]-.004,span-L[2]+.00015),.07,L[0]+L[1]-.0001);
+    function knee(a,b,u,vv){
+      const d=b.clone().sub(a), length=d.length()||.0001;
+      d.divideScalar(length);
+      const r=T.MathUtils.clamp(length,Math.abs(u-vv)+.00001,u+vv-.00001);
+      const along=(u*u-vv*vv+r*r)/(2*r);
+      const high=up.clone().addScaledVector(d,-up.dot(d)).normalize();
+      return a.clone().addScaledVector(d,along).addScaledVector(high,Math.sqrt(Math.max(0,u*u-along*along)));
+    }
+    const upper=knee(hip,fixed,virtual,L[2]);
+    const lower=knee(hip,upper,L[0],L[1]);
+    const next=[hip,lower,upper,fixed];
+    moveHip(hipsDelta.clone().add(hip.clone().sub(p[0])));
+    for(let i=0;i<3;i++){
+      const parent=bones[bridgeChain[i]], child=bones[bridgeChain[i+1]];
+      const axis=localPoint(child,v()).sub(localPoint(parent,v())).normalize();
+      const wanted=next[i+1].clone().sub(next[i]).normalize();
+      const current=rootInv.clone().multiply(parent.getWorldQuaternion(q()));
+      setModelRotation(bridgeChain[i],q().setFromUnitVectors(axis,wanted).multiply(current));
+    }
+    setModelRotation('Spine2',fromSource('Spine2','chest').slerp(chestFrame.multiply(rest.Spine2.q),w));
+    setModelRotation('Neck',fromSource('Neck','neck'));
+    const tilt=v().set(1,0,0).applyQuaternion(stageQ).transformDirection(invRoot);
+    const head=fromSource('Head','head').clone();
+    setModelRotation('Head',q().setFromAxisAngle(tilt,.12*w).multiply(head));
+  }
   function settleFrontFloor(floor){
     // Kemoko is on her back with her head opposite the stage heading.
     const towardHead=v().set(-Math.sin(floor.yaw),0,-Math.cos(floor.yaw)).transformDirection(invRoot);
@@ -470,6 +534,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
   }
   function sync(actorRoot,driverGroups=groups,dt=1/60,rearFloor=null){
     syncUpperPose(actorRoot,driverGroups);
+    if(rearFloor?.mode==='front')bridgeFrontUpper(rearFloor);
     matchArms();
     for(const [label,k] of sides) {
       footTargets[label].copy(frame['foot'+k].p);

@@ -92,8 +92,8 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       if(button.disabled===state.ready)button.disabled=!state.ready;
     }
   }
-  function kemokoFaceContact(sweep){
-    return child&&rig.faceContact?.(child.root,child.groups,sweep);
+  function kemokoFaceContact(sweep,raisedLick){
+    return child&&rig.faceContact?.(child.root,child.groups,sweep,child.rearFloorContact?.(),raisedLick);
   }
   function kemokoRearShoulders(){
     return child&&rig.rearShoulders?.(child.root,child.groups);
