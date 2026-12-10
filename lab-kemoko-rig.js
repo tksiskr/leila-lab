@@ -6,16 +6,16 @@
 // The grafted face has a vertical Head/Neck blend meant for the neck joint.
 // The chin projects in front of that joint and lies in the blend's low band:
 // follow the head there, feather into the throat, and leave the torso alone.
-function bindKemokoJaw(T, meshes, head){
+function bindKemokoJaw(T, meshes, head, neck){
   const pos=new T.Vector3(), center=head.getWorldPosition(new T.Vector3());
   const smooth=T.MathUtils.smoothstep;
   for (const mesh of meshes){
     if (!/^Kemoko \| (original body|preferred head)$/.test(mesh.material?.name??'')) continue;
-    const headIndex=mesh.skeleton.bones.indexOf(head);
+    const headIndex=mesh.skeleton.bones.indexOf(head),neckIndex=mesh.skeleton.bones.indexOf(neck);
     const p=mesh.geometry.attributes.position;
     const joints=mesh.geometry.attributes.skinIndex;
     const weights=mesh.geometry.attributes.skinWeight;
-    if(headIndex<0||!p||!joints||!weights)continue;
+    if(headIndex<0||neckIndex<0||!p||!joints||!weights)continue;
     let changed=false;
     for(let i=0;i<p.count;i++){
       pos.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).sub(center);
@@ -26,7 +26,12 @@ function bindKemokoJaw(T, meshes, head){
       const across=1-smooth(Math.abs(pos.x),.033,.057);
       const solidY=-.014-.014*front;
       const jaw=across*front*smooth(pos.y,solidY-.026,solidY);
-      if(jaw<.001)continue;
+      // The seam is an overlap of the two grafted materials, not one set
+      // of shared vertices. Give both sides the same Head/Neck blend just
+      // at the visible forward overlap so they stay together while turning.
+      const stitch=(1-smooth(Math.abs(pos.y+.033),.0045,.012))*
+        smooth(pos.z,.009,.013)*(1-smooth(Math.abs(pos.x),.047,.059));
+      if(jaw<.001&&stitch<.001)continue;
       let old=0, slot=-1, weak=0;
       const ids=[], ws=[];
       for(let k=0;k<4;k++){
@@ -36,15 +41,25 @@ function bindKemokoJaw(T, meshes, head){
         if(w<ws[weak])weak=k;
       }
       const next=Math.max(old,jaw);
-      if(next-old<.0001)continue;
-      if(slot<0)slot=weak;
-      let sum=0;
-      for(let k=0;k<4;k++){
-        if(k===slot||ids[k]===headIndex)ws[k]=0;
-        sum+=ws[k];
+      if(next-old>=.0001){
+        if(slot<0)slot=weak;
+        let sum=0;
+        for(let k=0;k<4;k++){
+          if(k===slot||ids[k]===headIndex)ws[k]=0;
+          sum+=ws[k];
+        }
+        for(let k=0;k<4;k++)ws[k]=sum>0?ws[k]*(1-next)/sum:0;
+        ids[slot]=headIndex;ws[slot]=sum>0?next:1;
+      }else if(stitch<.001)continue;
+      if(stitch>.001){
+        const blend=new Map();
+        const add=(id,w)=>blend.set(id,(blend.get(id)??0)+w);
+        for(let k=0;k<4;k++)if(ws[k]>0)add(ids[k],ws[k]*(1-stitch));
+        add(headIndex,jaw*stitch);add(neckIndex,(1-jaw)*stitch);
+        const keep=[...blend].sort((a,b)=>b[1]-a[1]).slice(0,4);
+        const sum=keep.reduce((total,[,w])=>total+w,0);
+        for(let k=0;k<4;k++){ids[k]=keep[k]?.[0]??0;ws[k]=(keep[k]?.[1]??0)/sum;}
       }
-      for(let k=0;k<4;k++)ws[k]=sum>0?ws[k]*(1-next)/sum:0;
-      ids[slot]=headIndex;ws[slot]=sum>0?next:1;
       joints.setXYZW(i,...ids);weights.setXYZW(i,...ws);
       changed=true;
     }
@@ -85,7 +100,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
   for(const [s] of transfers)if(!bones[s])throw new Error('Kemoko: target bone missing '+s);
   if(!meshList.length)throw new Error('Kemoko: skinned character asset is missing');
   root.updateMatrixWorld(true);
-  bindKemokoJaw(T,meshList,bones.Head);
+  bindKemokoJaw(T,meshList,bones.Head,bones.Neck);
   // Center Kemoko on the motion driver's world origin without changing the
   // relative positions of mesh, rig, and every garment in the asset.
   const cx=bones.Hips.getWorldPosition(v()).x;
