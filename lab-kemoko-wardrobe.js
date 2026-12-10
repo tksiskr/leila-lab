@@ -1,4 +1,4 @@
-import {rearPanel} from './lab-kemoko-rear-panel.js?v=252';
+import {rearPanel} from './lab-kemoko-rear-panel.js?v=253';
 import {kemokoSurfaceOff} from './lab-kemoko-surface-off.js?v=250';
 import {kemokoRootOff} from './lab-kemoko-root-off.js?v=248';
 import {teeFit,teePattern} from './lab-kemoko-fit.js?v=238';
