@@ -596,7 +596,17 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     for(const [label,k] of sides)solveChain(label+'UpLeg',label+'Leg',label+'Foot',
       'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label]);
-    if(rearFloor?.mode==='front'){settleFrontFloor(rearFloor);restHandsOnPaws(rearFloor);}
+    if(rearFloor?.mode==='front'){
+      settleFrontFloor(rearFloor);restHandsOnPaws(rearFloor);
+      // Visual dodge only: faceContact still samples the original head pose
+      // so the dog's muzzle and neck keep the approved motion exactly.
+      const dodge=(rearFloor.chinDodge??0)*rearFloor.weight;
+      if(dodge>.0001){
+        const tilt=v().set(Math.cos(rearFloor.yaw),0,-Math.sin(rearFloor.yaw)).transformDirection(invRoot);
+        const head=bones.Head.getWorldQuaternion(q()).premultiply(root.getWorldQuaternion(q()).invert());
+        setModelRotation('Head',q().setFromAxisAngle(tilt,.29*dodge).multiply(head));
+      }
+    }
     else if(rearFloor)settleRearFloor(rearFloor);
 
     dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
