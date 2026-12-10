@@ -295,6 +295,11 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(!duet){read('layla',t);read('kemoko',t);}
     const active=states[control.cameraActor];
     rig.sync(child.root,child.groups,dt,child.rearFloorContact?.());
+    const cozyPlacement=child.cozyPlacement?.();
+    if(cozyPlacement){
+      rig.root.position.add(cozyPlacement);
+      rig.root.updateMatrixWorld(true);
+    }
     wardrobe.setBath?.(child.isBath());
     // Synchronize the wardrobe choreography with the actor's independent
     // selector, not with the other actor's wardrobe.
