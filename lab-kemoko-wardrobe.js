@@ -1,5 +1,7 @@
-import {teeFit,tailFit} from './lab-kemoko-fit.js?v=230';
+import {teeFit,teePattern} from './lab-kemoko-fit.js?v=238';
 
+// The corrected tee and its catalogue derivatives share these seams.
+const reversedTeeFaces=new Set([1637283433,1637349985,1639289906,1639356458,1641296379,1641362931,1643369404,1645375877,1647382350,1723561772,1725568245,1725634797,1727574718,1727641270,1729581191,1729647743,1637348568,1731587663,1169775601,1170375985,1171782074,1172382458,1173788547,1174388931,1175795020,1176395404,1177801493,1178401877,1179807966,1180408350,1181814439,1182414823,1183820912,1184421296,1185827385,1186427769,1187833858,1188434242,1190440715,1286684820,1382928925,1266152837,1362901037,1169842152,1266618701,1217931109,1218752389,1219937582,1220758862,1221944055,1222765335,1223950528,1224771808,1225957001,1226778281,1227963474,1228784754,1229969947,1230791227,1231976420,1232797700,1233982893,1234804173,1236810646,1238817119,1335061224,1603240310,1506929655,1410619000,1314308345,1411277441,1217997660,1314995105]);
 const slots=['top','bottom','set'];
 const storageKey='leila.wardrobe.kemoko.v1';
 const none=()=>({top:'',bottom:'',set:''});
@@ -81,11 +83,78 @@ function localEnvelope(T,bones,meshes,inv){
     }
     extent.push(rows);
   }
+  // Avoid a visible ring at a sparsely sampled thigh or knee.
+  const softened=extent.map((row,i)=>row.map((sample,side)=>Object.fromEntries(Object.keys(sample).map(k=>[
+    k,(extent[Math.max(0,i-2)][side][k]+2*extent[Math.max(0,i-1)][side][k]+
+       4*sample[k]+2*extent[Math.min(extent.length-1,i+1)][side][k]+extent[Math.min(extent.length-1,i+2)][side][k])/10
+  ]))));
   return (y,side)=>{
     const t=clamp((y-.07)/.014,0,extent.length-1), n=Math.min(extent.length-2,Math.floor(t)),k=side>0?1:0;
-    const a=extent[n][k],b=extent[n+1][k],r={};
+    const a=softened[n][k],b=softened[n+1][k],r={};
     for(const name of Object.keys(a))r[name]=lerp(a[name],b[name],t-n);
     return r;
+  };
+}
+// Radial sections of the real bind-pose torso, with the arms, head and tail
+// excluded. Reused by each pattern regardless of current pose or tail display.
+function torsoProfile(T,meshes,toActor,hips){
+  const lo=.558,step=.003,rows=82,angles=96,cx=hips.x,cz=hips.z+.017;
+  const ring=Array.from({length:rows},()=>new Float32Array(angles));
+  const dx=ring[0].map((_,i)=>Math.sin(i*2*Math.PI/angles)),dz=ring[0].map((_,i)=>Math.cos(i*2*Math.PI/angles));
+  const q=new T.Vector3();
+  const edge=(a,b,y)=>{const u=(y-a[1])/(b[1]-a[1]);return [lerp(a[0],b[0],u),lerp(a[2],b[2],u)];};
+  for(const m of meshes){
+    const ps=m.geometry.attributes.position, ids=m.geometry.attributes.skinIndex, ws=m.geometry.attributes.skinWeight;
+    const palette=m.skeleton.bones.map(b=>/Tail|Head|Hand|ForeArm|Arm$/.test(b.name));
+    const matrix=new T.Matrix4().multiplyMatrices(toActor,m.matrixWorld);
+    const verts=Array.from({length:ps.count},(_,i)=>{
+      q.fromBufferAttribute(ps,i).applyMatrix4(matrix);
+      if(q.y<lo-.015||q.y>lo+rows*step+.02)return null;
+      let other=0;for(let j=0;j<4;j++)if(palette[ids.getComponent(i,j)])other+=ws.getComponent(i,j);
+      if(other>.64 || Math.abs(q.x-cx)>.118)return null;
+      return [q.x-cx,q.y,q.z-cz];
+    });
+    const ix=m.geometry.index,n=ix?.count??ps.count;
+    for(let i=0;i<n;i+=3){
+      const a=verts[ix?ix.getX(i):i],b=verts[ix?ix.getX(i+1):i+1],c=verts[ix?ix.getX(i+2):i+2];
+      if(!a||!b||!c)continue;
+      const sorted=[a,b,c].sort((u,v)=>u[1]-v[1]),[l,k,h]=sorted;
+      for(let j=Math.max(0,Math.ceil((l[1]-lo)/step)); j<rows&&lo+j*step<h[1];j++){
+        const y=lo+j*step, m=edge(l,h,y), n=y<k[1]?edge(l,k,y):edge(k,h,y);
+        const ex=n[0]-m[0],ez=n[1]-m[1],cross=m[0]*ez-m[1]*ex;
+        for(let f=0;f<angles;f++){
+          const angle=dx[f]*ez-dz[f]*ex;
+          if(Math.abs(angle)<1e-9)continue;
+          const t=(m[0]*dz[f]-m[1]*dx[f])/angle;
+          if(t<0||t>1)continue;
+          const r=cross/angle;
+          if(r>ring[j][f])ring[j][f]=r;
+        }
+      }
+    }
+  }
+  // Coarse clothing triangles should follow the form, not every individual
+  // tuft or a single outlier. Soften the continuous 2-D shell in both axes.
+  const soft=ring.map((row,j)=>row.map((r,i)=>{
+    let total=0,weight=0;
+    for(let h=-2;h<=2;h++)for(let a=-3;a<=3;a++){
+      const sample=ring[clamp(j+h,0,rows-1)][(i+a+angles)%angles];
+      const w=(3-Math.abs(h))*(4-Math.abs(a));
+      if(sample>.020){total+=sample*w;weight+=w;}
+    }
+    return weight>=22?total/weight:r;
+  }));
+  return (q,allowance,influence)=>{
+    if(influence<.001)return q;
+    const x=q.x-cx,z=q.z-cz,r=Math.hypot(x,z);
+    if(r<.018||q.y<lo||q.y>lo+step*(rows-1))return q;
+    const h=(q.y-lo)/step,i=Math.floor(h),a=(Math.atan2(x,z)*angles/(2*Math.PI)+angles)%angles,b=Math.floor(a);
+    const surface=j=>lerp(soft[j][b],soft[j][(b+1)%angles],a-b);
+    const bound=lerp(surface(i),surface(Math.min(rows-1,i+1)),h-i);
+    if(bound<.022)return q; // the pattern can extend past an open body section
+    const ease=allowance+clamp((r-bound-allowance)*.16,-.001,.0045);
+    const f=lerp(1,(bound+ease)/r,influence);
+    q.x=cx+x*f;q.z=cz+z*f;return q;
   };
 }
 function makeShield(T,mesh){
@@ -101,13 +170,21 @@ function makeShield(T,mesh){
     info.set([p.getY(n),tail,arms,hair],n*4);
   }
   mesh.geometry.setAttribute('kemokoRestCloth',new T.BufferAttribute(info,4));
-  const uniform={value:new T.Vector4(2,0,2,0)}, top={value:new T.Vector4()}, origin={value:new T.Vector3()};
+  const relax={value:new T.Vector2(0,0)}, tail={value:1}, uniform={value:new T.Vector4(2,0,2,0)}, top={value:new T.Vector4()}, origin={value:new T.Vector3()};
   const patch=shader=>{
-    shader.uniforms.kemokoClothBounds=uniform;shader.uniforms.kemokoClothTop=top;shader.uniforms.kemokoClothOrigin=origin;
-    shader.vertexShader='attribute vec4 kemokoRestCloth; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.vertexShader;
+    shader.uniforms.kemokoCoverRelax=relax;shader.uniforms.kemokoTailVisible=tail;shader.uniforms.kemokoClothBounds=uniform;shader.uniforms.kemokoClothTop=top;shader.uniforms.kemokoClothOrigin=origin;
+    shader.vertexShader='uniform vec2 kemokoCoverRelax; attribute vec4 kemokoRestCloth; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKemokoCloth=kemokoRestCloth; vKemokoPoint=position;');
-    shader.fragmentShader='uniform vec4 kemokoClothBounds; uniform vec4 kemokoClothTop; uniform vec3 kemokoClothOrigin; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.fragmentShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
+      // Reuse the tee's validated compression only below another covered
+      // shoulder; keep exposed torso, arms, and tail in their original shape.
+      if(kemokoCoverRelax.x>0.5) {
+        float covered = smoothstep(kemokoCoverRelax.y, kemokoCoverRelax.y + .020, position.y);
+        transformed=mix(position,transformed,covered);
+      }`);
+    shader.fragmentShader='uniform float kemokoTailVisible; uniform vec4 kemokoClothBounds; uniform vec4 kemokoClothTop; uniform vec3 kemokoClothOrigin; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(kemokoTailVisible<0.5 && vKemokoCloth.y>0.49) discard;
       float y=vKemokoCloth.x, arm=vKemokoCloth.z;
       float x=abs(vKemokoPoint.x-kemokoClothOrigin.x);
       // Preserve the face, loose hair, exposed arms and biological tail.
@@ -120,11 +197,11 @@ function makeShield(T,mesh){
   };
   const mat=mesh.material.clone(), original=mesh.material.onBeforeCompile, key=mesh.material.customProgramCacheKey();
   mat.onBeforeCompile=function(shader,renderer){original.call(this,shader,renderer);patch(shader);};
-  mat.customProgramCacheKey=()=>key+'-kemoko-wear-2';
+  mat.customProgramCacheKey=()=>key+'-kemoko-wear-3';
   mesh.material=mat;
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
-  depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-wardrobe-depth-2';mesh.customDepthMaterial=depth;
-  return {uniform,top,origin};
+  depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-wardrobe-depth-3';mesh.customDepthMaterial=depth;
+  return {uniform,top,origin,tail,relax};
 }
 export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=[],selects={},storage=globalThis.localStorage}){
   const V=(...a)=>new T.Vector3(...a);
@@ -142,53 +219,28 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   }
   for(const n of ['Hips','Spine','Spine2','LeftArm','LeftForeArm','RightArm','RightForeArm','LeftUpLeg','LeftLeg','RightUpLeg','RightLeg'])if(index[n]===undefined)throw new Error('Missing Kemoko joint: '+n);
   const origin=world.Hips;
-  const sourceMatrices={}, fitCache=new Map(), tailoredMaterials=new WeakMap();
+  const sourceMatrices={}, fitCache=new Map();
   const sourceRoot=laylaGroups.pelvis.parent;
   const bodies=body.map(mesh=>makeShield(T,mesh));
   const sizeLeg=localEnvelope(T,world,body,toActor);
-  const tailBones=Array.from({length:7},(_,i)=>skeleton.bones.find(b=>b.name.startsWith('KemokoTail')&&b.name.endsWith(String(i+1).padStart(2,'0'))));
-  const tailPoints={value:tailFit.map(row=>new T.Vector4(...row.slice(0,4)))};
-  const tailWidth={value:new Float32Array(tailFit.map(row=>row[4]*(1.16+.10*smooth(row[1],.33,.43))))};
-  const tailInverse={value:new T.Matrix4()};
-  const poseT=V(),matT=new T.Matrix4();
-  function updateTail(){
-    if(tailBones.some(b=>!b))return;
-    tailInverse.value.copy(actor.matrixWorld).invert();
-    for(const [i,[x,y,z,rx,rz,j]] of tailFit.entries()){
-      const b=tailBones[j], inv=skeleton.boneInverses[skeleton.bones.indexOf(b)];
-      matT.multiplyMatrices(tailInverse.value,b.matrixWorld).multiply(inv);
-      poseT.set(x,y,z).applyMatrix4(matT);
-      tailPoints.value[i].set(poseT.x,poseT.y,poseT.z,rx*(1.16+.12*smooth(y,.33,.43)));
+  const fitTorso=torsoProfile(T,body,toActor,origin);
+  const tailSwitch=selects.tail;
+  let tailShown=true;
+  try{tailShown=storage?.getItem(storageKey+'.tail')!=='off';}catch{}
+  for(const m of bodies)m.tail.value=+tailShown;
+  function setTail(on){
+    tailShown=Boolean(on);
+    for(const m of bodies)m.tail.value=+tailShown;
+    if(tailSwitch){
+      tailSwitch.setAttribute('aria-pressed',String(tailShown));
+      tailSwitch.textContent='ケモ子の尻尾：'+(tailShown?'ON':'OFF');
     }
+    try{storage?.setItem(storageKey+'.tail',tailShown?'on':'off');}catch{}
   }
-  function useTailOpening(o){
-    if(tailBones.some(b=>!b))return;
-    const patch=shader=>{
-      shader.uniforms.kemokoTailPath=tailPoints;shader.uniforms.kemokoTailWidth=tailWidth;shader.uniforms.kemokoTailActorInverse=tailInverse;
-      shader.vertexShader='varying vec3 vKemokoTailCloth;\n'+shader.vertexShader;
-      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvKemokoTailCloth=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader='uniform vec4 kemokoTailPath['+tailFit.length+']; uniform float kemokoTailWidth['+tailFit.length+']; uniform mat4 kemokoTailActorInverse; varying vec3 vKemokoTailCloth;\n'+shader.fragmentShader;
-      shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-        vec3 kemokoClothAt=(kemokoTailActorInverse*vec4(vKemokoTailCloth,1.0)).xyz;
-        for (int k=0; k<${tailFit.length-1}; k++) {
-          vec4 a=kemokoTailPath[k], b=kemokoTailPath[k+1];
-          vec3 metric=vec3((a.w+b.w)*0.5,0.020,(kemokoTailWidth[k]+kemokoTailWidth[k+1])*0.5);
-          vec3 axis=(b.xyz-a.xyz)/metric, offset=(kemokoClothAt-a.xyz)/metric;
-          float t=clamp(dot(offset,axis)/max(dot(axis,axis),0.000001),0.0,1.0);
-          vec3 radii=vec3(mix(a.w,b.w,t),0.017,mix(kemokoTailWidth[k],kemokoTailWidth[k+1],t));
-          if(length((kemokoClothAt-mix(a.xyz,b.xyz,t))/radii)<1.0) discard;
-        }`);
-    };
-    const wrap=src=>{
-      if(tailoredMaterials.has(src))return tailoredMaterials.get(src);
-      const out=src.clone(), old=src.onBeforeCompile, key=src.customProgramCacheKey();
-      out.onBeforeCompile=function(shader,r){old.call(this,shader,r);patch(shader);};
-      out.customProgramCacheKey=()=>key+'-kemoko-tail-clearance-230';
-      tailoredMaterials.set(src,out);return out;
-    };
-    o.material=Array.isArray(o.material)?o.material.map(wrap):wrap(o.material);
-    const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
-    depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-tail-depth-230';o.customDepthMaterial=depth;
+  if(tailSwitch){
+    tailSwitch.disabled=false;
+    tailSwitch.addEventListener('click',()=>setTail(!tailShown));
+    setTail(tailShown);
   }
   const armCoords={};
   for(const side of ['P','N']){
@@ -199,7 +251,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       armCoords[start+side]={S,D,d,dest,q,ratio:d.length()/D.length()};
     }
   }
-  const P=V(),Q=V(),F=V();
+  const P=V();
   function armfit(p,side,isLong){
     const a=armCoords['upper'+side],b=armCoords['elbow'+side];
     const u=p.clone().sub(a.S).dot(a.D)/a.D.lengthSq();
@@ -218,10 +270,18 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       const v=nearestShirt(p.x,p.y,p.z);
       P.set(p.x+v[0],p.y+v[1],p.z+v[2]);
       const side=p.x>=0?'P':'N';
-      if(!sleeve)return P.clone();
+      const trunk=smooth(P.y,.559,.584)*(1-smooth(P.y,.766,.795))*
+        (1-smooth(Math.abs(p.x),.057,.105))*(1-.88*smooth(skin,.20,.72));
+      const close=fitTorso(P.clone(),.0065,trunk);
+      // At the sleeve join preserve room for arm movement, without widening
+      // the shoulder line or moving the collar/strap boundaries vertically.
+      const armpit=smooth(P.y,.705,.733)*(1-smooth(P.y,.759,.783))*
+        smooth(Math.abs(p.x),.033,.060)*(1-smooth(Math.abs(p.x),.086,.112));
+      close.z+=.0045*armpit*Math.sign(P.z-(origin.z+.017));
+      if(!sleeve)return close;
       const arm=armfit(p,side,true);
       const influence=smooth(skin,.18,.84)*Math.max(smooth(Math.abs(p.x),.065,.132),smooth(.673-p.y,.004,.07));
-      return P.clone().lerp(arm,influence);
+      return close.lerp(arm,influence);
     }
     const y=bracketY(p.y),side=p.x>=0?'P':'N';
     if(kind==='pants'){
@@ -234,18 +294,19 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       // shell radii around Layla's ankle and knee armor before refitting.
       const donor=Math.hypot(p.x-originalX,p.z-originalZ);
       const expected=1/Math.hypot(dx/(p.y>.48?.045:.029),dz/(p.y>.46?.044:.034));
-      const fabric=clamp(donor-expected,-.002,.013)*.45;
-      const radius=1/Math.hypot(dx/(clamp(r.rx,.015,.058)+.006),dz/(clamp(r.rz,.015,.060)+.007))+fabric;
+      const fabric=clamp(donor-expected,-.002,.013)*.32;
+      const radius=1/Math.hypot(dx/(clamp(r.rx,.015,.058)+.004),dz/(clamp(r.rz,.015,.060)+.005))+fabric;
       const tightX=r.cx+dx*radius,lz=r.cz+dz*radius;
       const hipX=p.x*1.45+origin.x,hipZ=(p.z-.035)*1.25+origin.z;
       // Sew both crotch seams to the same center. They must not be separated
       // or cross when the two leg contours transition away from the seat.
       const centerline=pattern?.isCrotch?(1-smooth(Math.abs(p.x),.002,.011)):0;
       const lx=lerp(origin.x,tightX,1-centerline);
-      return V(lerp(hipX,lx,blend),y,lerp(hipZ,lz,blend));
+      return fitTorso(V(lerp(hipX,lx,blend),y,lerp(hipZ,lz,blend)),.005,smooth(p.y,.555,.595));
 
     }
-    return V(origin.x+p.x*1.40,y,origin.z+(p.z-.033)*1.24);
+    const base=V(origin.x+p.x*1.40,y,origin.z+(p.z-.033)*1.24);
+    return kind==='brief'?fitTorso(base,.004,smooth(y,.555,.602)):base;
   }
   function donorMat(o){
     // Actual source color, materials and textile UVs are retained. No source
@@ -275,6 +336,22 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     const isSleeve=named.some(k=>/^(elbow|fore|hand)/.test(k));
     const mat=sourceTransform(o);
     const gg=sg.clone();gg.deleteAttribute('skinIndex');gg.deleteAttribute('skinWeight');
+    const onTee=kind==='upper'&&p.count===teePattern.length/6&&si&&sw &&
+      Math.abs(p.getX(0)-teePattern[0])<.016 && Math.abs(p.getY(0)-teePattern[1])<.021;
+    function fitPoint(pt,arm,hint,j){
+      const result=shape(pt,kind,arm,isSleeve,hint);
+      if(!onTee)return result;
+      const k=6*j,dx=pt.x-teePattern[k],dy=pt.y-teePattern[k+1],dz=pt.z-teePattern[k+2];
+      const delta=Math.hypot(dx,dy,dz);
+      // A garment sharing the tee seam layout gets the exact same shoulder
+      // panel and armhole, not a nearest-neighbour reshaping from scratch.
+      const match=Math.max(smooth(pt.y,.655,.717),smooth(j,10*48,13*48) * +(j<p.count-48))*(1-smooth(delta,.025,.078));
+      if(match>.001){
+        const fit=V(teePattern[k+3]+dx*.55,teePattern[k+4]+dy,teePattern[k+5]+dz*.56);
+        result.lerp(fit,match);
+      }
+      return result;
+    }
     const xyz=new Float32Array(p.count*3), ids=new Uint16Array(p.count*4), weights=new Float32Array(p.count*4);
     const original=[], armWeights=[];
     for(let j=0;j<p.count;j++){
@@ -285,7 +362,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       }
       armWeights.push(arm);
       const hint=kind==='pants'&&p.count%112===0?{side:j<p.count/2?1:-1,angle:(j%56)*Math.PI/28,isCrotch:pt.y>=.547}:null;
-      const q=shape(pt,kind,arm,isSleeve,hint);q.toArray(xyz,j*3);
+      const q=fitPoint(pt,arm,hint,j);q.toArray(xyz,j*3);
       if(si&&sw){
         const blend={};
         for(let k=0;k<4;k++){
@@ -320,14 +397,27 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       gg.morphAttributes.position=deforms.map(d=>{
         const out=new Float32Array(d.count*3);
         for(let i=0;i<d.count;i++){
-          const a=original[i], b=shape(a.clone().add(V().fromBufferAttribute(d,i)),kind,armWeights[i],isSleeve);
+          const a=original[i], b=fitPoint(a.clone().add(V().fromBufferAttribute(d,i)),armWeights[i],null,i);
           out.set([b.x-xyz[3*i],b.y-xyz[3*i+1],b.z-xyz[3*i+2]],i*3);
         }
         return new T.BufferAttribute(out,3);
       });
     }
+    if(onTee&&gg.index){
+      const ix=gg.index.array;
+      for(let z=0;z<ix.length;z+=3){
+        const [a,b,c]=[ix[z],ix[z+1],ix[z+2]].sort((a,b)=>a-b);
+        if(reversedTeeFaces.has((a*1416+b)*1416+c)){
+          [ix[z+1],ix[z+2]]=[ix[z+2],ix[z+1]];
+        }
+      }
+    }
     gg.computeVertexNormals();gg.computeBoundingSphere();
     const out=new T.SkinnedMesh(gg,donorMat(o));
+    // At least one indexed vertex must actually use a sleeve ring: the
+    // formal sleeveless cuts share the same base array but remove those faces.
+    const indexArray=sg.index?.array;
+    out.userData.teeShoulders=Boolean(onTee && indexArray?.some(i=>i>=21*48&&i<p.count-48));
     out.name=(o.name||mode)+' / Kemoko';out.frustumCulled=false;out.castShadow=true;out.receiveShadow=true;
     return out;
   }
@@ -371,7 +461,11 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     }
     if(!Number.isFinite(top)||top-hem<.025)throw new Error('No rest outline for Kemoko skirt '+mode);
     const env=[];
-    for(let i=0;i<points.length;i++){const q=points[i];env.push((top-q.y)/Math.max(.01,top-hem));}
+    for(let i=0;i<points.length;i++){
+      const q=points[i];env.push((top-q.y)/Math.max(.01,top-hem));
+      // Only take in the waistband/seat. Preserve a skirt's flare and pleats.
+      fitTorso(q,.007,1-smooth(top-q.y,.013,.060));
+    }
     const ring=V(), restore=new T.Matrix4(), hipInner=new T.Matrix4(), actorInverse=new T.Matrix4(), knee=[V(),V()], foot=[V(),V()], thigh=[V(),V()];
     const invHip=skeleton.boneInverses[index.Hips];
     let clock=0;
@@ -410,7 +504,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     return {obj,update,hem,top};
   }
   function attachWearable(src,key,where=null,mode='accessory'){
-    const target=key==='tail'?tailBones[1]:skeleton.bones[index[names[key]||'Hips']];
+    const target=skeleton.bones[index[names[key]||'Hips']];
     if(!target)return null;
     const destination=where?.clone()??world[names[key]??'Hips'].clone();
     const copy=src.clone(true);copy.visible=true;copy.name=(src.name||mode)+' / Kemoko';
@@ -450,10 +544,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
         const prev=world[names[key]], v=prev.clone().add(o.position);
         if(key.startsWith('hand'))v.copy(prev).add(o.position.clone().applyQuaternion(armCoords['elbow'+key.at(-1)].q));
         else if(key==='neck')v.z+=.008;
-        else if(key==='pelvis'&&tailBones[1]){
-          v.setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.indexOf(tailBones[1])].clone().invert());v.z-=.027;
-        }
-        const accessory=attachWearable(o,key==='pelvis'&&tailBones[1]?'tail':key,v,id);if(accessory)ret.push(accessory);
+        const accessory=attachWearable(o,key,v,id);if(accessory)ret.push(accessory);
       }
     }
     return ret;
@@ -467,16 +558,18 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       src.traverse(o=>{
         if(!o.isMesh||!o.geometry?.getAttribute('position'))return;
         if(kind==='skirt'&&o.updateDrape){
-          const q=skirtFit(o,row.id);useTailOpening(q.obj);packageRoot.add(q.obj);updates.push(q.update);
+          const q=skirtFit(o,row.id);packageRoot.add(q.obj);updates.push(q.update);
           components.push({kind:'skirt',hem:q.hem,top:q.top});return;
         }
         const fitted=skinnedFit(o,kind,row.id);
-        if(kind!=='upper')useTailOpening(fitted);
         packageRoot.add(fitted);
         const p=fitted.geometry.getAttribute('position');
         let lo=Infinity,hi=-Infinity;
-        for(let i=0;i<p.count;i++){lo=Math.min(lo,p.getY(i));hi=Math.max(hi,p.getY(i));}
-        components.push({kind,hem:lo,top:hi});
+        const topology=fitted.geometry.index;
+        for(let i=0;i<(topology?.count??p.count);i++){
+          const y=p.getY(topology?topology.getX(i):i);lo=Math.min(lo,y);hi=Math.max(hi,y);
+        }
+        components.push({kind,hem:lo,top:hi,teeShoulders:fitted.userData.teeShoulders});
       });
     }
     function lower(src){return src?.isSkinnedMesh?'pants':src?.updateDrape?'skirt':'brief';}
@@ -553,7 +646,11 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       else if(!['silverHalter','roseWrap'].includes(upper.id)){armLow=.718;armTop=.765;armX=.095;}
       if(['crop','inkCrop','lilacTee','silverHalter','roseWrap'].includes(upper.id))clo=Math.max(clo,.675);
     }
-    for(const m of bodies){
+    const native=active.some(x=>x.native), sleeve=shirt.find(x=>x.teeShoulders);
+    for(const [i,m] of bodies.entries()){
+      m.relax.value.set(sleeve&&!native?1:0,Math.max(.701,(sleeve?.hem??0)+.008));
+      const mesh=body[i];
+      mesh.morphTargetInfluences[mesh.morphTargetDictionary.coverage_white_tee]=native||sleeve?1:0;
       m.uniform.value.set(low,high,clo,chi);
       m.top.value.set(cx,armLow,armTop,armX);m.origin.value.copy(origin);
     }
@@ -567,10 +664,9 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     }
     for(const [k,v] of Object.entries(accessoryModels))if(v)v.visible=!bath&&accessory===k;
     for(const m of tee)m.visible=want.has('tee');
-    for(const m of body)m.morphTargetInfluences[m.morphTargetDictionary.coverage_white_tee]=+want.has('tee');
     // Lower and upper cover each use an independent band; separators can coexist.
     masks(active);
-    actor.updateWorldMatrix(true,true);updateTail();
+    actor.updateWorldMatrix(true,true);
     for(const k of active)for(const f of k.updates??[])f(0);
     controls();
   }
@@ -587,7 +683,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   const upperFrame=V(),lowerFrame=V(),up=V(),tmp=V();
   function update(dt=0){
     if(bath)return;
-    actor.updateWorldMatrix(true,true);updateTail();
+    actor.updateWorldMatrix(true,true);
     up.set(0,1,0).transformDirection(actor.matrixWorld);
     const folds=[];
     for(const side of ['Left','Right']){
@@ -613,7 +709,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   }
   refresh();
   return {
-    wear,wearAccessory,current:()=>({...current}),update,
+    wear,wearAccessory,setTail,tailVisible:()=>tailShown,current:()=>({...current}),update,
     setBath(on){on=!!on;if(on!==bath){bath=on;refresh();}},
     fitAll(){return Object.values(registry).map(row=>{const x=snapshotRow(row);return {id:row.id,parts:x.components?.length??1};})}
   };
