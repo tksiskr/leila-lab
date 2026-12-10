@@ -389,6 +389,10 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     for(const [label,k] of sides){
       const aim=rearLimbs[label],arm=label+'Arm',elbow=label+'ForeArm',hand=label+'Hand',foot=label+'Foot';
       const wrist=localPoint(aim.hand,v());
+      // Apply the displacement in Kemoko's stage axes, not the camera axes.
+      // The wrist is the target; the planted elbow and fixed-length links
+      // are solved below as part of the same reach.
+      wrist.addScaledVector(k==='P'?across:heading,.10*weight);
       const oldWrist=wrist.clone();
       const footFlat=q().setFromEuler(new T.Euler(2.46,floorYaw,0,'YXZ'));
       const ankle=localPoint(aim.foot,v());
@@ -409,7 +413,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
         direction.copy(heading).multiplyScalar(Math.cos(swing)).addScaledVector(across,Math.sin(swing));
         palm.setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,direction),up,direction)).multiply(aim.handBasis);
       }
-      // Preserve the horizontal wrist target; choose elbow on the outward
+      // Hold the translated horizontal wrist target; choose elbow on the outward
       // arc and take the forearm heading as the palm's heading.
       for(let pass=0;pass<2;pass++){
         flatPalm();
