@@ -55,46 +55,6 @@ function remapBone(b,groups){
   const key=Object.keys(names).find(k=>b.name.toLowerCase().endsWith(' '+k.toLowerCase()));
   return key||'chest';
 }
-function localEnvelope(T,bones,meshes,inv){
-  const tmp=new T.Vector3(),cloud=[];
-  for(const mesh of meshes){
-   const p=mesh.geometry.getAttribute('position'),i=mesh.geometry.getAttribute('skinIndex'),w=mesh.geometry.getAttribute('skinWeight');
-   const s=mesh.skeleton;
-   for(let j=0;j<p.count;j+=2){
-    tmp.fromBufferAttribute(p,j).applyMatrix4(mesh.matrixWorld).applyMatrix4(inv);
-    if(tmp.y>.650||tmp.y<.055)continue;
-    let nonleg=0;
-    for(let k=0;k<4;k++)if(/KemokoTail|Arm|Shoulder|Hand|Head/.test(s.bones[i.getComponent(j,k)]?.name??''))nonleg+=w.getComponent(j,k);
-    if(nonleg<.24)cloud.push(tmp.clone());
-   }
-  }
-  const hip=bones.Hips;
-  const extent=[];
-  for(let h=.07;h<=.64;h+=.014){
-    const candidates=cloud.filter(p=>Math.abs(p.y-h)<.015);
-    const rows=[];
-    for(let side of [-1,1]){
-      const a=candidates.filter(p=>(p.x-hip.x)*side>=0);
-      if(a.length){
-        const compact=(k,q)=>a.map(p=>p[k]).sort((a,b)=>a-b)[Math.floor((a.length-1)*q)];
-        const xmin=compact('x',.025),xmax=compact('x',.975), back=compact('z',.02),front=compact('z',.98);
-        rows.push({cx:(xmin+xmax)/2,cz:(front+back)/2,rx:(xmax-xmin)/2,rz:(front-back)/2});
-      }else rows.push({cx:hip.x+side*.055,cz:hip.z,rx:.036,rz:.032});
-    }
-    extent.push(rows);
-  }
-  // Avoid a visible ring at a sparsely sampled thigh or knee.
-  const softened=extent.map((row,i)=>row.map((sample,side)=>Object.fromEntries(Object.keys(sample).map(k=>[
-    k,(extent[Math.max(0,i-2)][side][k]+2*extent[Math.max(0,i-1)][side][k]+
-       4*sample[k]+2*extent[Math.min(extent.length-1,i+1)][side][k]+extent[Math.min(extent.length-1,i+2)][side][k])/10
-  ]))));
-  return (y,side)=>{
-    const t=clamp((y-.07)/.014,0,extent.length-1), n=Math.min(extent.length-2,Math.floor(t)),k=side>0?1:0;
-    const a=softened[n][k],b=softened[n+1][k],r={};
-    for(const name of Object.keys(a))r[name]=lerp(a[name],b[name],t-n);
-    return r;
-  };
-}
 // Trace the cleaned body in horizontal sections. Give each leg its own
 // center and contour, and use a shared pelvis contour for the sewn waistband.
 function lowerProfile(T,meshes,toActor,bones){
@@ -296,7 +256,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   const sourceMatrices={}, fitCache=new Map();
   const sourceRoot=laylaGroups.pelvis.parent;
   const bodies=body.map(mesh=>makeShield(T,mesh));
-  const sizeLeg=localEnvelope(T,world,body,toActor);
+
   let pantsProfile;
   const traceLower=(...args)=>(pantsProfile??=lowerProfile(T,body,toActor,world))(...args);
   const fitTorso=torsoProfile(T,body,toActor,origin);
@@ -555,57 +515,177 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       donor.visible=show;src.array.set(backing);src.needsUpdate=true;donor.geometry.computeVertexNormals();
     }
   }
+  // A compact collision cloud of the real cleaned, skinned body (no tail,
+  // arms or head). Keep the outer samples per cell and use their true weights.
+  let skirtCage;
+  function skirtSamples(){
+    return skirtCage??=body.map(mesh=>{
+      const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
+      const ignored=mesh.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck|Shoulder/.test(b.name));
+      const bindMesh=new T.Matrix4().multiplyMatrices(toActor,mesh.matrixWorld),tmp=V(),cells=new Map();
+      const perSide=(v)=>{
+        const side=v.x<origin.x?'Right':'Left',leg=world[side+'UpLeg'],foot=world[side+'Foot'];
+        const t=smooth(v.y,foot.y,leg.y);
+        return [lerp(foot.x,leg.x,t),lerp(foot.z,leg.z,t)];
+      };
+      for(let i=0;i<p.count;i++){
+        tmp.fromBufferAttribute(p,i).applyMatrix4(bindMesh);
+        if(tmp.y<.07||tmp.y>.643)continue;
+        let skip=0;for(let k=0;k<4;k++)if(ignored[j.getComponent(i,k)])skip+=w.getComponent(i,k);
+        if(skip>.16)continue;
+        const shared=tmp.y>.482,[cx,cz]=shared?[origin.x,origin.z+.004]:perSide(tmp);
+        const r=(tmp.x-cx)**2+(tmp.z-cz)**2, a=Math.atan2(tmp.x-cx,tmp.z-cz);
+        const k=Math.floor((tmp.y-.07)/.007)*48+(Math.floor((a+Math.PI)*24/(2*Math.PI))%24)+(tmp.x<origin.x&&!shared?24:0);
+        if(r>(cells.get(k)?.r??-1))cells.set(k,{i,r,rest:tmp.clone()});
+      }
+      return {mesh,points:[...cells.values()]};
+    });
+  }
   function skirtFit(o,mode){
-    const g=prepareSkirt(o)??o.geometry.clone(),p=g.getAttribute('position');
-    const mat=sourceTransform(o);
-    const cloth=o.material;
-    const obj=new T.Mesh(g,cloth);
+    const g=prepareSkirt(o)??o.geometry.clone(),p=g.getAttribute('position'),mat=sourceTransform(o);
+    // All skirt patterns are rings of 96 vertices and a final inner hem
+    // strip. Preserve the original index, material groups, length and pleats.
+    const N=96,A=32,R=p.count/N-1,tau=2*Math.PI;
+    if(!Number.isInteger(R)||R<6)throw new Error('Invalid skirt pattern: '+mode);
+    const obj=new T.Mesh(g,donorMat(o));
     obj.name=(o.name||mode)+' / drape';obj.frustumCulled=false;obj.castShadow=true;obj.receiveShadow=true;
-    const points=[];let top=-Infinity,hem=Infinity;
-    for(let i=0;i<p.count;i++){
-      const q=shape(V().fromBufferAttribute(p,i).applyMatrix4(mat),'skirt',0,false);
-      points.push(q);top=Math.max(top,q.y);hem=Math.min(hem,q.y);
+    p.setUsage(T.DynamicDrawUsage);
+    const v=V(),pose=V(),actorInverse=new T.Matrix4(),restore=new T.Matrix4(),hipInner=new T.Matrix4();
+    const modelToHip=new T.Matrix4(),invHip=skeleton.boneInverses[index.Hips];
+    const dirs=Array.from({length:A},(_,k)=>[Math.sin(k*tau/A),Math.cos(k*tau/A)]);
+    const rays=Array.from({length:N},(_,k)=>[Math.sin(k*tau/N),Math.cos(k*tau/N)]);
+    const planes=rays.map(([x,z])=>dirs.flatMap(([u,v],j)=>{
+      const dot=x*u+z*v;return dot>.10?[[j,1/dot]]:[];
+    }));
+    const shapeRows=Array.from({length:R},(_,row)=>{
+      let h=0,x=0,z=0,radial=0;
+      for(let k=0;k<N;k++){
+        v.fromBufferAttribute(p,row*N+k).applyMatrix4(mat);h+=v.y;
+        x=Math.max(x,Math.abs(v.x));z=Math.max(z,Math.abs(v.z-(bindSource.pelvis[2]+.012)));
+      }
+      return {y:bracketY(h/N),x,z};
+    });
+    const top=shapeRows[0].y,hem=shapeRows.at(-1).y,depth=top-hem;
+    if(depth<.025)throw new Error('No rest outline for Kemoko skirt '+mode);
+    // Keep the first panel close to the actual seat and upper thigh, then
+    // extend a single A-line to the hem (not the donor's armor-shaped flare).
+    const fitEnd=Math.min(.161,depth*.71);
+    const pleatMode=/skirt|pleat|sailor|ribbon|academy|tennis/.test(mode.toLowerCase());
+    const folds=[.18,0,.09,.34,.60,.78,1,.82],cage=skirtSamples();
+    const support=new Float32Array(R*A),restR=new Float32Array(R*N),radii=new Float32Array(R*N);
+    const samples=cage.flatMap(x=>x.points.map(t=>t.rest));
+    const centerZ=shapeRows.map(({y})=>traceLower(Math.max(y,top-fitEnd),0,0).z);
+    const planeY=shapeRows.map(({y})=>y);
+    const slopes=planeY.map(y=>smooth((top-y)/depth,0,.38));
+    const slabs=planeY.map((y,i)=>.005+.57*Math.max(planeY[Math.max(0,i-1)]-y,y-planeY[Math.min(R-1,i+1)]));
+    function section(out,points,tilt){
+      out.fill(-.25);
+      for(const q of points){
+        const bend=tilt*(q.z-origin.z);
+        for(let row=0;row<R;row++){
+
+          // A small overlap between adjacent sections catches a leg
+          // between two cloth rows without making ridges in the fabric.
+          if(Math.abs(q.y-bend*slopes[row]-planeY[row])>slabs[row])continue;
+          const x=q.x-origin.x,z=q.z-centerZ[row];
+          for(let k=0;k<A;k++)out[row*A+k]=Math.max(out[row*A+k],x*dirs[k][0]+z*dirs[k][1]);
+        }
+      }
     }
-    if(!Number.isFinite(top)||top-hem<.025)throw new Error('No rest outline for Kemoko skirt '+mode);
-    const env=[];
-    for(let i=0;i<points.length;i++){
-      const q=points[i];env.push((top-q.y)/Math.max(.01,top-hem));
-      // Take in the waistband and upper seat only. Keep the cloth cut,
-      // pleats and lower flare instead of wrapping the skirt around a leg.
-      fitTorso(q,.0055,1-smooth(top-q.y,.018,.068));
+    function bound(row,k,margin){
+      let radius=Infinity;
+      for(const [j,inv] of planes[k])radius=Math.min(radius,(support[row*A+j]+margin)*inv);
+      return Math.max(0,radius);
     }
-    const ring=V(), restore=new T.Matrix4(), hipInner=new T.Matrix4(), actorInverse=new T.Matrix4(), knee=[V(),V()], foot=[V(),V()], thigh=[V(),V()];
-    const invHip=skeleton.boneInverses[index.Hips];
-    let clock=0;
+    section(support,samples,0);
+    const full=depth>.325,wide=shapeRows.at(-1).x>.119;
+    const fitRow=shapeRows.reduce((best,a,i)=>Math.abs(top-a.y-fitEnd)<Math.abs(top-shapeRows[best].y-fitEnd)?i:best,0);
+    const hemFlare=full?.042:wide?.033:pleatMode?.026:.019;
+    const clean=new Float32Array(R*N),safe=new Float32Array(R*N);
+    for(let row=0;row<R;row++)for(let k=0;k<N;k++){
+      const i=row*N+k; safe[i]=bound(row,k,.0039);
+      // Smooth the sampled body in angle before designing the fabric.
+      for(let a=-7;a<=7;a++)clean[i]+=bound(row,(k+N+a)%N,.0053)*(8-Math.abs(a))/64;
+    }
+    for(let pass=0;pass<7;pass++){
+      radii.set(clean);
+      for(let row=1;row<R-1;row++)for(let k=0;k<N;k++){
+        const i=row*N+k,w=(planeY[row-1]-planeY[row])/(planeY[row-1]-planeY[row+1]);
+        clean[i]=lerp(radii[i],lerp(radii[i-N],radii[i+N],w),.58);
+      }
+    }
+    for(let row=0;row<R;row++){
+      const drop=top-planeY[row],u=clamp(drop/depth);
+      for(let k=0;k<N;k++){
+        const [x]=rays[k],i=row*N+k;
+        const flare=smooth(drop,fitEnd*.74,fitEnd);
+        const start=clean[fitRow*N+k]+.003;
+        const line=start+hemFlare*Math.max(0,(drop-fitEnd)/Math.max(.018,depth-fitEnd))*(.82+.18*Math.abs(x));
+        // No extra clearance at the waist. Down the skirt, suppress
+        // anatomical dents so the lower panel is cut as one sweep.
+        const base=Math.max(safe[i],lerp(clean[i],line,flare));
+        restR[i]=base+(pleatMode?.0045:.0011)*folds[k%8]*smooth(u,.24,.86);
+      }
+    }
+    const picked=cage.map(({mesh,points})=>({mesh,points,posed:points.map(()=>V())}));
+    const posed=picked.flatMap(x=>x.posed);
+    const bends=['Left','Right'].map(side=>({start:skeleton.bones[index[side+'UpLeg']],end:skeleton.bones[index[side+'Leg']]}));
+    const corrections=new Float32Array(R*N),filter=new Float32Array(R*N);
     function update(dt=0){
-      clock+=dt;actorInverse.copy(actor.matrixWorld).invert();
+      actorInverse.copy(actor.matrixWorld).invert();
       restore.multiplyMatrices(actorInverse,skeleton.bones[index.Hips].matrixWorld).multiply(invHip);
       hipInner.copy(restore).invert();
-      for(const [i,s] of ['Left','Right'].entries()){
-        skeleton.bones[index[s+'UpLeg']].getWorldPosition(thigh[i]).applyMatrix4(actorInverse).applyMatrix4(hipInner);
-        skeleton.bones[index[s+'Leg']].getWorldPosition(knee[i]).applyMatrix4(actorInverse).applyMatrix4(hipInner);
-        skeleton.bones[index[s+'Foot']].getWorldPosition(foot[i]).applyMatrix4(actorInverse).applyMatrix4(hipInner);
+      let forward=0;
+      for(const b of bends){
+        b.start.getWorldPosition(v).applyMatrix4(actorInverse).applyMatrix4(hipInner);
+        b.end.getWorldPosition(pose).applyMatrix4(actorInverse).applyMatrix4(hipInner);
+        forward=Math.max(forward,pose.sub(v).normalize().z);
       }
-      function along(y,a,b,other){
-        if(y>=b.y||!other)return a.clone().lerp(b,clamp((a.y-y)/Math.max(.024,a.y-b.y)));
-        return b.clone().lerp(other,clamp((b.y-y)/Math.max(.024,b.y-other.y)));
+      // A raised knee lifts the cloth instead of pushing a deep fold at the
+      // hem. The waist stays level; compensate by measuring tilted sections.
+      // Keep the contact solve in the same hip-local coordinates as the cloth.
+      const tilt=.39*smooth(forward,.30,.94);
+      for(const {mesh,points,posed:dest} of picked){
+        modelToHip.multiplyMatrices(hipInner,actorInverse).multiply(mesh.matrixWorld);
+        for(let i=0;i<points.length;i++)mesh.getVertexPosition(points[i].i,dest[i]).applyMatrix4(modelToHip);
       }
-      const spread=clamp(Math.abs(knee[0].z-knee[1].z)/.16,0,1);
-      for(let i=0;i<p.count;i++){
-        const b=points[i],u=clamp(env[i]),r=Math.hypot(b.x-origin.x,b.z-origin.z);
-        const dx=(b.x-origin.x)/Math.max(.0001,r),dz=(b.z-origin.z)/Math.max(.0001,r);
-        let hp=b.y;
-        const raised=Math.max(knee[0].z,knee[1].z)-origin.z;
-        if(raised>.115)hp+=Math.max(0,dz)*u*smooth(raised,.10,.25)*Math.min(.075,.32*raised);
-        let support=-Infinity;
-        for(let s=0;s<2;s++){
-          const center=along(hp,thigh[s],knee[s],foot[s]), size=sizeLeg(hp,s===0?1:-1);
-          support=Math.max(support,dx*(center.x-origin.x)+dz*(center.z-origin.z)+Math.hypot(size.rx*dx,size.rz*dz)+.010);
-        }
-        const rim=Math.max(r,support*smooth(u,0,.24))+.002*spread*u*Math.sin(clock*4+dx*4);
-        ring.set(origin.x+rim*dx,hp,origin.z+rim*dz).applyMatrix4(restore);
-        ring.y=Math.max(.008,ring.y);
-        p.setXYZ(i,ring.x,ring.y,ring.z);
+      section(support,posed,tilt);
+      for(let row=0;row<R;row++)for(let k=0;k<N;k++){
+        const i=row*N+k;
+        corrections[i]=Math.max(0,bound(row,k,.0058)-restR[i]);
+      }
+      // Spread contact over neighboring fabric; outward correction is
+      // immediate, while any slack returns smoothly as the leg moves away.
+      const decay=Math.exp(-Math.min(.1,dt)*22);
+      for(let row=0;row<R;row++)for(let k=0;k<N;k++){
+        const i=row*N+k,a=corrections[row*N+(k+N-2)%N],b=corrections[row*N+(k+2)%N];
+        const above=corrections[Math.max(0,row-1)*N+k],below=corrections[Math.min(R-1,row+1)*N+k];
+        radii[i]=Math.max(corrections[i],.65*above,.65*below,.76*a,.76*b);
+      }
+      // A contact pushes a patch of fabric, not a single row. Limit support
+      // gradients along the panels so a sprint cannot make a single spike.
+      for(let row=R-2;row>=2;row--)for(let k=0;k<N;k++){
+        const i=row*N+k;
+        radii[i]=Math.max(radii[i],radii[i+N]-(planeY[row]-planeY[row+1])*1.05);
+      }
+      for(let row=1;row<R;row++)for(let k=0;k<N;k++){
+        const i=row*N+k;
+        radii[i]=Math.max(radii[i],radii[i-N]-(planeY[row-1]-planeY[row])*1.08);
+      }
+      for(let row=0;row<R;row++)for(let k=0;k<N;k++){
+        const i=row*N+k;
+        let soft=0;
+        for(let a=-6;a<=6;a++)soft+=radii[row*N+(k+N+a)%N]*(7-Math.abs(a))/49;
+        const c=Math.max(radii[i],soft+.0008*smooth(soft,.002,.008));
+        filter[i]=dt>0?Math.max(c,filter[i]*decay):c;
+      }
+      for(let row=0;row<=R;row++)for(let k=0;k<N;k++){
+        const j=Math.min(row,R-1),i=j*N+k;
+        const [dx,dz]=rays[k],r=restR[i]+filter[i]-(row===R?.0015:0);
+        const z=centerZ[j]+r*dz;
+        const y=planeY[j]+tilt*(z-origin.z)*slopes[j]+(row===R?.002:0);
+        v.set(origin.x+r*dx,y,z).applyMatrix4(restore);
+        p.setXYZ(row*N+k,v.x,Math.max(.008,v.y),v.z);
       }
       p.needsUpdate=true;g.computeVertexNormals();
     }
