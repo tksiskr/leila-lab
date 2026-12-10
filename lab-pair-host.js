@@ -237,6 +237,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function dogTap(which=control.cameraActor){
     if(!child||!states[which]?.dog?.ready)return false;
+    main.duetCancel?.();
     if(which==='kemoko'){
       // Start the local interruption before replacing any reservation. Each
       // actor has a dog, so Layla's dog-play reservation is not a blocker.
@@ -276,22 +277,22 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(btn&&!wrapped.has(btn))dispatchButton(btn,event);
   }
   document.addEventListener('click',captureButton,true);
-  function tick(t,dt,camBefore){
+  function tick(t,dt,camBefore,duet=false){
     if(!child)return;
     const secondarySelected=control.cameraActor==='kemoko';
     const snap=camBefore;
-    if(secondarySelected&&snap){
+    if(!duet&&secondarySelected&&snap){
       main.camera.position.copy(snap.position);main.orbit.target.copy(snap.target);
       child.camera.position.copy(main.camera.position);
       child.orbit.target.copy(main.orbit.target);
     }
-    if(t-driverAt>=driverFrameMs){child.step(t);driverAt=t;}
+    if(duet||t-driverAt>=driverFrameMs){child.step(t);driverAt=t;}
     const one=main.light?.(),two=child.light?.();
     if(one!==two){
       const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
       main.setLight?.(value);child.setLight?.(value);lastLight=value;
     }else if(one!==undefined)lastLight=one;
-    read('layla',t);read('kemoko',t);
+    if(!duet){read('layla',t);read('kemoko',t);}
     const active=states[control.cameraActor];
     rig.sync(child.root,child.groups,dt,child.rearFloorContact?.());
     wardrobe.setBath?.(child.isBath());
@@ -317,7 +318,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(main.root.parent!==scene)scene.add(main.root);
     if(rig.root.parent!==scene)scene.add(rig.root);
     for(const [,d] of dogs())mountDog(d,scene);
-    if(secondarySelected){
+    if(duet){
+      lastPosition=null;
+      if(secondarySelected)child.cutaway(main.camera);
+    }else if(secondarySelected){
       const now=child.root.position;
       const input=main.cinemaStatus?.();
       // For Kemoko, the same shot director runs against Kemoko's joints, dog
