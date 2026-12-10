@@ -367,7 +367,12 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     const lickPoint=stroke==null?null:cheekHead.localToWorld(
       lickProfile[j].clone().lerp(lickProfile[j+1],line-j));
     const lickFocus=stroke==null?null:cheekHead.localToWorld(lickProfile[2].clone());
-    return {point:cheekHead.localToWorld(point),lickPoint,lickFocus, outward:cheekFront.clone().applyQuaternion(headQ),
+    // Keep the original muzzle focus and drive only the tongue along the
+    // lower chin, never up to the mouth or philtrum.
+    const tongueChin=floor?.mode==='front'&&stroke!=null
+      ?cheekHead.localToWorld(lickProfile[0].clone().lerp(lickProfile[1],.65*T.MathUtils.clamp(stroke,0,1)))
+      :null;
+    return {point:cheekHead.localToWorld(point),lickPoint,lickFocus,tongueChin, outward:cheekFront.clone().applyQuaternion(headQ),
       down:cheekDown.clone().applyQuaternion(headQ),
       nose:cheekHead.localToWorld(noseLocal.clone()),hips:bones.Hips.getWorldPosition(v()),sternum:bones.Spine2.getWorldPosition(v())};
   }
