@@ -562,8 +562,8 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       const palm=q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,fingers),up,fingers))
         .multiply(a.handBasis);
       const top=floor.paws[i].clone().applyMatrix4(invRoot);
-      // Tailward dog shift is .02; keep hand offsets relative to the
-      // previous staging rather than adding the same shift twice.
+      // The paw target already moved .01; add .01 more for each hand.
+      top.addScaledVector(headward,-.01);
       if(label==='Right')top.addScaledVector(headward,-.04);
       else top.addScaledVector(across,-.01).addScaledVector(up,-.03);
       const wrist=top.clone().addScaledVector(fingers,-.038);
