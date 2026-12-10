@@ -251,9 +251,18 @@ function makeShield(T,mesh){
     info.set([p.getY(n),tail,arms,hair],n*4);
   }
   mesh.geometry.setAttribute('kemokoRestCloth',new T.BufferAttribute(info,4));
-  const relax={value:new T.Vector2(0,0)}, tail={value:1}, uniform={value:new T.Vector4(2,0,2,0)}, top={value:new T.Vector4()}, origin={value:new T.Vector3()};
+  // The distal tail is a disconnected island in the indexed body mesh.
+  // Swap triangle indices rather than depending on fragment clipping in Safari.
+  const whole=mesh.geometry.index, limit=whole?.count??p.count, surface=[];
+  for(let i=0;i<limit;i+=3){
+    const a=whole?whole.getX(i):i,b=whole?whole.getX(i+1):i+1,c=whole?whole.getX(i+2):i+2;
+    if(info[a*4+1]>.49&&info[b*4+1]>.49&&info[c*4+1]>.49)continue;
+    surface.push(a,b,c);
+  }
+  const withoutTail=surface.length===limit?whole:new T.BufferAttribute(new (p.count<=65536?Uint16Array:Uint32Array)(surface),1);
+  const relax={value:new T.Vector2(0,0)}, uniform={value:new T.Vector4(2,0,2,0)}, top={value:new T.Vector4()}, origin={value:new T.Vector3()};
   const patch=shader=>{
-    shader.uniforms.kemokoCoverRelax=relax;shader.uniforms.kemokoTailVisible=tail;shader.uniforms.kemokoClothBounds=uniform;shader.uniforms.kemokoClothTop=top;shader.uniforms.kemokoClothOrigin=origin;
+    shader.uniforms.kemokoCoverRelax=relax;shader.uniforms.kemokoClothBounds=uniform;shader.uniforms.kemokoClothTop=top;shader.uniforms.kemokoClothOrigin=origin;
     shader.vertexShader='uniform vec2 kemokoCoverRelax; attribute vec4 kemokoRestCloth; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKemokoCloth=kemokoRestCloth; vKemokoPoint=position;');
     shader.vertexShader=shader.vertexShader.replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
@@ -263,9 +272,8 @@ function makeShield(T,mesh){
         float covered = smoothstep(kemokoCoverRelax.y, kemokoCoverRelax.y + .020, position.y);
         transformed=mix(position,transformed,covered);
       }`);
-    shader.fragmentShader='uniform float kemokoTailVisible; uniform vec4 kemokoClothBounds; uniform vec4 kemokoClothTop; uniform vec3 kemokoClothOrigin; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.fragmentShader;
+    shader.fragmentShader='uniform vec4 kemokoClothBounds; uniform vec4 kemokoClothTop; uniform vec3 kemokoClothOrigin; varying vec4 vKemokoCloth; varying vec3 vKemokoPoint;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-      if(kemokoTailVisible<0.5 && vKemokoCloth.y>0.49) discard;
       float y=vKemokoCloth.x, arm=vKemokoCloth.z;
       float x=abs(vKemokoPoint.x-kemokoClothOrigin.x);
       // Preserve the face, loose hair, exposed arms and biological tail.
@@ -282,7 +290,7 @@ function makeShield(T,mesh){
   mesh.material=mat;
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
   depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-wardrobe-depth-3';mesh.customDepthMaterial=depth;
-  return {uniform,top,origin,tail,relax};
+  return {uniform,top,origin,relax,setTail(on){mesh.geometry.setIndex(on?whole:withoutTail);}};
 }
 export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=[],selects={},storage=globalThis.localStorage}){
   const V=(...a)=>new T.Vector3(...a);
@@ -320,8 +328,11 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   let tailShown=true;
   try{tailShown=storage?.getItem(storageKey+'.tail')!=='off';}catch{}
   function applyTailVisibility(){
-    for(const m of bodies)m.tail.value=+tailShown;
+    for(const m of bodies)m.setTail(tailShown);
     for(const root of tailRoots)root.visible=tailShown;
+    for(const v of fitCache.values()){
+      for(const detail of v.extra??[])if(detail.userData.kemokoCostumeTail)detail.visible=v.root.visible&&tailShown;
+    }
   }
   applyTailVisibility();
   function setTail(on){
@@ -1007,7 +1018,11 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
         const prev=world[names[key]], v=prev.clone().add(o.position);
         if(key.startsWith('hand'))v.copy(prev).add(o.position.clone().applyQuaternion(armCoords['elbow'+key.at(-1)].q));
         else if(key==='neck')v.z+=.008;
-        const accessory=attachWearable(o,key,v,id);if(accessory)ret.push(accessory);
+        const accessory=attachWearable(o,key,v,id);
+        if(accessory){
+          accessory.userData.kemokoCostumeTail=o.name.endsWith(' / powder-puff tail');
+          ret.push(accessory);
+        }
       }
     }
     return ret;
@@ -1127,7 +1142,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     const active=[];
     for(const id of want)active.push(snapshotRow(byId(registry,id)));
     for(const [id,v] of fitCache){
-      v.root.visible=want.has(id);for(const detail of v.extra??[])detail.visible=v.root.visible;
+      v.root.visible=want.has(id);for(const detail of v.extra??[])detail.visible=v.root.visible&&(!detail.userData.kemokoCostumeTail||tailShown);
     }
     for(const [k,v] of Object.entries(accessoryModels))if(v)v.visible=!bath&&accessory===k;
     for(const m of tee)m.visible=want.has('tee');
