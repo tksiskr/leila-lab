@@ -2,6 +2,56 @@
 // angles would rotate different bind axes and miss the floor, props and dog.
 // Instead take a fresh pose from a Layla motion driver, in driver-root space,
 // then solve the target chains with Kemoko's existing rest rig.
+
+// The grafted face has a vertical Head/Neck blend meant for the neck joint.
+// The chin projects in front of that joint and lies in the blend's low band:
+// follow the head there, feather into the throat, and leave the torso alone.
+function bindKemokoJaw(T, meshes, head){
+  const pos=new T.Vector3(), center=head.getWorldPosition(new T.Vector3());
+  const smooth=T.MathUtils.smoothstep;
+  for (const mesh of meshes){
+    if (!/^Kemoko \| (original body|preferred head)$/.test(mesh.material?.name??'')) continue;
+    const headIndex=mesh.skeleton.bones.indexOf(head);
+    const p=mesh.geometry.attributes.position;
+    const joints=mesh.geometry.attributes.skinIndex;
+    const weights=mesh.geometry.attributes.skinWeight;
+    if(headIndex<0||!p||!joints||!weights)continue;
+    let changed=false;
+    for(let i=0;i<p.count;i++){
+      pos.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).sub(center);
+      if(pos.y<-.067||pos.y>.005||pos.z<-.010||Math.abs(pos.x)>.061)continue;
+      // The anterior jaw is rigid with the eyes/nose. The falloff slopes
+      // upward toward the ear and dissolves down into the deformable neck.
+      const front=smooth(pos.z,-.008,.023);
+      const across=1-smooth(Math.abs(pos.x),.033,.057);
+      const solidY=-.014-.014*front;
+      const jaw=across*front*smooth(pos.y,solidY-.026,solidY);
+      if(jaw<.001)continue;
+      let old=0, slot=-1, weak=0;
+      const ids=[], ws=[];
+      for(let k=0;k<4;k++){
+        const id=joints.getComponent(i,k), w=weights.getComponent(i,k);
+        ids.push(id);ws.push(w);
+        if(id===headIndex&&w>0){old+=w;if(slot<0)slot=k;}
+        if(w<ws[weak])weak=k;
+      }
+      const next=Math.max(old,jaw);
+      if(next-old<.0001)continue;
+      if(slot<0)slot=weak;
+      let sum=0;
+      for(let k=0;k<4;k++){
+        if(k===slot||ids[k]===headIndex)ws[k]=0;
+        sum+=ws[k];
+      }
+      for(let k=0;k<4;k++)ws[k]=sum>0?ws[k]*(1-next)/sum:0;
+      ids[slot]=headIndex;ws[slot]=sum>0?next:1;
+      joints.setXYZW(i,...ids);weights.setXYZW(i,...ws);
+      changed=true;
+    }
+    if(changed){joints.needsUpdate=true;weights.needsUpdate=true;}
+  }
+}
+
 export function createKemokoRig({T,asset,groups,sourceDefinitions}){
   const assetRoot=asset.scene??asset;
   const root=new T.Group();
@@ -35,6 +85,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
   for(const [s] of transfers)if(!bones[s])throw new Error('Kemoko: target bone missing '+s);
   if(!meshList.length)throw new Error('Kemoko: skinned character asset is missing');
   root.updateMatrixWorld(true);
+  bindKemokoJaw(T,meshList,bones.Head);
   // Center Kemoko on the motion driver's world origin without changing the
   // relative positions of mesh, rig, and every garment in the asset.
   const cx=bones.Hips.getWorldPosition(v()).x;
