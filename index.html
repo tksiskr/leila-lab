@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 281｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 282｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -296,7 +296,7 @@ body.leilaFullView #studioViewActions{display:flex}
 #kemokoWardrobe{border-top:1px solid #46505e;margin-top:12px;padding-top:8px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 281</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 282</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="labDuetCurtain" aria-hidden="true"></div><div id="labDuetCue" aria-live="polite" hidden></div><button id="labDuetExit" type="button" hidden>終了</button><button id="pairCamera" type="button" aria-label="カメラの追尾先を切り替える" aria-pressed="false" disabled>ケモ子を準備中…</button><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -16053,6 +16053,8 @@ function shepherdTouchSurface(model){
     return best;
   }
   const rows={
+    cozyWaistLeft:[bindSide(.405,-.211,-1),bindSide(.424,-.226,-1),bindSide(.448,-.230,-1)],
+    cozyWaistRight:[bindSide(.391,-.203,1),bindSide(.417,-.222,1),bindSide(.443,-.228,1)],
     cozyFur:[bind(-.051,-.011,.22,.45,true),bind(-.050,.016,.22,.45,true),bind(-.047,.046,.22,.45,true)],
     flankNear:[bindSide(.42,-.324,1),bindSide(.474,-.307,1),bindSide(.512,-.300,1)],
     flankFar:[bindSide(.42,-.324,-1),bindSide(.474,-.307,-1),bindSide(.512,-.300,-1)],
@@ -17086,6 +17088,12 @@ function createShepherd() {
       d.mixBellyEntry=(from,weight)=>{
         if(weight<=0)return;
         bones.forEach((b,i)=>{b.position.lerp(from[i].p,weight);b.quaternion.slerp(from[i].q,weight);});
+      };
+      d.pinCozyWaist=(y,weight)=>{
+        const now=bones[bodyIndex].localToWorld(V(-.040,.354,-.158)).y;
+        const lift=(y-now)*weight/shepherdScale;
+        for(const b of bones)b.position.y+=lift;
+        model.updateMatrixWorld(true);
       };
       d.fitBellyFloor=height=>{
         model.parent.updateWorldMatrix(true,false);
@@ -22306,11 +22314,12 @@ const dogTumble=(()=>{
     const diff=a.chase?a.origin.clone().sub(a.chase.to):V(0,0,0);
     const point=a.start.clone().lerp(a.finish,move).add(diff);
     const arriving=chaseDogPlace(a,point,a.dogYaw),step=arriving.point.distanceTo(obj.position);
-    const drop=.02*cozyFloorWeight(a);
+    const floorWeight=cozyFloorWeight(a);
+    const drop=.04*floorWeight;
     obj.position.copy(arriving.point);obj.position.y-=drop;obj.rotation.y=arriving.yaw;
     const wave=t*1.95;
     const gaze=m.greeting*roll;
-    const chestLift=rearRamp(gaze,0,.89);
+    const chestLift=rearRamp(gaze,0,.89)*(1-floorWeight);
     const q=new T.Quaternion().setFromEuler(new T.Euler(
       (.018*Math.sin(wave)+.066*twist)*roll-.22*chestLift,.064*twist*roll,
       roll*(Math.PI-.125+.065*Math.sin(wave)+.26*twist),'XYZ'));
@@ -22325,6 +22334,13 @@ const dogTumble=(()=>{
     d.pose(dt,roll>.1?0:step,null);
     if(a.chase)mixChaseDog(a,arriving.blend);
     if(roll>.001)d.fitBellyFloor(-drop);
+    if(floorWeight>.98&&t<4.30&&d.bellyChestPoint&&!Number.isFinite(a.whiteWaistHeight)){
+      a.whiteWaistHeight=d.bellyChestPoint('waist').y;
+    }
+    if(Number.isFinite(a.whiteWaistHeight)){
+      const pin=floorWeight*ease(t,2.87,3.45);
+      if(pin>0)d.pinCozyWaist?.(a.whiteWaistHeight,pin);
+    }
     if(m.settled>.001&&!a.cancel&&d.bellyChestPoint){
       const rub=m.swipe??0,press=m.press??0,peek=m.greeting,h=groups.head;
       const patch=d.touchSurface?.('cozyFur',.57+.78*clamp(.34*Math.sin(t*2.55)+.55*rub,-.72,.72));
@@ -24513,7 +24529,10 @@ const dogTumble=(()=>{
   return {kemokoRearFloor(){
     if(!pairDriver||!active||active.t<0)return null;
     const cozy=cozyFloorWeight(active);
-    if(cozy>.001)return {mode:'cozy',weight:cozy,yaw:active.yaw,y:active.origin.y};
+    if(cozy>.001)return {
+      mode:'cozy',weight:cozy,yaw:active.yaw,y:active.origin.y,origin:active.origin,
+      paws:['cozyWaistLeft','cozyWaistRight'].map(k=>d.touchSurface?.(k,.55)??null)
+    };
     if(active.kind==='front'&&!active.edge&&!active.cancel){
       const t=pinClock(active),s=active.surface,flat=s?.solvingPlane;
       const seated=s&&!flat?ease(s.blend,.72,1):1;
@@ -27206,7 +27225,7 @@ function showLabRecovery(message) {
   const link=document.createElement('a');
   const next=new URL(location.href);
   next.searchParams.set('solo','1');
-  next.searchParams.set('v','281');
+  next.searchParams.set('v','282');
   link.href=next.href;link.textContent='レイラだけで開き直す';link.style.color='inherit';
   note.append(link);
 }
@@ -27225,7 +27244,7 @@ function pauseLabPair(error) {
   const btn=$('pairCamera');btn.disabled=true;btn.hidden=true;
   for(const key of ['top','bottom','set','accessory','tail'])$('kemoko-'+key).disabled=true;
   showLabRecovery('ケモ子の表示を停止しました。レイラで続けられます。');
-  if(error)console.warn('LAB 281: ケモ子表示を停止',error);
+  if(error)console.warn('LAB 282: ケモ子表示を停止',error);
 }
 function renderLabFrame(){
   try{r.render(labPair?.scene??scene,camera);}
@@ -27568,7 +27587,7 @@ if(pairDriver){
     if(pairAborted||labContextLost)return;
     pairLoading=true;
     const [{createKemokoRig},{installKemokoWardrobe},{smoothKemokoSkin},asset]=await Promise.all([
-      import('./lab-kemoko-rig.js?v=281'),import('./lab-kemoko-wardrobe.js?v=253'),import('./lab-kemoko-body.js?v=259'),
+      import('./lab-kemoko-rig.js?v=282'),import('./lab-kemoko-wardrobe.js?v=253'),import('./lab-kemoko-body.js?v=259'),
       makeModelLoader(T,GLTFLoader).parseAsync(await (await loadAsset('./kemoko.glb?v=230')).arrayBuffer(),'')
     ]);
     if(pairAborted||labContextLost)return;
@@ -27582,7 +27601,7 @@ if(pairDriver){
     labPair=createLabPairHost({main:pairAPI,rig,wardrobe,mainUI:{camera:button,note:$('pairActionNote'),destination:$('destination')},frame,driverFrameMs:labMobileQuality?30:0});
     window.__lab230Host=labPair;
     window.__lab230Ready=api=>{if(pairAborted||!labPair)return;labPair.onChild(api);duetAvailable();clearTimeout(pairTimeout);delete window.__lab230Ready;delete window.__lab230LeilaBind;};
-    frame.src=location.pathname+'?kemoko-driver=1&v=281';
+    frame.src=location.pathname+'?kemoko-driver=1&v=282';
     document.body.appendChild(frame);
   };
   startPairAfterDraw=()=>{
@@ -27594,7 +27613,7 @@ if(pairDriver){
   $('pairCamera').hidden=true;
   const note=$('pairActionNote'), back=document.createElement('a'), next=new URL(location.href);
   next.searchParams.delete('solo');
-  next.searchParams.set('v','281');
+  next.searchParams.set('v','282');
   back.href=next.href;back.textContent='ふたり表示に戻す';back.style.color='inherit';
   note.textContent='復旧モード：レイラだけ表示中。 ';note.append(back);
 }

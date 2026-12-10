@@ -597,6 +597,11 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       setModelRotation(key,q().setFromAxisAngle(across,angle).multiply(base));
       for(const [name,rotation] of core)setModelRotation(name,rotation);
     }
+    // .112 lies on the established elbow support line in rendered stage
+    // space. The rig is solved before the host applies the .24 tail offset.
+    const mark=floor.origin.clone().add(v().set(Math.sin(floor.yaw),0,Math.cos(floor.yaw)).multiplyScalar(.352)).applyMatrix4(invRoot);
+    const shift=heading.clone().multiplyScalar(mark.sub(shoulder()).dot(heading)*w);
+    moveHip(hipsDelta.clone().add(shift));
   }
   function cozyElbows(floor){
     const weight=floor.weight,up=v().set(0,1,0);
@@ -616,6 +621,29 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       const rise=T.MathUtils.clamp(g+groundHeight(a.points.hand,palm,.004)-plant.y,-reach*.85,reach*.85);
       const wrist=plant.clone().addScaledVector(fingers,Math.sqrt(reach*reach-rise*rise));
       wrist.y+=rise;
+      const pad=floor.paws[label==='Left'?0:1];
+      if(pad){
+        const normal=pad.normal.clone().transformDirection(invRoot);
+        const point=pad.point.clone().applyMatrix4(invRoot).addScaledVector(heading,.24*weight);
+        // The supported elbow is fixed. Find the wrist on its reach sphere
+        // with the palm center touching the coat. Flip neither wrist nor elbow
+        // as the fur rolls: use the tangent branch pointing toward the head.
+        const span=.043, palmCenter=point.clone().addScaledVector(normal,.018);
+        const toPaw=palmCenter.clone().sub(plant);
+        const finger=toPaw.clone().addScaledVector(normal,-toPaw.dot(normal));
+        const along=finger.length();
+        if(along>.001){
+          finger.divideScalar(along);
+          const turn=T.MathUtils.clamp((toPaw.lengthSq()+span*span-reach*reach)/(2*span*along),-1,1);
+          const cross=v().crossVectors(normal,finger).normalize();
+          if(a.sign>0)cross.negate();
+          finger.multiplyScalar(turn).addScaledVector(cross,Math.sqrt(Math.max(0,1-turn*turn))).normalize();
+        }else finger.copy(heading).addScaledVector(normal,-heading.dot(normal)).normalize();
+        const press=q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(normal,finger),normal,finger)).multiply(a.handBasis);
+        const target=palmCenter.addScaledVector(finger,-span);
+        wrist.lerp(target,weight);
+        palm.slerp(press,weight);
+      }
       align(arm,'upper'+k,plant.clone().sub(pos),weight);
       align(elbow,'elbow'+k,wrist.sub(localPoint(bones[elbow],v())),weight);
       setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),weight));
