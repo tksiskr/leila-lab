@@ -425,6 +425,31 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),weight));
     }
   }
+  function settleFrontFloor(floor){
+    // Kemoko is on her back with her head opposite the stage heading.
+    const towardHead=v().set(-Math.sin(floor.yaw),0,-Math.cos(floor.yaw)).transformDirection(invRoot);
+    const side=v().crossVectors(v().set(0,1,0),towardHead).normalize();
+    for(const [label,k] of sides){
+      const hip=label+'UpLeg',knee=label+'Leg',ankle=label+'Foot';
+      const hi=localPoint(bones[hip],v()), oldKnee=localPoint(bones[knee],v()), oldFoot=localPoint(bones[ankle],v());
+      const footRotation=bones[ankle].getWorldQuaternion(q()).premultiply(root.getWorldQuaternion(q()).invert());
+      const thigh=oldKnee.clone().sub(hi),upper=legs[label].upper,lower=legs[label].lower;
+      const along=thigh.dot(towardHead)+.10*floor.weight;
+      const across=thigh.dot(side);
+      const kneeY=Math.sqrt(Math.max(0,upper*upper-along*along-across*across));
+      const target=hi.clone().addScaledVector(towardHead,along).addScaledVector(side,across);
+      target.y+=kneeY;
+      // Keep the ankle on the same floor plane and choose the point on the
+      // shin arc that lets the heel follow, rather than stretching the leg.
+      const lateral=oldFoot.clone().sub(target).dot(side), vertical=oldFoot.y-target.y;
+      const h=Math.sqrt(Math.max(0,lower*lower-vertical*vertical-lateral*lateral));
+      const foot=target.clone().addScaledVector(side,lateral).addScaledVector(towardHead,-h);
+      foot.y=oldFoot.y;
+      align(hip,'thigh'+k,target.clone().sub(hi));
+      align(knee,'knee'+k,foot.sub(target));
+      setModelRotation(ankle,footRotation);
+    }
+  }
   function sync(actorRoot,driverGroups=groups,dt=1/60,rearFloor=null){
     syncUpperPose(actorRoot,driverGroups);
     matchArms();
@@ -445,7 +470,8 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     for(const [label,k] of sides)solveChain(label+'UpLeg',label+'Leg',label+'Foot',
       'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label]);
-    if(rearFloor)settleRearFloor(rearFloor);
+    if(rearFloor?.mode==='front')settleFrontFloor(rearFloor);
+    else if(rearFloor)settleRearFloor(rearFloor);
 
     dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
     seconds+=dt;
