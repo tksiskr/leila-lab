@@ -209,7 +209,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     b.position.copy(targetRestHipLocal).add(delta.copy(offset).applyQuaternion(worldQ).applyQuaternion(pQ));
     b.updateMatrix();
   }
-  function solveChain(firstBone,midBone,tipBone,sourceFirst,sourceMid,sourceTip,target,lengths,arm=false){
+  function solveChain(firstBone,midBone,tipBone,sourceFirst,sourceMid,sourceTip,target,lengths,arm=false,support=null){
     localPoint(bones[firstBone],oldP);
     axis.subVectors(target,oldP);
     let dist=axis.length();
@@ -231,7 +231,20 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     bend.normalize();
     const f=(dist*dist+a*a-b*b)/(2*dist);
-    elbow.copy(oldP).addScaledVector(axis,f).addScaledVector(bend,Math.sqrt(Math.max(0,a*a-f*f)));
+    const radius=Math.sqrt(Math.max(0,a*a-f*f));
+    elbow.copy(oldP).addScaledVector(axis,f);
+    if(support&&radius>1e-6){
+      const vertical=v().set(0,1,0).addScaledVector(axis,-axis.y);
+      const extent=vertical.length();
+      if(extent>1e-4){
+        vertical.divideScalar(extent);
+        const opening=v().crossVectors(axis,vertical).normalize();
+        if(opening.dot(support.side)<0)opening.negate();
+        const h=T.MathUtils.clamp((support.y-elbow.y)/(radius*extent),-.995,.995);
+        bend.lerp(vertical.multiplyScalar(h).addScaledVector(opening,Math.sqrt(1-h*h)),support.weight).normalize();
+      }
+    }
+    elbow.addScaledVector(bend,radius);
     solverTip.copy(oldP).addScaledVector(axis,dist);
     // Save the wanted bend before the inter-joint matrix updates.
     curr.subVectors(elbow,oldP);
@@ -324,7 +337,90 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     return {point:cheekHead.localToWorld(point), outward:cheekFront.clone().applyQuaternion(headQ),
       down:cheekDown.clone().applyQuaternion(headQ)};
   }
-  function sync(actorRoot,driverGroups=groups,dt=1/60){
+  // Calibrate the actual paws/palms; the proxy's foot sole and wrist height
+  // are not suitable for Kemoko when the ankles and forearms are on the floor.
+  const rearLimbs=Object.fromEntries(sides.map(([label,k])=>{
+    const sign=k==='P'?1:-1, hand=bones[label+'Hand'],foot=bones[label+'Foot'];
+    const bindHand=rest[label+'Hand'].p, bindFoot=rest[label+'Foot'].p;
+    const getBone=n=>bones[label+n].getWorldPosition(v());
+    const finger=getBone('HandMiddle2').sub(bindHand).normalize();
+    const side=getBone('HandIndex2').sub(getBone('HandPinky2'));
+    const palmUp=v().crossVectors(finger,side).normalize();
+    if(palmUp.x*sign<0)palmUp.negate();
+    const bindBasis=new T.Matrix4().makeBasis(v().crossVectors(palmUp,finger),palmUp,finger);
+    const handBasis=q().setFromRotationMatrix(bindBasis).invert();
+    const points={hand:[],foot:[]};
+    for(const mesh of rearBody){
+      const geo=mesh.geometry, bones=mesh.skeleton.bones;
+      const handIds=new Set(),footIds=new Set();
+      bones.forEach((b,i)=>{
+        const k=b.name.replace(/^mixamorig\W*/i,'');
+        if(k.startsWith(label+'Hand'))handIds.add(i);
+        if(k===label+'Foot'||k.startsWith(label+'Toe'))footIds.add(i);
+      });
+      const a=geo.attributes, p=v();
+      for(let i=0;i<a.position.count;i++){
+        let hw=0, fw=0;
+        for(let j=0;j<4;j++){
+          const id=a.skinIndex.getComponent(i,j),w=a.skinWeight.getComponent(i,j);
+          if(handIds.has(id))hw+=w;
+          if(footIds.has(id))fw+=w;
+        }
+        if(hw<.9&&fw<.8)continue;
+        p.fromBufferAttribute(a.position,i).applyMatrix4(mesh.matrixWorld);
+        if(hw>=.9)points.hand.push(p.clone().sub(bindHand));
+        else if(p.z>bindFoot.z+.040)points.foot.push(p.clone().sub(bindFoot));
+      }
+    }
+    return [label,{sign,hand,foot,handBasis,points}];
+  }));
+  function groundHeight(points, rotation, clearance){
+    let y=Infinity;
+    const p=v();
+    for(const pt of points)y=Math.min(y,p.copy(pt).applyQuaternion(rotation).y);
+    return Number.isFinite(y)?clearance-y:.026;
+  }
+  function settleRearFloor(floor){
+    const weight=floor.weight,up=v().set(0,1,0);
+    const heading=v().set(Math.sin(floor.yaw),0,Math.cos(floor.yaw)).transformDirection(invRoot);
+    const across=v().crossVectors(up,heading).normalize();
+    const ground=root.worldToLocal(v().set(root.position.x,floor.y,root.position.z)).y;
+    const floorYaw=Math.atan2(heading.x,heading.z);
+    for(const [label,k] of sides){
+      const aim=rearLimbs[label],arm=label+'Arm',elbow=label+'ForeArm',hand=label+'Hand',foot=label+'Foot';
+      const wrist=localPoint(aim.hand,v());
+      const oldWrist=wrist.clone();
+      const footFlat=q().setFromEuler(new T.Euler(2.46,floorYaw,0,'YXZ'));
+      const ankle=localPoint(aim.foot,v());
+      ankle.y=T.MathUtils.lerp(ankle.y,ground+Math.max(.013,groundHeight(aim.points.foot,footFlat,.005)),weight);
+      solveChain(label+'UpLeg',label+'Leg',foot,'thigh'+k,'knee'+k,'foot'+k,ankle,legs[label]);
+      setModelRotation(foot,fromSource(foot,'foot'+k)
+        .slerp(footFlat.multiply(rest[foot].q),weight));
+
+      const support={side:across.clone().multiplyScalar(aim.sign),y:ground+.027,weight};
+      const palm=q();
+      function flatPalm(){
+        const direction=wrist.clone().sub(localPoint(bones[elbow],v()));
+        direction.y=0;
+        if(direction.lengthSq()<.00001)direction.copy(heading);
+        direction.normalize();
+        // Avoid crossed fingertips when the elbows are well outside the ribs.
+        const swing=T.MathUtils.clamp(Math.atan2(direction.dot(across),direction.dot(heading)),-.60,.60);
+        direction.copy(heading).multiplyScalar(Math.cos(swing)).addScaledVector(across,Math.sin(swing));
+        palm.setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,direction),up,direction)).multiply(aim.handBasis);
+      }
+      // Preserve the horizontal wrist target; choose elbow on the outward
+      // arc and take the forearm heading as the palm's heading.
+      for(let pass=0;pass<2;pass++){
+        flatPalm();
+        wrist.y=T.MathUtils.lerp(oldWrist.y,ground+groundHeight(aim.points.hand,palm,.004),weight);
+        solveChain(arm,elbow,hand,'upper'+k,'elbow'+k,'hand'+k,wrist,hands[label],true,support);
+      }
+      flatPalm();
+      setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),weight));
+    }
+  }
+  function sync(actorRoot,driverGroups=groups,dt=1/60,rearFloor=null){
     syncUpperPose(actorRoot,driverGroups);
     matchArms();
     for(const [label,k] of sides) {
@@ -344,6 +440,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     }
     for(const [label,k] of sides)solveChain(label+'UpLeg',label+'Leg',label+'Foot',
       'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label]);
+    if(rearFloor)settleRearFloor(rearFloor);
 
     dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
     seconds+=dt;

@@ -293,7 +293,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     }else if(one!==undefined)lastLight=one;
     read('layla',t);read('kemoko',t);
     const active=states[control.cameraActor];
-    rig.sync(child.root,child.groups,dt);
+    rig.sync(child.root,child.groups,dt,child.rearFloorContact?.());
     wardrobe.setBath?.(child.isBath());
     // Synchronize the wardrobe choreography with the actor's independent
     // selector, not with the other actor's wardrobe.
