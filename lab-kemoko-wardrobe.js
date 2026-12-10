@@ -1,4 +1,4 @@
-import {rearPanel} from './lab-kemoko-rear-panel.js?v=251';
+import {rearPanel} from './lab-kemoko-rear-panel.js?v=252';
 import {kemokoSurfaceOff} from './lab-kemoko-surface-off.js?v=250';
 import {kemokoRootOff} from './lab-kemoko-root-off.js?v=248';
 import {teeFit,teePattern} from './lab-kemoko-fit.js?v=238';
@@ -324,9 +324,9 @@ function makeShield(T,mesh){
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       vec3 rootBaseNormal=normal;
       #include <normal_fragment_maps>
-      normal=normalize(mix(normal,rootBaseNormal,rootMix));`);
+      normal=rootMix>=0.9999 ? rootBaseNormal : normalize(mix(normal,rootBaseNormal,rootMix));`);
   };
-  mat.customProgramCacheKey=()=>key+(repairSurface?'-kemoko-wear-250-surface':'-kemoko-wear-3');
+  mat.customProgramCacheKey=()=>key+(repairSurface?'-kemoko-wear-252-surface':'-kemoko-wear-3');
   mesh.material=mat;
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
   depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-wardrobe-depth-3';mesh.customDepthMaterial=depth;
@@ -401,10 +401,27 @@ function makeShield(T,mesh){
       const d=1/(Math.hypot(x,y,z)||1);a.normal.setXYZ(n,x*d,y*d,z*d);
     }
     const sRGB=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+    // Feather the surrounding fur onto the new panel. The joining edge
+    // has full coverage so the deleted UV island cannot show through.
+    const fur=read(rearPanel.fur);
+    for(let i=0;i<fur.byteLength;i+=6){
+      const n=fur.getUint16(i,true), t=fur.getUint8(i+5)/255;
+      const rgba=a.kemokoRootColor, rm=a.kemokoRootRM.array;
+      const old=rgba.getW(n)*(1-t), cov=t+old;
+      rgba.setXYZW(n,
+        (rgba.getX(n)*old+sRGB(fur.getUint8(i+2)/255)*t)/cov,
+        (rgba.getY(n)*old+sRGB(fur.getUint8(i+3)/255)*t)/cov,
+        (rgba.getZ(n)*old+sRGB(fur.getUint8(i+4)/255)*t)/cov,cov);
+      rm[2*n]=Math.round((rm[2*n]*old+209*t)/cov);
+      rm[2*n+1]=Math.round((rm[2*n+1]*old+10*t)/cov);
+    }
     for(let i=0;i<added;i++){
       const k=20*i,n=p.count+i;
       a.position.setXYZ(n,verts.getInt16(k,true)*.000025,verts.getInt16(k+2,true)*.000025,verts.getInt16(k+4,true)*.000025);
       a.normal.setXYZ(n,verts.getInt8(k+6)/120,verts.getInt8(k+7)/120,verts.getInt8(k+8)/120);
+      // Nondegenerate fallback UVs keep normal-map derivatives defined.
+      // The rendered fur on these vertices is always the reconstructed color.
+      a.uv.setXY(n,.50+a.position.getX(n)*2,.50+(a.position.getY(n)-.539)*2);
       const sum=Math.max(1,[13,14,15,16].reduce((s,j)=>s+verts.getUint8(k+j),0));
       for(let j=0;j<4;j++){
         a.skinIndex.setComponent(n,j,verts.getUint8(k+9+j));
