@@ -1,3 +1,4 @@
+import {rearPanel} from './lab-kemoko-rear-panel.js?v=251';
 import {kemokoSurfaceOff} from './lab-kemoko-surface-off.js?v=250';
 import {kemokoRootOff} from './lab-kemoko-root-off.js?v=248';
 import {teeFit,teePattern} from './lab-kemoko-fit.js?v=238';
@@ -59,12 +60,12 @@ function remapBone(b,groups){
 }
 // Trace the cleaned body in horizontal sections. Give each leg its own
 // center and contour, and use a shared pelvis contour for the sewn waistband.
-function lowerProfile(T,meshes,bindToActor,bones){
+function lowerProfile(T,meshes,bindToActor,bones,fitGeometry){
   const lo=.068,step=.008,count=72,A=48,cx=bones.Hips.x;
   const dir=Array.from({length:A},(_,i)=>[Math.sin(i*2*Math.PI/A),Math.cos(i*2*Math.PI/A)]);
   const cloud=Array.from({length:count},()=>[]),Q=new T.Vector3();
   for(const m of meshes){
-    const p=m.geometry.attributes.position,w=m.geometry.attributes.skinWeight,j=m.geometry.attributes.skinIndex;
+    const a=fitGeometry.get(m).attributes,p=a.position,w=a.skinWeight,j=a.skinIndex;
     const exclude=m.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck|Shoulder/.test(b.name));
     const mx=bindToActor.get(m);
     for(let k=0;k<p.count;k++){
@@ -195,13 +196,13 @@ function torsoProfile(T,meshes,toActor,hips){
 }
 // Project the sewn upper edge onto the real pelvic surface. The broad cage
 // used to keep a moving leg inside a skirt is deliberately NOT a waistband.
-function waistSurface(T,meshes,bindToActor,hips){
+function waistSurface(T,meshes,bindToActor,hips,fitGeometry){
   const lo=.525,hi=.652,step=.004,cx=hips.x,cz=hips.z+.012;
   const bins=Array.from({length:Math.ceil((hi-lo)/step)+1},()=>[]);
   const tmp=new T.Vector3();
   const ray=new T.Ray(),hit=new T.Vector3(),bary=new T.Vector3();
   for(const mesh of meshes){
-    const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
+    const g=fitGeometry.get(mesh),p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
     const excluded=mesh.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck/.test(b.name));
     const bind=bindToActor.get(mesh);
     const verts=Array.from({length:p.count},(_,i)=>{
@@ -241,6 +242,7 @@ function waistSurface(T,meshes,bindToActor,hips){
   };
 }
 function makeShield(T,mesh){
+  const originalGeometry=mesh.geometry;
   const p=mesh.geometry.getAttribute('position'), j=mesh.geometry.getAttribute('skinIndex'), w=mesh.geometry.getAttribute('skinWeight'), info=new Float32Array(p.count*4);
   for(let n=0;n<p.count;n++){
     let tail=0,arms=0,hair=0;
@@ -374,18 +376,63 @@ function makeShield(T,mesh){
     }
     return {position,normals,joints,weights};
   }
+  function offGeometry(){
+    const g=new T.BufferGeometry(), attrs=smoothRump();
+    const read=x=>new DataView(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
+    const omit=read(rearPanel.removed), verts=read(rearPanel.vertices), faces=read(rearPanel.triangles);
+    const added=verts.byteLength/20, count=p.count+added;
+    function expand(attr){
+      const a=new attr.array.constructor(count*attr.itemSize);
+      a.set(attr.array);
+      return new T.BufferAttribute(a,attr.itemSize,attr.normalized);
+    }
+    for(const [key,attr] of Object.entries(originalGeometry.attributes))g.setAttribute(key,expand(attr));
+    for(const [key,attr] of Object.entries({position:attrs.position,normal:attrs.normals,skinIndex:attrs.joints,skinWeight:attrs.weights}))g.setAttribute(key,expand(attr));
+    for(const [key,v] of Object.entries(originalGeometry.morphAttributes))g.morphAttributes[key]=v.map(expand);
+    g.morphTargetsRelative=originalGeometry.morphTargetsRelative;
+    const a=g.attributes;
+    const rim=read(rearPanel.rim);
+    for(let i=0;i<rim.byteLength;i+=10){
+      const n=rim.getUint16(i,true), t=rim.getUint8(i+7)/255;
+      a.position.setZ(n,a.position.getZ(n)+rim.getInt16(i+2,true)*.000002);
+      const x=T.MathUtils.lerp(a.normal.getX(n),rim.getInt8(i+4)/120,t);
+      const y=T.MathUtils.lerp(a.normal.getY(n),rim.getInt8(i+5)/120,t);
+      const z=T.MathUtils.lerp(a.normal.getZ(n),rim.getInt8(i+6)/120,t);
+      const d=1/(Math.hypot(x,y,z)||1);a.normal.setXYZ(n,x*d,y*d,z*d);
+    }
+    const sRGB=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+    for(let i=0;i<added;i++){
+      const k=20*i,n=p.count+i;
+      a.position.setXYZ(n,verts.getInt16(k,true)*.000025,verts.getInt16(k+2,true)*.000025,verts.getInt16(k+4,true)*.000025);
+      a.normal.setXYZ(n,verts.getInt8(k+6)/120,verts.getInt8(k+7)/120,verts.getInt8(k+8)/120);
+      const sum=Math.max(1,[13,14,15,16].reduce((s,j)=>s+verts.getUint8(k+j),0));
+      for(let j=0;j<4;j++){
+        a.skinIndex.setComponent(n,j,verts.getUint8(k+9+j));
+        a.skinWeight.setComponent(n,j,verts.getUint8(k+13+j)/sum);
+      }
+      a.kemokoRestCloth.setXYZW(n,a.position.getY(n),0,0,0);
+      a.kemokoRootColor.setXYZW(n,sRGB(verts.getUint8(k+17)/255),sRGB(verts.getUint8(k+18)/255),sRGB(verts.getUint8(k+19)/255),1);
+      a.kemokoRootRM.array[2*n]=209;a.kemokoRootRM.array[2*n+1]=10;
+    }
+    const index=new Uint16Array(withoutTail.count-omit.byteLength/2*3+faces.byteLength/2);
+    let k=0,skip=0;
+    for(let i=0;i<withoutTail.count;i+=3){
+      if(skip<omit.byteLength&&i/3===omit.getUint16(skip,true)){skip+=2;continue;}
+      index[k++]=withoutTail.getX(i);index[k++]=withoutTail.getX(i+1);index[k++]=withoutTail.getX(i+2);
+    }
+    for(let i=0;i<faces.byteLength;i+=2)index[k++]=faces.getUint16(i,true);
+    if(k!==index.length)throw Error('Kemoko replacement panel indices do not fit the model');
+    g.setIndex(new T.BufferAttribute(index,1));
+    g.computeBoundingBox();g.computeBoundingSphere();
+    return g;
+  }
   return {uniform,top,origin,relax,setTail(on){
-    mesh.geometry.setIndex(on?whole:withoutTail);
-    // The original rump also retained a deformed strip from the old graft.
-    // Only the no-tail silhouette uses the corrected body surface.
-    if(!repairSurface||!normal)return;
+    if(!repairSurface||!normal){ originalGeometry.setIndex(on?whole:withoutTail);return; }
     noTail.value=on?0:1;
-    if(!on)rootOff??=smoothRump();
-    mesh.geometry.setAttribute('position',on?p:rootOff.position);
-    mesh.geometry.setAttribute('normal',on?normal:rootOff.normals);
-    mesh.geometry.setAttribute('skinIndex',on?j:rootOff.joints);
-    mesh.geometry.setAttribute('skinWeight',on?w:rootOff.weights);
+    if(!on)rootOff??=offGeometry();
+    mesh.geometry=on?originalGeometry:rootOff;
   }};
+
 }
 export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=[],selects={},storage=globalThis.localStorage}){
   const V=(...a)=>new T.Vector3(...a);
@@ -408,13 +455,15 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   const bindToActor=new Map(body.map(mesh=>[mesh,new T.Matrix4().multiplyMatrices(toActor,mesh.matrixWorld)]));
   const sourceMatrices={}, fitCache=new Map();
   const sourceRoot=laylaGroups.pelvis.parent;
+  // Cloth fit probes must have stable vertex IDs across the visibility toggle.
+  const fitGeometry=new Map(body.map(mesh=>[mesh,mesh.geometry]));
   const bodies=body.map(mesh=>makeShield(T,mesh));
 
   let pantsProfile;
-  const traceLower=(...args)=>(pantsProfile??=lowerProfile(T,body,bindToActor,world))(...args);
+  const traceLower=(...args)=>(pantsProfile??=lowerProfile(T,body,bindToActor,world,fitGeometry))(...args);
   const fitTorso=torsoProfile(T,body,toActor,origin);
   let waist;
-  const sampleWaist=(...key)=>(waist??=waistSurface(T,body,bindToActor,origin))(...key);
+  const sampleWaist=(...key)=>(waist??=waistSurface(T,body,bindToActor,origin,fitGeometry))(...key);
   const tailSwitch=selects.tail;
   // The repaired stem is a separate GLB primitive, pinned partly to the
   // pelvis at the attachment. Bone-weight clipping only covers the distal
@@ -836,7 +885,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   let skirtCage;
   function skirtSamples(){
     return skirtCage??=body.map(mesh=>{
-      const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
+      const g=fitGeometry.get(mesh),p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
       const ignored=mesh.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck|Shoulder/.test(b.name));
       const bindMesh=bindToActor.get(mesh),tmp=V(),cells=new Map();
       const perSide=(v)=>{
