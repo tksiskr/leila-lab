@@ -335,7 +335,8 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
     const i=Math.min(1,Math.floor(sample));
     const headQ=cheekHead.getWorldQuaternion(q()), point=cheeks[i].clone().lerp(cheeks[i+1],sample-i);
     return {point:cheekHead.localToWorld(point), outward:cheekFront.clone().applyQuaternion(headQ),
-      down:cheekDown.clone().applyQuaternion(headQ)};
+      down:cheekDown.clone().applyQuaternion(headQ),
+      hips:bones.Hips.getWorldPosition(v()),sternum:bones.Spine2.getWorldPosition(v())};
   }
   // Calibrate the actual paws/palms; the proxy's foot sole and wrist height
   // are not suitable for Kemoko when the ankles and forearms are on the floor.
