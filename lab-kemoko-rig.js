@@ -693,8 +693,16 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
         const n=(gap-(L.x-R.x))*.5;L.x+=n;R.x-=n;
       }
     }
-    for(const [label,k] of sides)solveChain(label+'UpLeg',label+'Leg',label+'Foot',
-      'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label]);
+    for(const [label,k] of sides){
+      const edge=rearFloor?.mode==='bedEdge'?rearFloor:null;
+      // Open the knee across the bed edge about the hip-to-ankle line,
+      // keeping the foot target and both bone lengths unchanged.
+      const support=edge?{turn:.10*2*Math.PI*edge.weight,
+        inward:v().set(Math.cos(edge.yaw),0,-Math.sin(edge.yaw)).transformDirection(invRoot)
+          .multiplyScalar(k==='P'?1:-1)}:null;
+      solveChain(label+'UpLeg',label+'Leg',label+'Foot',
+        'thigh'+k,'knee'+k,'foot'+k,footTargets[label],legs[label],false,support);
+    }
     if(rearFloor?.mode==='front'){
       settleFrontFloor(rearFloor);restHandsOnPaws(rearFloor);
       // Visual dodge only: faceContact still samples the original head pose
@@ -707,7 +715,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       }
     }
     else if(rearFloor?.mode==='cozy')cozyElbows(rearFloor);
-    else if(rearFloor)settleRearFloor(rearFloor);
+    else if(rearFloor&&rearFloor.mode!=='bedEdge')settleRearFloor(rearFloor);
 
     dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
     seconds+=dt;
