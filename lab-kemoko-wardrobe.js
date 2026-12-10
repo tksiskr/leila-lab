@@ -57,14 +57,14 @@ function remapBone(b,groups){
 }
 // Trace the cleaned body in horizontal sections. Give each leg its own
 // center and contour, and use a shared pelvis contour for the sewn waistband.
-function lowerProfile(T,meshes,toActor,bones){
+function lowerProfile(T,meshes,bindToActor,bones){
   const lo=.068,step=.008,count=72,A=48,cx=bones.Hips.x;
   const dir=Array.from({length:A},(_,i)=>[Math.sin(i*2*Math.PI/A),Math.cos(i*2*Math.PI/A)]);
   const cloud=Array.from({length:count},()=>[]),Q=new T.Vector3();
   for(const m of meshes){
     const p=m.geometry.attributes.position,w=m.geometry.attributes.skinWeight,j=m.geometry.attributes.skinIndex;
     const exclude=m.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck|Shoulder/.test(b.name));
-    const mx=new T.Matrix4().multiplyMatrices(toActor,m.matrixWorld);
+    const mx=bindToActor.get(m);
     for(let k=0;k<p.count;k++){
       Q.fromBufferAttribute(p,k).applyMatrix4(mx);
       if(Q.y<lo-.012||Q.y>lo+step*(count-1)+.012)continue;
@@ -193,7 +193,7 @@ function torsoProfile(T,meshes,toActor,hips){
 }
 // Project the sewn upper edge onto the real pelvic surface. The broad cage
 // used to keep a moving leg inside a skirt is deliberately NOT a waistband.
-function waistSurface(T,meshes,toActor,hips){
+function waistSurface(T,meshes,bindToActor,hips){
   const lo=.525,hi=.652,step=.004,cx=hips.x,cz=hips.z+.012;
   const bins=Array.from({length:Math.ceil((hi-lo)/step)+1},()=>[]);
   const tmp=new T.Vector3();
@@ -201,7 +201,7 @@ function waistSurface(T,meshes,toActor,hips){
   for(const mesh of meshes){
     const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
     const excluded=mesh.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck/.test(b.name));
-    const bind=new T.Matrix4().multiplyMatrices(toActor,mesh.matrixWorld);
+    const bind=bindToActor.get(mesh);
     const verts=Array.from({length:p.count},(_,i)=>{
       tmp.fromBufferAttribute(p,i).applyMatrix4(bind);
       if(tmp.y<lo-.013||tmp.y>hi+.018||Math.abs(tmp.x-cx)>.124)return null;
@@ -300,15 +300,18 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   }
   for(const n of ['Hips','Spine','Spine2','LeftArm','LeftForeArm','RightArm','RightForeArm','LeftUpLeg','LeftLeg','RightUpLeg','RightLeg'])if(index[n]===undefined)throw new Error('Missing Kemoko joint: '+n);
   const origin=world.Hips;
+  // Snapshot rest-space transforms for the lazily opened wardrobe. An item
+  // first worn across the room uses the same pattern as at startup.
+  const bindToActor=new Map(body.map(mesh=>[mesh,new T.Matrix4().multiplyMatrices(toActor,mesh.matrixWorld)]));
   const sourceMatrices={}, fitCache=new Map();
   const sourceRoot=laylaGroups.pelvis.parent;
   const bodies=body.map(mesh=>makeShield(T,mesh));
 
   let pantsProfile;
-  const traceLower=(...args)=>(pantsProfile??=lowerProfile(T,body,toActor,world))(...args);
+  const traceLower=(...args)=>(pantsProfile??=lowerProfile(T,body,bindToActor,world))(...args);
   const fitTorso=torsoProfile(T,body,toActor,origin);
   let waist;
-  const sampleWaist=(...key)=>(waist??=waistSurface(T,body,toActor,origin))(...key);
+  const sampleWaist=(...key)=>(waist??=waistSurface(T,body,bindToActor,origin))(...key);
   const tailSwitch=selects.tail;
   let tailShown=true;
   try{tailShown=storage?.getItem(storageKey+'.tail')!=='off';}catch{}
@@ -593,7 +596,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     return skirtCage??=body.map(mesh=>{
       const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight;
       const ignored=mesh.skeleton.bones.map(b=>/Tail|Arm|Hand|Head|Neck|Shoulder/.test(b.name));
-      const bindMesh=new T.Matrix4().multiplyMatrices(toActor,mesh.matrixWorld),tmp=V(),cells=new Map();
+      const bindMesh=bindToActor.get(mesh),tmp=V(),cells=new Map();
       const perSide=(v)=>{
         const side=v.x<origin.x?'Right':'Left',leg=world[side+'UpLeg'],foot=world[side+'Foot'];
         const t=smooth(v.y,foot.y,leg.y);
@@ -754,6 +757,10 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
       // Keep the contact solve in the same hip-local coordinates as the cloth.
       const tilt=.39*smooth(forward,.30,.94);
       for(const {mesh,points,posed:dest} of picked){
+        // The host updates bone/world matrices before rendering, which does
+        // NOT refresh Three's attached skin-bind inverse. CPU skin samples
+        // must use the current mesh transform, not the previous drawn frame.
+        mesh.bindMatrixInverse.copy(mesh.bindMode==='attached'?mesh.matrixWorld:mesh.bindMatrix).invert();
         modelToHip.multiplyMatrices(hipInner,actorInverse).multiply(mesh.matrixWorld);
         for(let i=0;i<points.length;i++)mesh.getVertexPosition(points[i].i,dest[i]).applyMatrix4(modelToHip);
       }
