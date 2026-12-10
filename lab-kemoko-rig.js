@@ -575,9 +575,56 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),w));
     }
   }
+  function cozyShoulders(floor){
+    const w=floor.weight, height=root.worldToLocal(v().set(root.position.x,floor.y,root.position.z)).y;
+    const heading=v().set(Math.sin(floor.yaw),0,Math.cos(floor.yaw)).transformDirection(invRoot);
+    const across=v().crossVectors(v().set(0,1,0),heading).normalize();
+    const rootInverse=root.getWorldQuaternion(q()).invert();
+    const core=['Spine2','Neck','Head'].map(name=>[name,rootInverse.clone().multiply(bones[name].getWorldQuaternion(q()))]);
+    const shoulder=()=>localPoint(bones.LeftArm,v()).add(localPoint(bones.RightArm,v())).multiplyScalar(.5);
+    const elbowHeight=height+.027;
+    const initial=shoulder().y;
+    const wanted=T.MathUtils.lerp(initial,elbowHeight+Math.min(hands.Left.upper,hands.Right.upper)-.001,w);
+    // Bend the back instead of translating the shoulder joints. Restore their
+    // upper-body orientation so the look / rub beats still play as before.
+    for(const key of ['Spine','Spine1','Spine','Spine1','Spine','Spine1']){
+      if(Math.abs(wanted-shoulder().y)<.0006)break;
+      const joint=bones[key], from=shoulder().sub(localPoint(joint,v()));
+      const slope=v().crossVectors(across,from).y;
+      if(Math.abs(slope)<.020)continue;
+      const angle=T.MathUtils.clamp((wanted-shoulder().y)/slope,-.46*w,.46*w);
+      const base=rootInverse.clone().multiply(joint.getWorldQuaternion(q()));
+      setModelRotation(key,q().setFromAxisAngle(across,angle).multiply(base));
+      for(const [name,rotation] of core)setModelRotation(name,rotation);
+    }
+  }
+  function cozyElbows(floor){
+    const weight=floor.weight,up=v().set(0,1,0);
+    const g=root.worldToLocal(v().set(root.position.x,floor.y,root.position.z)).y;
+    const heading=v().set(Math.sin(floor.yaw),0,Math.cos(floor.yaw)).transformDirection(invRoot);
+    const across=v().crossVectors(up,heading).normalize();
+    for(const [label,k] of sides){
+      const a=rearLimbs[label], arm=label+'Arm',elbow=label+'ForeArm',hand=label+'Hand';
+      const pos=localPoint(bones[arm],v()), width=hands[label].upper;
+      const down=T.MathUtils.clamp(pos.y-g-.027,.005,width);
+      const toward=v().copy(across).multiplyScalar(a.sign).multiplyScalar(.62).addScaledVector(heading,-.78).normalize();
+      const plant=pos.clone().addScaledVector(toward,Math.sqrt(Math.max(0,width*width-down*down)));
+      plant.y-=down;
+      const fingers=heading.clone().addScaledVector(across,a.sign*.12).normalize();
+      const palm=q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,fingers),up,fingers)).multiply(a.handBasis);
+      const reach=hands[label].lower;
+      const rise=T.MathUtils.clamp(g+groundHeight(a.points.hand,palm,.004)-plant.y,-reach*.85,reach*.85);
+      const wrist=plant.clone().addScaledVector(fingers,Math.sqrt(reach*reach-rise*rise));
+      wrist.y+=rise;
+      align(arm,'upper'+k,plant.clone().sub(pos),weight);
+      align(elbow,'elbow'+k,wrist.sub(localPoint(bones[elbow],v())),weight);
+      setModelRotation(hand,fromSource(hand,'hand'+k).slerp(palm.multiply(rest[hand].q),weight));
+    }
+  }
   function sync(actorRoot,driverGroups=groups,dt=1/60,rearFloor=null){
     syncUpperPose(actorRoot,driverGroups);
     if(rearFloor?.mode==='front')bridgeFrontUpper(rearFloor);
+    if(rearFloor?.mode==='cozy')cozyShoulders(rearFloor);
     matchArms();
     for(const [label,k] of sides) {
       footTargets[label].copy(frame['foot'+k].p);
@@ -607,6 +654,7 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
         setModelRotation('Head',q().setFromAxisAngle(tilt,.29*dodge).multiply(head));
       }
     }
+    else if(rearFloor?.mode==='cozy')cozyElbows(rearFloor);
     else if(rearFloor)settleRearFloor(rearFloor);
 
     dt=T.MathUtils.clamp(Number(dt)||1/60,1/250,.05);
