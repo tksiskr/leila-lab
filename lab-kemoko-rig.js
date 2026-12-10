@@ -529,6 +529,19 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       // goes into the knee, with the two bone lengths and heel fixed.
       const foot=oldFoot.lerp(planted,floor.weight);
       solveChain(hip,knee,ankle,'thigh'+k,'knee'+k,'foot'+k,foot,legs[label],false,{pole:target,turn:.01*2*Math.PI*floor.weight,inward:side.clone().multiplyScalar(k==='P'?1:-1)});
+      if(label==='Right'){
+        // Preserve knee/sole height and calf orientation while shifting the
+        // right knee headward. Let the thigh rotate slightly outward and
+        // refit the right heel so the raised knee never stretches the shin.
+        const prior=localPoint(bones[knee],v());
+        const kneeDelta=prior.clone().sub(hi);
+        const forward=kneeDelta.dot(towardHead)+.02*floor.weight;
+        const width=Math.sign(kneeDelta.dot(side)||1)*Math.sqrt(Math.max(0,upper*upper-forward*forward-kneeDelta.y**2));
+        const pole=hi.clone().addScaledVector(towardHead,forward).addScaledVector(side,width);
+        pole.y=prior.y;
+        const contact=localPoint(bones[ankle],v()).add(pole.clone().sub(prior));
+        solveChain(hip,knee,ankle,'thigh'+k,'knee'+k,'foot'+k,contact,legs[label],false,{pole});
+      }
       setModelRotation(ankle,footRotation);
     }
   }
@@ -544,6 +557,10 @@ export function createKemokoRig({T,asset,groups,sourceDefinitions}){
       const palm=q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,fingers),up,fingers))
         .multiply(a.handBasis);
       const top=floor.paws[i].clone().applyMatrix4(invRoot);
+      // Tailward dog shift is .02; keep hand offsets relative to the
+      // previous staging rather than adding the same shift twice.
+      if(label==='Right')top.addScaledVector(headward,-.04);
+      else top.addScaledVector(across,-.01).addScaledVector(up,-.03);
       const wrist=top.clone().addScaledVector(fingers,-.038);
       wrist.y+=groundHeight(a.points.hand,palm,.006);
       wrist.lerp(localPoint(a.hand,v()),1-w);
