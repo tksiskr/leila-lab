@@ -1,3 +1,4 @@
+import {kemokoRootOff} from './lab-kemoko-root-off.js?v=248';
 import {teeFit,teePattern} from './lab-kemoko-fit.js?v=238';
 
 // The corrected tee and its catalogue derivatives share these seams.
@@ -290,7 +291,52 @@ function makeShield(T,mesh){
   mesh.material=mat;
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
   depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=> 'kemoko-wardrobe-depth-3';mesh.customDepthMaterial=depth;
-  return {uniform,top,origin,relax,setTail(on){mesh.geometry.setIndex(on?whole:withoutTail);}};
+  const normal=mesh.geometry.getAttribute('normal');
+  const leftLeg=mesh.skeleton.bones.findIndex(b=>b.name.endsWith('LeftUpLeg'));
+  const hip=mesh.skeleton.bones.findIndex(b=>b.name.endsWith('Hips'));
+  let rootOff;
+  function smoothRump(){
+    const position=p.clone(), normals=normal.clone(), joints=j.clone(), weights=w.clone();
+    const bytes=Uint8Array.from(atob(kemokoRootOff),x=>x.charCodeAt(0));
+    const d=new DataView(bytes.buffer);
+    for(let i=0;i<d.byteLength;i+=16){
+      const id=d.getUint16(i,true);
+      const q=k=>d.getInt16(i+k,true);
+      position.setXYZ(id,p.getX(id)+q(2)*.000004,p.getY(id)+q(4)*.000004,p.getZ(id)+q(6)*.000004);
+      const x=normal.getX(id)+q(8)/9000,y=normal.getY(id)+q(10)/9000,z=normal.getZ(id)+q(12)/9000;
+      const scale=1/(Math.hypot(x,y,z)||1);
+      normals.setXYZ(id,x*scale,y*scale,z*scale);
+      // The old graft is partially weighted to the opposite leg, which
+      // pulls a crease back out when the legs separate. Blend into the
+      // near leg/buttock only on the repaired strip.
+      const blend=q(14)/10000;
+      if(blend>0&&leftLeg>=0&&hip>=0){
+        const values=new Map();
+        for(let k=0;k<4;k++){
+          const key=j.getComponent(id,k);
+          values.set(key,(values.get(key)??0)+w.getComponent(id,k)*(1-blend));
+        }
+        const h=T.MathUtils.smoothstep(p.getY(id),.458,.520);
+        values.set(leftLeg,(values.get(leftLeg)??0)+blend*(1-h));
+        values.set(hip,(values.get(hip)??0)+blend*h);
+        const top=[...values].sort((a,b)=>b[1]-a[1]).slice(0,4);
+        const sum=top.reduce((s,part)=>s+part[1],0)||1;
+        for(let k=0;k<4;k++){ joints.setComponent(id,k,top[k]?.[0]??0);weights.setComponent(id,k,(top[k]?.[1]??0)/sum); }
+      }
+    }
+    return {position,normals,joints,weights};
+  }
+  return {uniform,top,origin,relax,setTail(on){
+    mesh.geometry.setIndex(on?whole:withoutTail);
+    // The original rump also retained a deformed strip from the old graft.
+    // Only the no-tail silhouette uses the corrected body surface.
+    if(mesh.material.name!=='Kemoko | original body'||p.count!==50295||!normal)return;
+    if(!on)rootOff??=smoothRump();
+    mesh.geometry.setAttribute('position',on?p:rootOff.position);
+    mesh.geometry.setAttribute('normal',on?normal:rootOff.normals);
+    mesh.geometry.setAttribute('skinIndex',on?j:rootOff.joints);
+    mesh.geometry.setAttribute('skinWeight',on?w:rootOff.weights);
+  }};
 }
 export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=[],selects={},storage=globalThis.localStorage}){
   const V=(...a)=>new T.Vector3(...a);
