@@ -710,7 +710,8 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     for(const [,d] of dogs())mountDog(d,scene);
     if(pairView){
       lastPosition=null;
-      framing.fit(main,child,rig.root,dt,duet,main.fullView?.(),main.cinemaStatus?.());
+      if(!duet||!main.freeDuetCamera316?.())
+        framing.fit(main,child,rig.root,dt,duet,main.fullView?.(),main.cinemaStatus?.());
     }else if(duet){
       lastPosition=null;
       if(secondarySelected)child.cutaway(main.camera);
