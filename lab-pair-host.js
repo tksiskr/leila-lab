@@ -91,6 +91,9 @@ export function facilityClaim(action,id){
 }
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
   const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
+  const visitChance=.85, arrivalLimit=38, sharedTime=7;
+  let joining=null, socialTime=0, nextCheck=0;
+  const considered=new WeakSet(), arrivals=new WeakSet();
   const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
@@ -174,6 +177,48 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   const dogObjects=d=>[d.object,d.toy,d.shadow].filter(Boolean);
   function mountDog(d,scene){
     for(const object of dogObjects(d))if(object.parent!==scene)scene.add(object);
+  }
+  // A visit is the unit of chance, not a frame or a repeatedly sampled idle.
+  // Do not reserve or extend the first visit until the second actor can set off.
+  function facilitySocial(dt){
+    if(document.hidden){joining=null;return;}
+    socialTime+=dt;
+    if(socialTime<nextCheck)return;
+    nextCheck=socialTime+.35;
+    const read=id=>states[id]?.socialVisit?.();
+    if(joining){
+      const owner=read(joining.owner), guest=read(joining.guest);
+      if(owner?.token!==joining.token||!owner.settled||guest?.key!==owner.key||
+         socialTime>=joining.until){joining=null;return;}
+      if(guest.settled&&!joining.met){
+        joining.met=true;
+        joining.until=Math.min(joining.until,socialTime+sharedTime);
+      }
+      return;
+    }
+    for(const owner of ['layla','kemoko']){
+      const current=read(owner);
+      if(!current?.settled)continue;
+      const guest=control.other(owner), actor=states[guest], incoming=read(guest);
+      if(incoming?.key===current.key){
+        considered.add(current.token);
+        if(incoming.settled||arrivals.has(incoming.token))continue;
+        arrivals.add(incoming.token);
+      }else{
+        if(considered.has(current.token)||!actor?.socialReady?.())continue;
+        considered.add(current.token);
+        if(Math.random()>=visitChance||!actor.joinFacility?.(current.key))continue;
+        const started=read(guest);
+        if(started?.key!==current.key)continue;
+        arrivals.add(started.token);
+      }
+      joining={owner,guest,token:current.token,until:socialTime+arrivalLimit,met:false};
+      main.duetCancel?.();
+      return;
+    }
+  }
+  function waitingAt(id,token){
+    return joining?.owner===id&&joining.token===token&&socialTime<joining.until;
   }
   function bathLane(id){
     const own=control.active(id)?.key;
@@ -297,6 +342,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function dogTap(which=control.cameraActor){
     if(!child||!states[which]?.dog?.ready)return false;
+    joining=null;
     main.duetCancel?.();
     if(which==='kemoko'){
       // Start the local interruption before replacing any reservation. Each
@@ -354,7 +400,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
       main.setLight?.(value);child.setLight?.(value);lastLight=value;
     }else if(one!==undefined)lastLight=one;
-    if(!duet){read('layla',t);read('kemoko',t);}
+    if(!duet){read('layla',t);read('kemoko',t);facilitySocial(dt);}
     const active=states[control.cameraActor];
     rig.sync(child.root,child.groups,dt,child.rearFloorContact?.());
     const cozyPlacement=child.cozyPlacement?.();
@@ -412,7 +458,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     main.orbit.update();
   }
   function shutdown(){
-    stopped=true;
+    stopped=true;joining=null;
     document.removeEventListener('click',captureButton,true);
     for(const [btn,{handler,original}] of wrapped){
       if(btn.onclick===handler)btn.onclick=original;
@@ -434,7 +480,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
     updateObservation();
   }
-  return {control,onChild,start,bathLane,batheTogether,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  return {control,onChild,start,bathLane,batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
