@@ -320,7 +320,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
-  let pairView=false;
+  let pairView=false,observeDuet=false;
   const singleLimit=main.orbit.maxDistance;
   let framing=null;
   const cameraBtn=mainUI.camera, pairBathButton=document.getElementById('bath211Together'), pairPoolButton=document.getElementById('pool222Together');
@@ -330,10 +330,21 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     .filter(option=>!observationActor?.contains(option)&&option.textContent.includes('レイラ'))
     .map(option=>[option,option.textContent]);
   const watchButton=document.getElementById('dogPlayWatch'),holdButton=document.getElementById('dogPlayHold');
-  const observationState=()=>states[control.cameraActor]?.observeState?.();
+  const holdDirection=document.getElementById('dogHoldDirection');
+  const soloOnly=[
+    ...[...observationMenu?.querySelectorAll('button[id],details')??[]].filter(b=>b!==holdButton),
+    ...['dogChaseLead','dogChaseResult','dogDreamLocation','dogDreamType'].map(id=>document.getElementById(id)?.closest('label')).filter(Boolean)
+  ];
+  const directionOptions=[...holdDirection?.options??[]].filter(o=>o.value!=='floorCycle');
+  const observationState=()=>observeDuet?{ready:!!child,watch:false,hold:main.pairFloorActive313?.(),cycle:true}:
+    states[control.cameraActor]?.observeState?.();
   function updateObservation(){
     const id=control.cameraActor;
-    if(observationActor&&observationActor.value!==id)observationActor.value=id;
+    const option=observeDuet?'duet':id;
+    if(observationActor&&observationActor.value!==option)observationActor.value=option;
+    if(observeDuet&&holdDirection&&holdDirection.value!=='floorCycle')holdDirection.value='floorCycle';
+    for(const o of directionOptions)if(o.disabled!==observeDuet)o.disabled=observeDuet;
+    for(const b of soloOnly)if(b.hidden!==observeDuet)b.hidden=observeDuet;
     const kemoko=id==='kemoko';
     for(const [option,original] of observationNames){
       const text=kemoko?original.replaceAll('レイラ','ケモ子'):original;
@@ -346,7 +357,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       [holdButton,state.hold,state.cycle?'その場所でずっと':'押さえ込んだまま']
     ]){
       if(!button)continue;
-      const text=label+'：'+(on?'ON':'OFF');
+      const text=(observeDuet?'床でずっと（4種）':label)+'：'+(on?'ON':'OFF');
       if(button.textContent!==text)button.textContent=text;
       if(button.getAttribute('aria-pressed')!==String(on))button.setAttribute('aria-pressed',String(on));
       if(button.disabled===state.ready)button.disabled=!state.ready;
@@ -508,6 +519,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function setCamera(id){
     if(!child&&id==='kemoko')return;
+    if(observeDuet){observeDuet=false;main.stopPairFloor313?.();}
     if(control.cameraActor!==id){
       main.cinemaFrame?.(0,false);
       child?.cinemaFrame?.(0,false);
@@ -539,7 +551,14 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     buildAnnouncementSlots();
     if(observationActor){
       observationActor.disabled=false;
-      observationActor.onchange=()=>setCamera(observationActor.value==='kemoko'?'kemoko':'layla');
+      const duo=[...observationActor.options].find(o=>o.value==='duet');
+      if(duo)duo.disabled=false;
+      observationActor.onchange=()=>{
+        if(observationActor.value==='duet'){
+          main.stopDogObserve313?.();child.stopDogObserve313?.();
+          observeDuet=true;showBoth();updateObservation();
+        }else setCamera(observationActor.value==='kemoko'?'kemoko':'layla');
+      };
     }
     updateObservation();
     frame.dataset.ready='1';interceptButtons();
@@ -587,6 +606,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const key=commandKey(btn,document);if(!key)return false;
     const which=control.cameraActor;
     const stop=()=>{event?.preventDefault();event?.stopImmediatePropagation();};
+    if(btn===holdButton&&observeDuet){
+      stop();main.startPairPlay313?.('floor');updateObservation();return true;
+    }
     const state=observationState();
     const stopping=btn===watchButton&&state?.watch||btn===holdButton&&state?.hold;
     if(!stopping&&!start(which,key,null,true)){stop();return true;}
@@ -744,7 +766,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const a=main.starState?.(),b=child?.starState?.();
     return {lights:!!(a?.lights||b?.lights),closed:!!(a?.closed||b?.closed)};
   }
-  return {control,onChild,start,bathLane,poolTogether,starRoom,fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),laylaArea:()=>laylaArea??labArea(main.root.position),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  return {control,onChild,start,bathLane,poolTogether,starRoom,cancelSocial:()=>{joining=null;},fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),laylaArea:()=>laylaArea??labArea(main.root.position),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get pairView(){return pairView;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
