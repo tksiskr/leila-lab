@@ -100,7 +100,24 @@ export function createTwoActorFraming(camera,orbit){
   const sample=()=>({p:v(),pad:0});
   for(let i=0;i<2*(joints.length+1);i++)samples.push(sample());
   let distance=null, initialized=false, trackingDistance=null, zoomBias=0;
+  const yawOffsets=[0,-.31,.31,-.62,.62,-.95,.95,-1.28,1.28,-Math.PI/2,Math.PI/2];
+  const turn=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+  let userYaw=0, yaw=0, pitch=0;
   function reset(){initialized=false;trackingDistance=null;distance=null;zoomBias=0;}
+  function orient(y,p){
+    const sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p);
+    from.set(sy*cp,sp,cy*cp);
+    right.set(cy,0,-sy);up.crossVectors(from,right);
+  }
+  function need(used,th,tv){
+    let result=2.9;
+    for(let i=0;i<used;i++){
+      const {p,pad}=samples[i];local.subVectors(p,aim);
+      result=Math.max(result,local.dot(from)+pad+
+        Math.max((Math.abs(local.dot(right))+pad)/th,(Math.abs(local.dot(up))+pad)/tv));
+    }
+    return result;
+  }
   function fit(a,b,visibleB,dt,staged=false,full=false){
     low.set(Infinity,Infinity,Infinity);high.set(-Infinity,-Infinity,-Infinity);
     let used=0;
@@ -129,20 +146,53 @@ export function createTwoActorFraming(camera,orbit){
     if(trackingDistance!==null&&!staged&&!camera.position.equals(orbit.target))
       zoomBias=Math.max(0,Math.min(11,zoomBias+rawDistance-trackingDistance));
     if(Math.hypot(from.x,from.z)<.02)from.set(3,2,4);
-    const separation=Math.hypot(a.root.position.x-b.root.position.x,a.root.position.z-b.root.position.z);
-    const minTilt=staged?.15:.49+Math.min(.45,separation*.048);
-    const pitch=Math.min(1.52,Math.max(minTilt,Math.atan2(from.y,Math.hypot(from.x,from.z))));
-    const yaw=Math.atan2(from.x,from.z), horizontal=Math.cos(pitch);
-    from.set(Math.sin(yaw)*horizontal,Math.sin(pitch),Math.cos(yaw)*horizontal);
-    right.set(Math.cos(yaw),0,-Math.sin(yaw));up.crossVectors(from,right);
+    const observedYaw=Math.atan2(from.x,from.z);
+    if(!initialized)userYaw=observedYaw;
+    else if(!staged)userYaw=turn(userYaw+turn(observedYaw,yaw),0);
+    const other=visibleB?.position??b.root.position;
+    const dx=other.x-a.root.position.x,dz=other.z-a.root.position.z;
+    const separation=Math.hypot(dx,dz);
+    const aspect=Math.max(.12,camera.aspect||1);
     const tv=(full?.66:.83)*Math.tan(camera.fov*Math.PI/360)/Math.max(.01,camera.zoom??1);
-    const th=.82*Math.tan(camera.fov*Math.PI/360)*Math.max(.12,camera.aspect||1)/Math.max(.01,camera.zoom??1);
-    let required=2.9;
-    for(let i=0;i<used;i++){
-      const {p,pad}=samples[i];local.subVectors(p,aim);
-      required=Math.max(required,local.dot(from)+pad+
-        Math.max((Math.abs(local.dot(right))+pad)/th,(Math.abs(local.dot(up))+pad)/tv));
+    const th=.82*Math.tan(camera.fov*Math.PI/360)*aspect/Math.max(.01,camera.zoom??1);
+    const sidePitch=(staged?.13:.17)+Math.min(.16,separation*.012);
+    // Keep the framing from eye-level-ish first. Steer around the pair when one
+    // would hide behind the other; dolly out before resorting to a steep shot.
+    const spacing=Math.min(1,separation*.62);
+    const longShot=24+8/Math.max(.42,Math.min(1,aspect));
+    let bestYaw=userYaw,bestPitch=sidePitch,bestScore=Infinity,bestRadius=Infinity;
+    function search(p){
+      for(const offset of yawOffsets){
+        const y=userYaw+offset;
+        orient(y,p);
+        const radius=need(used,th,tv);
+        const across=Math.abs(dx*right.x+dz*right.z);
+        const overlap=Math.max(0,spacing-across);
+        // Cost for changing sides keeps the shot steady when two choices tie.
+        const score=10*overlap+.52*Math.abs(offset)+
+          (initialized?.42*Math.abs(turn(y,yaw)):0)+.027*radius+
+          .20*Math.max(0,radius-longShot);
+        if(score<bestScore){bestYaw=y;bestPitch=p;bestScore=score;bestRadius=radius;}
+      }
     }
+    search(sidePitch);
+    // Last resort for extreme separations/aspects: a higher angle must
+    // materially beat the best side shot, not simply shave off a few cm.
+    if(!staged&&bestRadius>longShot){
+      const low={yaw:bestYaw,pitch:bestPitch,score:bestScore,radius:bestRadius};
+      bestScore=Infinity;search(.47);
+      if(bestRadius>longShot&&bestRadius>low.radius*.83)search(.69);
+      if(bestRadius>low.radius*.83||bestScore+1.2>low.score){
+        bestYaw=low.yaw;bestPitch=low.pitch;bestRadius=low.radius;
+      }
+    }
+    const blend=initialized?1-Math.exp(-dt*4.5):1;
+    yaw=turn(yaw+turn(bestYaw,yaw)*blend,0);
+    pitch+=(bestPitch-pitch)*blend;
+    orient(yaw,pitch);
+    // Fit again at the actual eased angle so neither person is ever cropped
+    // while the camera moves toward its next angle.
+    const required=need(used,th,tv);
     const desired=required+(staged?0:zoomBias);
     distance=distance===null||staged?desired:Math.max(required,distance+(desired-distance)*(1-Math.exp(-dt*2.6)));
     // OrbitControls clamps the radius itself, including on very narrow screens.
