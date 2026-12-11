@@ -451,7 +451,7 @@ function makeShield(T,mesh){
   }};
 
 }
-export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=[],selects={},storage=globalThis.localStorage}){
+export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=[],selects={},customTail=null,storage=globalThis.localStorage}){
   const V=(...a)=>new T.Vector3(...a);
   const all=[];actor.traverse(o=>all.push(o));
   const body=all.filter(o=>o.isSkinnedMesh&&o.morphTargetDictionary?.coverage_white_tee!==undefined);
@@ -489,10 +489,13 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
   let tailShown=true;
   try{tailShown=storage?.getItem(storageKey+'.tail')!=='off';}catch{}
   function applyTailVisibility(){
-    for(const m of bodies)m.setTail(tailShown);
-    for(const root of tailRoots)root.visible=tailShown;
+    // With the Shepherd mesh, keep the healed rump in both states. Never
+    // bring back the original graft, even underneath a layered outfit.
+    for(const m of bodies)m.setTail(!customTail&&tailShown);
+    for(const root of tailRoots)root.visible=!customTail&&tailShown;
+    if(customTail)customTail.visible=tailShown;
     for(const v of fitCache.values()){
-      for(const detail of v.extra??[])if(detail.userData.kemokoCostumeTail)detail.visible=v.root.visible&&tailShown;
+      for(const detail of v.extra??[])if(detail.userData.kemokoCostumeTail)detail.visible=v.root.visible&&!customTail&&tailShown;
     }
   }
   applyTailVisibility();
@@ -1303,7 +1306,7 @@ export function installKemokoWardrobe({T,actor,registry,laylaGroups,accessories=
     const active=[];
     for(const id of want)active.push(snapshotRow(byId(registry,id)));
     for(const [id,v] of fitCache){
-      v.root.visible=want.has(id);for(const detail of v.extra??[])detail.visible=v.root.visible&&(!detail.userData.kemokoCostumeTail||tailShown);
+      v.root.visible=want.has(id);for(const detail of v.extra??[])detail.visible=v.root.visible&&(!detail.userData.kemokoCostumeTail||(!customTail&&tailShown));
     }
     for(const [k,v] of Object.entries(accessoryModels))if(v)v.visible=!bath&&accessory===k;
     for(const m of tee)m.visible=want.has('tee');
