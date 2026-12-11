@@ -25,14 +25,14 @@ const acts={
  autoWait:'autonomy',standWait:'wait',offerHandButton:'offer-hand',danceLoop:'dance',
  capoeiraPlay:'capoeira',capoeiraRushPlay:'capoeira-rush',charm220Play:'gesture',charm220All:'gestures',
  charm220Stop:'wait',lab221Visit:'facility',terrace191Try:'terrace',bath211Try:'bath',bath211Wash:'bath-wash',
- pool222Try:'pool',pool222Night:'pool',partner226Try:'dog-play',dogPlay:'dog-play',dogPlayThree:'dog-play',
+ pool222Try:'pool',partner226Try:'dog-play',dogPlay:'dog-play',dogPlayThree:'dog-play',
  dogPlayWatch:'dog-play',dogPlayHold:'dog-play',dogChaseTest:'dog-play',dogBond:'dog-pet',
- dogSofa:'dog-sofa',dogBed:'dog-bed',dogCozyBedTest:'bed-play',dogMeal:'dog-meal',bath212Try:'dog-play',dogSit135Try:'dog-sit',
+ dogRestMatPreview:'dogrestmat',dogSofa:'dog-sofa',dogBed:'dog-bed',dogCozyBedTest:'bed-play',dogMeal:'dog-meal',bath212Try:'dog-play',dogSit135Try:'dog-sit',
  dogSit135Release:'dog-sit',sofaPreview:'sofa',bedPreview:'bed',radioPreview:'radio',
  easelPreview:'easel',terrariumPreview:'terrarium',approachPreview:'user',mirrorPreview:'mirror',
  dogView:'dog-view',threeFetchFallback:'dog-play',
 };
-const nonAction=/^(dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
+const nonAction=/^(pool222Night|dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
 const stationResources={dogrestmat:'quilt',sofa:'sofa',bed:'bed','bed-play':'bed',gardenpool222:'garden-pool',pool:'garden-pool',bath:'bath',terrace:'terrace', 'bath-wash':'bath','dog-sofa':'sofa','dog-bed':'bed'};
 export function targetKey(t) {
   if(!t)return '';
@@ -51,6 +51,14 @@ export function commandKey(btn,doc) {
   if(k==='facility')return 'facility:'+doc.getElementById('lab221Pick')?.value;
   if((id==='dogPlayHold'&&/^(?:bed|winnerBed|cozyBed)/.test(doc.getElementById('dogHoldDirection')?.value??''))||
     (id==='partner226Try'&&doc.getElementById('partner226Venue')?.value==='bed'))return 'bed-play';
+  const hold=doc.getElementById('dogHoldDirection')?.value??'';
+  const venue=doc.getElementById('partner226Venue')?.value;
+  if(id==='dogPlayHold'&&hold==='sofaEdge')return 'sofa-edge';
+  if((id==='dogPlayHold'&&hold.startsWith('sofa'))||(id==='partner226Try'&&venue==='sofa'))return 'sofa-full';
+  if((id==='dogPlayHold'&&hold==='quiltCycle')||(id==='partner226Try'&&venue==='quilt'))return 'dogrestmat';
+  if((id==='partner226Try'&&venue==='bath')||(id==='dogPlayHold'&&hold==='bathCycle'))return 'bath-visit';
+  if(id==='bath212Try')return 'wash-play';
+  if(id==='partner226Try'&&venue==='beach')return 'garden-visit';
   if(k==='gesture')return 'gesture:'+doc.getElementById('charm220Pick')?.value;
   return k;
 }
@@ -59,6 +67,24 @@ export function actionResources(key){
   if(/^dog-|^pool$|^bath-wash$/.test(key)&&key!=='dog-view')result.push('dog');
   if(stationResources[key])result.push(stationResources[key]);
   return result;
+}
+export function facilityClaim(action,id){
+  if(['bed','bed-play','dog-bed'].includes(action))return {key:'bed:'+id,slots:['bed:'+id],dock:'bedDock'};
+  const slot='sofa:'+id;
+  if(action==='sofa-full'||action==='sofaball')return {key:'sofa-full',slots:['sofa:layla','sofa:kemoko'],dock:'sofaDock'};
+  if(action==='book')return {key:'book',slots:['sofa:kemoko','sofa-book'],dock:'bookDock'};
+  if(['sofa','dog-sofa','sofa-edge'].includes(action))return {key:slot,slots:[slot],dock:'sofaDock'};
+  if(action==='dogrestmat')return {key:'quilt:'+id,slots:['quilt:'+id],dock:'quiltDock'};
+  if(['terrace','terrace191'].includes(action))return {key:'terrace:'+id,slots:['terrace:'+id],dock:'terraceDock'};
+  const exterior=['terrace:layla','terrace:kemoko'];
+  // The bath and its wash station have separate approaches and action zones.
+  // The garden promenade crosses both approaches, so for now it's exclusive.
+  if(action==='bath-wash')return {key:'bath-wash',slots:['outside-wash'],dock:'washDock'};
+  if(action==='wash-play')return {key:'wash-play',slots:['outside-wash','outside-bath'],dock:'washDock'};
+  if(['bath','bath-visit'].includes(action))return {key:'bath-visit',slots:['outside-bath'],dock:'wetDock'};
+  if(['pool','gardenpool222','garden-visit'].includes(action))
+    return {key:'deep-outdoors',slots:[...exterior,'outside-bath','outside-wash']};
+  return null;
 }
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
   const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
@@ -151,10 +177,18 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(free.has(action))return true;
     const m=readStates[id];
     // Each runtime has its own dog. Only locations and shared actions contend.
-    const bedAction=['bed','bed-play','dog-bed'].includes(action);
-    const resources=actionResources(action).filter(r=>r!=='dog').map(r=>r==='bed'?'bed:'+id:r);
-    const key=bedAction?'bed:'+id:priorityDogTap&&id==='kemoko'?'dog-tap:'+id:action;
-    const dock=point&&(bedAction?states[id]?.bedDock??point:point);
+    const facility=facilityClaim(action,id);
+    const other=control.active(control.other(id))?.key??'';
+    const terraceKey=k=>k.startsWith('terrace:');
+    const bathKey=k=>['bath-visit','bath-wash','wash-play'].includes(k);
+    if(facility&&(terraceKey(facility.key)&&bathKey(other)||bathKey(facility.key)&&terraceKey(other))){
+      if(notify)mainUI.note.textContent='もうひとりがテラスの通路を使っています。';
+      return false;
+    }
+    const resources=facility?.slots??actionResources(action).filter(r=>r!=='dog');
+    const key=facility?.key??(priorityDogTap?'dog-tap:'+id:action);
+    const dockRef=states[id]?.[facility?.dock];
+    const dock=point??(typeof dockRef==='function'?dockRef():dockRef);
     const a=control.start(id,key,{resources,destination:dock&&{x:dock.x,z:dock.z}});
     if(!a.ok){
       if(notify)mainUI.note.textContent=a.reason==='same_action'?'もうひとりが同じことをしています。':'もうひとりがそこにいます。';
@@ -171,7 +205,8 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const m=readStates[id];const k=q.activity();
     const old=control.active(id);
     if(k&&!free.has(k)){
-      if(!old||(['bed','bed-play','dog-bed'].includes(k)&&old.key!=='bed:'+id)){
+      const facility=facilityClaim(k,id);
+      if(!old||facility&&old.key!==facility.key){
         if(!start(id,k,null,false))q.stop();
       }
       m.mode=k;m.at=t;
@@ -234,7 +269,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   function sameDestination(target){
     const which=control.cameraActor;
     const key=targetKey(target);
-    if(!start(which,key,target?.point,true))return true;
+    if(!start(which,key,which==='kemoko'&&facilityClaim(key,which)?.dock?null:target?.point,true))return true;
     if(which==='kemoko'){
       if(!child?.destination({key,name:target.name,point:target.point&&[target.point.x,target.point.z]}))finish(which);
       return true;
@@ -247,10 +282,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(which==='kemoko'){
       // Start the local interruption before replacing any reservation. Each
       // actor has a dog, so Layla's dog-play reservation is not a blocker.
-      if(child.dogTap())start(which,'dog-play',null,true,true);
+      if(child.dogTap()&&!facilityClaim(child.activity(),which))start(which,'dog-play',null,true,true);
       return true;
     }
-    if(!start(which,'dog-play',null,true))return true;
+    if(!facilityClaim(main.activity(),which)&&!start(which,'dog-play',null,true,true))return true;
     return false;
   }
   const wrapped=new Map();
@@ -293,6 +328,8 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       child.orbit.target.copy(main.orbit.target);
     }
     if(duet||t-driverAt>=driverFrameMs){child.step(t);driverAt=t;}
+    const door=Math.max(main.doorOpening?.()??0,child.doorOpening?.()??0);
+    main.syncDoor?.(door);child.syncDoor?.(door);
     const one=main.light?.(),two=child.light?.();
     if(one!==two){
       const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
