@@ -95,32 +95,75 @@ export function createTwoActorFraming(camera,orbit){
   const v=()=>camera.position.clone().set(0,0,0);
   const low=v(), high=v(), aim=v(), from=v(), right=v(), up=v(), local=v(), shift=v(), base=v();
   const samples=[];
+  const markA=v(),markB=v(),trial=v(),lead=v(),velocity=v(),mid=v(),lastMid=v(),faceAim=v();
   const joints=[['head',.245],['neck',.145],['chest',.28],['pelvis',.29],
     ...['N','P'].flatMap(side=>[['elbow'+side,.13],['hand'+side,.17],['knee'+side,.14],['foot'+side,.19],['toe'+side,.10]])];
   const sample=()=>({p:v(),pad:0});
-  for(let i=0;i<2*(joints.length+1);i++)samples.push(sample());
+  for(let i=0;i<2*(joints.length+3);i++)samples.push(sample());
   let distance=null, initialized=false, trackingDistance=null, zoomBias=0;
   const yawOffsets=[0,-.31,.31,-.62,.62,-.95,.95,-1.28,1.28,-Math.PI/2,Math.PI/2];
   const turn=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-  let userYaw=0, yaw=0, pitch=0;
-  function reset(){initialized=false;trackingDistance=null;distance=null;zoomBias=0;}
+  let userYaw=0,yaw=0,pitch=0,shot=null,pending='',age=0,clock=0,manual=0,version=null,sequence=0,obscured=0,probe=0;
+  function reset(){initialized=false;trackingDistance=null;distance=null;zoomBias=0;shot=null;pending='';age=clock=manual=sequence=obscured=probe=0;version=null;velocity.set(0,0,0);}
+  function classify(a,b,span,staged){
+    if(staged)return 'stage';
+    if(span>4.4||(shot?.kind==='establish'&&span>3.5))return 'establish';
+    const aa=a.cameraBeat?.(),bb=b.cameraBeat?.();
+    if(aa==='play'||bb==='play')return 'play';
+    if(aa==='dance'||bb==='dance')return 'stage';
+    if(aa==='moving'||bb==='moving')return 'moving';
+    if(aa==='rest'||bb==='rest')return 'rest';
+    if(aa==='work'||bb==='work')return 'work';
+    return 'together';
+  }
+  // [height angle, breathing room, hold, preferred three-quarter angle].
+  const shotPlans={
+    establish:[[.23,1.08,10,.72],[.19,1.12,11,-.86]],
+    moving:[[.15,1.07,8,.94],[.21,1.12,9,-1.13]],
+    play:[[.23,1.04,8,.83],[.16,1.08,8,-1.02]],
+    stage:[[.14,1.10,11,.48],[.19,1.07,11,-.54]],
+    rest:[[.13,1.0,10,.78],[.19,1.04,11,-.95]],
+    work:[[.23,1.03,9,.68],[.17,1.07,10,-.85]],
+    together:[[.17,1.05,10,.61],[.12,1.01,10,-.76]]
+  };
   function orient(y,p){
     const sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p);
     from.set(sy*cp,sp,cy*cp);
     right.set(cy,0,-sy);up.crossVectors(from,right);
   }
-  function need(used,th,tv){
+  function need(used,th,tv,at=aim){
     let result=2.9;
     for(let i=0;i<used;i++){
-      const {p,pad}=samples[i];local.subVectors(p,aim);
+      const {p,pad}=samples[i];local.subVectors(p,at);
       result=Math.max(result,local.dot(from)+pad+
         Math.max((Math.abs(local.dot(right))+pad)/th,(Math.abs(local.dot(up))+pad)/tv));
     }
     return result;
   }
-  function fit(a,b,visibleB,dt,staged=false,full=false){
+  function fit(a,b,visibleB,dt,staged=false,full=false,input=null){
     low.set(Infinity,Infinity,Infinity);high.set(-Infinity,-Infinity,-Infinity);
     let used=0;
+    const other=visibleB?.position??b.root.position;
+    const dx=other.x-a.root.position.x,dz=other.z-a.root.position.z;
+    const separation=Math.hypot(dx,dz);
+    mid.addVectors(a.root.position,other).multiplyScalar(.5);
+    if(initialized&&dt>0&&!staged){
+      lead.subVectors(mid,lastMid).setY(0).multiplyScalar(1/dt).clampLength(0,2.3);
+      velocity.lerp(lead,1-Math.exp(-dt*2.8));
+    }else velocity.set(0,0,0);
+    lastMid.copy(mid);
+    const intervened=input?.blocked||(version!==null&&version!==input?.version);
+    const firstManual=intervened&&manual<=0;
+    if(intervened)manual=6.5;
+    else manual=Math.max(0,manual-dt);
+    version=input?.version??null;
+    const directing=full&&manual<=0;
+    clock+=dt;
+    const kind=classify(a,b,separation,staged);
+    if(pending!==kind){pending=kind;age=0;}else age+=dt;
+    let change=directing&&(!shot||shot.kind!==kind&&age>(staged?.05:.62)&&clock-shot.since>.95||
+      clock-shot.since>=shotPlans[shot.kind][shot.take][2]);
+    if(!directing)shot=null;
     for(const actor of [a,b]){
       const displaced=actor===b&&visibleB;
       if(displaced)shift.subVectors(visibleB.position,actor.root.position);
@@ -131,14 +174,27 @@ export function createTwoActorFraming(camera,orbit){
         bone.getWorldPosition(p.p).add(shift);
       }
       const p=samples[used++];p.pad=.24;actor.root.getWorldPosition(p.p).add(shift);
+      const mark=actor===a?markA:markB;
+      if(actor.groups.head)actor.groups.head.getWorldPosition(mark).add(shift);else mark.copy(p.p).y+=1;
+      const dog=actor.dog?.object;
+      if(directing&&kind==='play'&&separation<3.8&&actor.cameraBeat?.()==='play'&&actor.dog?.ready&&dog?.position.distanceToSquared(actor.root.position)<2.1**2){
+        const d=samples[used++];dog.getWorldPosition(d.p);d.p.y+=.27;d.pad=.43;
+        if(actor.dog.head){const h=samples[used++];actor.dog.head.getWorldPosition(h.p);h.pad=.19;}
+      }
     }
     for(let i=0;i<used;i++){
       const {p,pad}=samples[i];
       low.min(local.copy(p).addScalar(-pad));high.max(local.copy(p).addScalar(pad));
     }
     base.addVectors(low,high).multiplyScalar(.5);
-    if(!initialized||staged||aim.distanceToSquared(base)>25)aim.copy(base);
-    else aim.lerp(base,1-Math.exp(-dt*6.2));
+    // Compose with a little room toward travel, not toward the latest step.
+    if(directing){
+      faceAim.addVectors(markA,markB).multiplyScalar(.5);
+      if(kind==='moving')base.addScaledVector(velocity,.31);
+      else if(kind==='rest'||kind==='together'||kind==='work')base.lerp(faceAim,.105);
+    }
+    if(!initialized||aim.distanceToSquared(base)>25)aim.copy(base);
+    else aim.lerp(base,1-Math.exp(-dt*(directing?4.9:6.2)));
     from.subVectors(camera.position,orbit.target);
     const rawDistance=from.length();
     // Keep a user's orbit angle and zoom-out gesture. Auto-fit is the lower
@@ -147,23 +203,60 @@ export function createTwoActorFraming(camera,orbit){
       zoomBias=Math.max(0,Math.min(11,zoomBias+rawDistance-trackingDistance));
     if(Math.hypot(from.x,from.z)<.02)from.set(3,2,4);
     const observedYaw=Math.atan2(from.x,from.z);
-    if(!initialized)userYaw=observedYaw;
+    if(!initialized||firstManual)userYaw=observedYaw;
     else if(!staged)userYaw=turn(userYaw+turn(observedYaw,yaw),0);
-    const other=visibleB?.position??b.root.position;
-    const dx=other.x-a.root.position.x,dz=other.z-a.root.position.z;
-    const separation=Math.hypot(dx,dz);
     const aspect=Math.max(.12,camera.aspect||1);
     const tv=(full?.66:.83)*Math.tan(camera.fov*Math.PI/360)/Math.max(.01,camera.zoom??1);
     const th=.82*Math.tan(camera.fov*Math.PI/360)*aspect/Math.max(.01,camera.zoom??1);
-    const sidePitch=(staged?.13:.17)+Math.min(.16,separation*.012);
+    const safeAt=typeof a.cameraPairSight==='function'?a.cameraPairSight:null;
+    // Check a moving scene's existing sightline only a few times a second.
+    // A momentary obstruction does not trigger a new take.
+    if(directing&&shot&&clock>=probe){
+      probe=clock+.27;
+      const blocked=safeAt?.(camera.position,markA,markB)??0;
+      obscured=blocked?obscured+1:0;
+      if(obscured>=3&&clock-shot.since>2.2){change=true;obscured=0;}
+    }
+    const profile=directing?(change?shotPlans[kind][sequence%2]:shotPlans[shot.kind][shot.take]):null;
+    const sidePitch=profile?.[0]??((staged?.13:.17)+Math.min(.16,separation*.012));
+    if(change){
+      const moving=kind==='moving'&&velocity.lengthSq()>.032;
+      const leadYaw=moving?Math.atan2(velocity.x,velocity.z):a.root.rotation.y??userYaw;
+      const otherYaw=b.root.rotation.y??leadYaw;
+      const profileYaw=moving||staged?leadYaw:leadYaw+turn(otherYaw,leadYaw)*.42;
+      const sceneYaw=kind==='establish'?yaw:profileYaw+profile[3];
+      let best=Infinity,angle=sceneYaw,elevation=sidePitch;
+      // Re-use the same screen direction through ordinary changes of pose.
+      // Consider a higher step only when furniture obscures every low shot.
+      for(const raised of [0,.16,.32]){
+        let clear=false;
+        for(const bias of yawOffsets){
+          const azimuth=sceneYaw+bias,tilt=sidePitch+raised;
+          orient(azimuth,tilt);
+          const radius=need(used,th,tv,base)*profile[1];
+          trial.copy(base).addScaledVector(from,radius);
+          const blind=safeAt?safeAt(trial,markA,markB):0;
+          if(!blind)clear=true;
+          const across=Math.abs(dx*right.x+dz*right.z);
+          const back=Math.max(0,-Math.cos(turn(azimuth,leadYaw))-.16)+Math.max(0,-Math.cos(turn(azimuth,otherYaw))-.16);
+          const score=blind*7+Math.max(0,Math.min(1,separation*.73)-across)*12+
+            back*(kind==='establish'?0:.70)+Math.abs(bias)*.53+Math.abs(turn(azimuth,yaw))*.34+.047*radius+raised*11;
+          if(score<best){best=score;angle=azimuth;elevation=tilt;}
+        }
+        if(clear)break;
+      }
+      shot={kind,take:sequence++%2,since:clock,yaw:angle,pitch:elevation};
+    }
     // Keep the framing from eye-level-ish first. Steer around the pair when one
     // would hide behind the other; dolly out before resorting to a steep shot.
     const spacing=Math.min(1,separation*.62);
     const longShot=24+8/Math.max(.42,Math.min(1,aspect));
-    let bestYaw=userYaw,bestPitch=sidePitch,bestScore=Infinity,bestRadius=Infinity;
+    const anchor=shot?shot.yaw+Math.sin((clock-shot.since)*.36)*.058:userYaw;
+    const framingPitch=shot?shot.pitch+Math.sin((clock-shot.since)*.40)*.014:sidePitch;
+    let bestYaw=anchor,bestPitch=framingPitch,bestScore=Infinity,bestRadius=Infinity;
     function search(p){
       for(const offset of yawOffsets){
-        const y=userYaw+offset;
+        const y=anchor+offset;
         orient(y,p);
         const radius=need(used,th,tv);
         const across=Math.abs(dx*right.x+dz*right.z);
@@ -175,7 +268,7 @@ export function createTwoActorFraming(camera,orbit){
         if(score<bestScore){bestYaw=y;bestPitch=p;bestScore=score;bestRadius=radius;}
       }
     }
-    search(sidePitch);
+    search(framingPitch);
     // Last resort for extreme separations/aspects: a higher angle must
     // materially beat the best side shot, not simply shave off a few cm.
     if(!staged&&bestRadius>longShot){
@@ -186,21 +279,23 @@ export function createTwoActorFraming(camera,orbit){
         bestYaw=low.yaw;bestPitch=low.pitch;bestRadius=low.radius;
       }
     }
-    const blend=initialized?1-Math.exp(-dt*4.5):1;
-    yaw=turn(yaw+turn(bestYaw,yaw)*blend,0);
-    pitch+=(bestPitch-pitch)*blend;
+    const blend=initialized?1-Math.exp(-dt*(directing?2.35:4.5)):1;
+    if(!initialized&&directing){yaw=observedYaw;pitch=sidePitch;}
+    const delta=turn(bestYaw,yaw)*(initialized?blend:directing?0:1);
+    yaw=turn(yaw+(directing&&initialized?Math.max(-dt*.66,Math.min(dt*.66,delta)):delta),0);
+    pitch+=(bestPitch-pitch)*(initialized?blend:directing?0:1);
     orient(yaw,pitch);
     // Fit again at the actual eased angle so neither person is ever cropped
     // while the camera moves toward its next angle.
     const required=need(used,th,tv);
-    const desired=required+(staged?0:zoomBias);
-    distance=distance===null||staged?desired:Math.max(required,distance+(desired-distance)*(1-Math.exp(-dt*2.6)));
+    const desired=required*(profile?.[1]??1)+(staged?0:zoomBias);
+    distance=distance===null?desired:Math.max(required,distance+(desired-distance)*(1-Math.exp(-dt*2.6)));
     // OrbitControls clamps the radius itself, including on very narrow screens.
     orbit.maxDistance=Math.max(40,distance+12);
     orbit.target.copy(aim);camera.position.copy(aim).addScaledVector(from,distance);
     trackingDistance=distance;initialized=true;
   }
-  return {fit,reset};
+  return {fit,reset,get shot(){return shot?.kind??null;}};
 }
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
   const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
@@ -455,7 +550,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     cameraBtn.setAttribute('aria-pressed','true');
     cameraBtn.setAttribute('aria-label','追尾：ふたり。押すとレイラ追尾に切り替えます');
     mainUI.note.textContent='';
-    framing.fit(main,child,rig.root,0,false,main.fullView?.());
+    framing.fit(main,child,rig.root,0,false,main.fullView?.(),main.cinemaStatus?.());
     main.orbit.update();
     main.cutaway?.(main.camera,[main.root.position,rig.root.position]);
     child.cutaway?.(main.camera,[main.root.position,rig.root.position]);
@@ -564,7 +659,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     for(const [,d] of dogs())mountDog(d,scene);
     if(pairView){
       lastPosition=null;
-      framing.fit(main,child,rig.root,dt,duet,main.fullView?.());
+      framing.fit(main,child,rig.root,dt,duet,main.fullView?.(),main.cinemaStatus?.());
     }else if(duet){
       lastPosition=null;
       if(secondarySelected)child.cutaway(main.camera);

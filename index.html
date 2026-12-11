@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 301｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 302｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -314,7 +314,7 @@ body.leilaFullView #lab122InviteHud,body.leilaFullView #labReminderBanner{
 #kemokoWardrobe{border-top:1px solid #46505e;margin-top:12px;padding-top:8px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 301</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 302</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="labDuetCurtain" aria-hidden="true"></div><div id="labDuetCue" aria-live="polite" hidden></div><button id="labDuetExit" type="button" hidden>終了</button><button id="pairCamera" type="button" aria-label="カメラの追尾先を切り替える" aria-pressed="false" disabled>ケモ子を準備中…</button><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -679,7 +679,7 @@ import {facilitySpecs,makeFacility} from './lab-facilities.js?v=221';
 import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=228';
 import {poolStroke,poolLounge,lounge228} from './lab-pool-motion.js?v=228';
 import {makeModelLoader,texturePixels} from './lab-model-textures.js?v=227';
-import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,commandKey,createLabPairHost} from './lab-pair-host.js?v=301';
+import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,commandKey,createLabPairHost} from './lab-pair-host.js?v=302';
 import {duets,duetFrame,duetPose,duetEffects} from './lab-duets.js?v=277';
 let labPair=null;
 const labParams=new URLSearchParams(location.search);
@@ -25017,14 +25017,18 @@ $('dogChaseTest').onclick=()=>dogChase.request(true,$('dogChaseLead').value||nul
 // A view-only director: manual gestures and all of Leila's actions stay independent.
 const cinema=(()=>{
   const firstWait=2.4, manualWait=9, tau=2*Math.PI, up=V(0,1,0);
+  // Establish the action, hold a readable angle, then offer a closer look.
+  // A traveling or performing actor never gets an automatic close-up.
   const tapes={
-    quiet:[['wide',.43,.23,2.70,7.5],['medium',-.53,.13,1.87,6.6],['portrait',.20,.09,1.38,6.5],['medium',.73,.17,1.95,7.2]],
-    pair:[['pair',.57,.26,2.54,7.4],['pair',-.64,.21,2.33,7.1],['wide',.31,.34,2.98,8.6],['pair',.82,.20,2.41,7.8]],
-    low:[['wide',.48,.31,2.42,8.0],['medium',-.63,.25,1.91,7.2],['wide',.85,.39,2.58,7.4]],
-    moving:[['wide',.81,.23,2.94,7.4],['wide',-.56,.17,2.72,7.2],['wide',.36,.19,2.81,7.9]],
-    work:[['work',.72,.24,1.83,7.1],['work',-.80,.29,1.85,7.5],['wide',.99,.23,2.44,8.2]],
-    stage:[['wide',.43,.26,3.20,7.7],['wide',-.71,.18,2.89,7.3],['wide',.27,.33,3.26,8.1]]
+    quiet:[['medium',.55,.12,1.96,8.6],['portrait',-.65,.035,1.48,8.2],['wide',.91,.19,2.54,11.4]],
+    pair:[['pair',.68,.19,2.46,9.2],['pair',-.88,.12,2.27,8.5],['wide',.46,.25,2.87,10.2]],
+    low:[['medium',.73,.15,1.99,9.5],['wide',-.84,.23,2.30,9.3],['wide',.90,.19,2.53,10.4]],
+    moving:[['wide',1.07,.15,2.65,9.2],['wide',-.91,.19,2.75,9.6],['wide',.57,.17,2.94,10.7]],
+    work:[['work',.77,.24,1.77,9.3],['work',-.88,.19,1.86,9.6],['wide',.93,.17,2.25,10.7]],
+    stage:[['wide',.43,.19,3.04,10.3],['wide',-.71,.13,3.11,10.6],['wide',.27,.24,3.22,12.4]]
   };
+  const previousRoot=V(0,0,0), travelDirection=V(0,0,0), deltaTravel=V(0,0,0);
+  let sampledRoot=false;
   const aimAt=V(0,0,0), desired=V(0,0,0), head=V(0,0,0), hip=V(0,0,0), dog=V(0,0,0);
   const offset=V(0,0,0), direction=V(0,0,0), point=V(0,0,0), screenX=V(0,0,0), screenY=V(0,0,0);
   const keys=['head','pelvis','chest','neck','upperP','upperN','handP','handN','footP','footN','kneeP','kneeN'];
@@ -25096,7 +25100,6 @@ const cinema=(()=>{
   const handsInShot=['head','chest','upperP','upperN','handP','handN'];
   const workStages=new Set(['home121Work','fresh126Act','drawer135Sort','press137Make','memo131Write',
     'tea132Pour','hourglass135Flip','coaster141Slide','paintEasel','radioTune','shade132Work','lab121Observe','mineral210Act','facility221Act']);
-  const cursors={quiet:0,pair:0,low:0,moving:0,stage:0,work:0};
   const panels={
     easelOver:{mesh:easelSurface,w:easelWidth*.48,h:easelHeight*.48,heading:easelTarget.heading,tilt:.29,distance:1.78},
     mirrorOver:{mesh:dressingMirror,w:.59*.48,h:.98*.48,heading:mirrorTarget.heading,tilt:.20,distance:1.89}
@@ -25209,7 +25212,7 @@ const cinema=(()=>{
     }
     return false;
   }
-  function blocked(from,to,skin){
+  function blocked(from,to,skin,omitWalls=false){
     ray.origin.copy(from);
     ray.direction.subVectors(to,from);
     const length=ray.direction.length(), reach=length-skin;
@@ -25220,7 +25223,7 @@ const cinema=(()=>{
     for(const cluster of obstacles){
       if(!enters(cluster.bounds))continue;
       for(const p of cluster.parts){
-        if(!enters(p.bounds)||cutAwayFor(p,from))continue;
+        if(omitWalls&&p.wall!==-1||!enters(p.bounds)||cutAwayFor(p,from))continue;
         localRay.origin.copy(from).applyMatrix4(p.inverse);
         localEnd.copy(end).applyMatrix4(p.inverse);
         localRay.direction.subVectors(localEnd,localRay.origin);
@@ -25232,6 +25235,9 @@ const cinema=(()=>{
       }
     }
     return false;
+  }
+  function pairSight(from,faceA,faceB){
+    return Number(blocked(from,faceA,.15,true))+Number(blocked(from,faceB,.15,true));
   }
   let recovering=false;
   function coverage(from,kind){
@@ -25270,7 +25276,7 @@ const cinema=(()=>{
       probeIn=.24;
       let best=Infinity,bestCover=24;
       const vents=kind==='together'?[0,-.21,.21,-.43,.43,-.65,.65]:[0,-.32,.32,-.65,.65,-1,1,-1.45,1.45,-2.05,2.05,Math.PI];
-      for(const raise of [0,.31,-.22,.60,.91]){
+      for(const raise of [0,.17,-.13,.34,.57,.84]){
         const v=clamp(e+raise,.075,1.41);
         for(const side of vents){
           const theta=a+side;
@@ -25278,7 +25284,7 @@ const cinema=(()=>{
           const full=fit(direction,r,kind,paired),bare=fit(direction,0,kind,paired);
           for(const radius of [full,Math.max(.83,bare),Math.max(.73,bare*.85)]){
             trial.copy(aimAt).addScaledVector(direction,radius);
-            const aesthetic=Math.abs(side)*.54+Math.abs(raise)*.91+Math.abs(radius-r)*.36+outsideCost(trial)*.7;
+            const aesthetic=Math.abs(side)*.54+Math.abs(raise)*1.65+Math.max(0,raise-.27)*3+Math.abs(radius-r)*.36+outsideCost(trial)*.7;
             if(aesthetic>=best)continue;
             const misses=coverage(trial,kind), clip=Math.max(0,bare-radius);
             const score=misses*8+aesthetic+clip*3+.30*trial.distanceTo(camera.position);
@@ -25294,7 +25300,7 @@ const cinema=(()=>{
   }
   const clamp=T.MathUtils.clamp, ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
   const blend=(dt,k)=>1-Math.exp(-k*dt);
-  function quietFor(seconds=manualWait){wait=seconds;cinemaOwnsView=false;shot=null;resetStability();}
+  function quietFor(seconds=manualWait){wait=seconds;cinemaOwnsView=false;shot=null;sampledRoot=false;travelDirection.set(0,0,0);resetStability();}
   function manualInput(){gestureVersion++;quietFor();}
   function interaction(){return {version:gestureVersion,blocked:!!(document.hidden||fingers.size||trackedPointers.size||contact||handLink)};}
   view.addEventListener('pointerdown',e=>{
@@ -25397,13 +25403,15 @@ const cinema=(()=>{
       desired.copy(marks.chest).lerp(head,.32);
       desired.lerp(point.copy(marks.handP).lerp(marks.handN,.5),.34);
     }else if(kind==='portrait'){
-      desired.copy(head).lerp(marks.chest,.32);desired.y+=.015;
+      desired.copy(head).lerp(marks.chest,.38);
+      const lookHeading=root.rotation.y+groups.head.rotation.y;
+      desired.x+=Math.sin(lookHeading)*.115;desired.z+=Math.cos(lookHeading)*.115;desired.y+=.032;
     }else if(kind==='medium'&&head.y>.63){
       desired.copy(head).lerp(hip,.48);
     }else{
       desired.copy(head).lerp(hip,.56);
       desired.lerp(marks.footP,.115).lerp(marks.footN,.115);
-      if(paired){point.copy(dog).y+=.35;desired.lerp(point,.26);}
+      if(paired){point.copy(dog).y+=.35;desired.lerp(point,.37);}
     }
   }
   const starFrom=V(0,0,0), starRay=V(0,0,0), starAim=V(0,0,0), starFace=V(0,0,0);
@@ -25619,18 +25627,26 @@ const cinema=(()=>{
       return;
     }
     if(!tapes[type])type='quiet';
-    const table=tapes[type], i=cursors[type]++%table.length;
-    const [kind,side,e,r,seconds]=table[i];
+    const table=tapes[type];
+    // On a new scene use its establishing angle again; only vary after the
+    // viewer has had a chance to understand the action.
+    const take=shot?.type===type?(shot.take??0)+1:0;
+    const [kind,side,e,r,seconds]=table[take%table.length];
     focus(kind,paired);
-    const relative=root.rotation.y+side;
+    const directionOfTravel=type==='moving'&&travelDirection.lengthSq()>.04?
+      Math.atan2(travelDirection.x,travelDirection.z):root.rotation.y;
+    const relative=directionOfTravel+side;
     let best=Infinity, chosen=relative;
     for(const bias of [0,-.34,.34,-.70,.70,-1.10,1.10,-1.65,1.65,Math.PI]){
       const candidate=relative+bias, delta=headingDelta(yaw,candidate);
-      const score=interference(candidate,e,r)+Math.abs(bias)*.24+Math.abs(delta)*.095+
-        .23*interference(yaw+delta*.55,(pitch+e)*.5,r);
+      const rear=Math.max(0,-Math.cos(headingDelta(directionOfTravel,candidate)));
+      const rad=fit(place(candidate,e,direction),r,kind,paired,desired);
+      const score=interference(candidate,e,rad)+Math.abs(bias)*.70+Math.abs(delta)*.24+
+        rear*(type==='moving'?1.65:2.4)+(rad-r)*.27+
+        .21*interference(yaw+delta*.55,(pitch+e)*.5,rad);
       if(score<best){best=score;chosen=candidate;}
     }
-    shot={kind,type,side,e,r,seconds,elapsed:0,fromYaw:yaw,toYaw:yaw+headingDelta(yaw,chosen),fromPitch:pitch,fromDist:distance};
+    shot={kind,type,side,e,r,seconds,take,elapsed:0,fromYaw:yaw,toYaw:yaw+headingDelta(yaw,chosen),fromPitch:pitch,fromDist:distance};
     facing=root.rotation.y;angleTravel=0;
   }
   function fit(dir,r,kind,paired,focusPoint=aimAt){
@@ -25658,6 +25674,11 @@ const cinema=(()=>{
     if(external)externalGesture=external.version;
     if(interaction().blocked||external?.blocked)return;
     if(wait>0){wait-=dt;return;}
+    if(sampledRoot&&dt>0){
+      deltaTravel.subVectors(root.position,previousRoot).setY(0).multiplyScalar(1/dt).clampLength(0,2.4);
+      travelDirection.lerp(deltaTravel,blend(dt,3.25));
+    }
+    previousRoot.copy(root.position);sampledRoot=true;
     const view=sample();
     if(!cinemaOwnsView||!shot){
       cinemaOwnsView=true;aimAt.copy(orbit.target);
@@ -25671,11 +25692,12 @@ const cinema=(()=>{
     }
     shot.elapsed+=dt;
     if(view.type!==nextContext){nextContext=view.type;contextAge=0;}else contextAge+=dt;
+    const enteringAction=['moving','pair','stage','low','work'].includes(nextContext)&&context!==nextContext&&contextAge>.31&&shot.elapsed>.78;
     const enteringPanel=panels[nextContext]&&context!==nextContext&&contextAge>.16;
     const enteringFetch=wideKind(nextContext)&&context!==nextContext&&contextAge>(nextContext==='call'?.02:.07);
     const reframe=shot.starPortrait&&nextContext==='atlasSky'&&Math.abs(camera.aspect-shot.aspect)>.065;
     const changingCourt=([nextContext,context].some(n=>n==='rushStage'||n==='terrace'||n==='bathPlay'))&&context!==nextContext&&contextAge>.075;
-    if(shot.elapsed>=shot.seconds||enteringPanel||enteringFetch||reframe||changingCourt||
+    if(shot.elapsed>=shot.seconds||enteringAction||enteringPanel||enteringFetch||reframe||changingCourt||
       (shot.starPortrait||context==='fountain')&&nextContext!==context&&contextAge>.10||
       (context!==nextContext&&contextAge>.75&&shot.elapsed>2.1)){
       context=nextContext;select(context,view.paired);
@@ -25683,6 +25705,7 @@ const cinema=(()=>{
     const s=shot, call=s.kind==='call'&&fetchCount>0, fetch=wideKind(s.kind)&&fetchCount>0, panTime=call?.79:fetch?1.12:1.95, u=ease(s.elapsed/panTime);
     const kind=view.paired&&['portrait','medium','work'].includes(s.kind)?'pair':s.kind;
     focus(kind,view.paired);
+    if(nextContext==='moving')desired.addScaledVector(travelDirection,.33);
     // Follow the travel direction, not every bounce of the face and limbs.
     targetOffset.copy(desired).sub(root.position);
     const active=context==='moving'||context==='stage'||context==='rushStage'||roam?.phase==='dogTumble';
@@ -25695,8 +25718,8 @@ const cinema=(()=>{
       proposed.copy(starFrom);
     }else{
       angleTravel=mix(angleTravel,s.court||kind==='together'||fetch?0:clamp(headingDelta(facing,root.rotation.y)*.35,-.39,.39),blend(dt,1.4));
-      yaw=mix(s.fromYaw,s.toYaw+angleTravel+(fetch||s.court?.016:kind==='together'?.022:.13)*Math.sin(s.elapsed*.48),u);
-      pitch=mix(s.fromPitch,s.e+(kind==='together'?.012:.035)*Math.sin(s.elapsed*.53),u);
+      yaw=mix(s.fromYaw,s.toYaw+angleTravel+(fetch||s.court?.016:kind==='together'?.022:.054)*Math.sin(s.elapsed*.38),u);
+      pitch=mix(s.fromPitch,s.e+(kind==='together'?.012:.020)*Math.sin(s.elapsed*.40),u);
       place(yaw,pitch,direction);
       const ideal=fit(direction,s.r*(1-(s.court?.011:.055)*Math.sin(s.elapsed*.38)),kind,view.paired);
       const aimDistance=fetch?ideal:s.elapsed<1.95?mix(s.fromDist,ideal,u):ideal;
@@ -25743,7 +25766,7 @@ const cinema=(()=>{
     for(let i=0;i<fetchCount;i++)if(!onScreen(fetchPoints[i]))return false;
     return true;
   }
-  return {tick,callReady,interaction};
+  return {tick,callReady,interaction,pairSight,isWork:stage=>workStages.has(stage)};
 })();
 
 installDevPreview();shepherd.lockControls();window.LeilaBoot130?.ready();
@@ -27484,7 +27507,7 @@ function pauseLabPair(error) {
   const btn=$('pairCamera');btn.disabled=true;btn.hidden=true;
   for(const key of ['top','bottom','set','accessory','tail'])$('kemoko-'+key).disabled=true;
   showLabRecovery('ケモ子の表示を停止しました。レイラで続けられます。');
-  if(error)console.warn('LAB 301: ケモ子表示を停止',error);
+  if(error)console.warn('LAB 302: ケモ子表示を停止',error);
 }
 const fullActivityHud=$('labFullStatus');
 const fullActivityRows=[...fullActivityHud.querySelectorAll('.labFullStatusRow')].map(row=>[row,row.querySelector('span')]);
@@ -27845,6 +27868,15 @@ const pairAPI={
   step:t=>r.step?.(t+(window.parent.performance.timeOrigin-performance.timeOrigin)),resetView:()=>resetCameraView(0),shouldFollow:()=>followLeila,
   fullView:()=>document.body.classList.contains('leilaFullView'),
   cinemaStatus:()=>({full:document.body.classList.contains('leilaFullView'),...cinema.interaction()}),
+  cameraPairSight:cinema.pairSight,
+  cameraBeat(){
+    if(mode==='dance')return 'dance';
+    if(dogTap224.waiting()||dogRestMat.framed()||mode==='roam'&&['dogTumble','dogPlay','dogChase','dogBond','dogMeal'].includes(roam.phase))return 'play';
+    if(mode==='roam'&&roam.phase==='route')return cinema.isWork(roam.visit?.[roam.visitIndex]?.type)?'work':'moving';
+    if(['walk','travel','mixamo'].includes(mode))return 'moving';
+    if(terrace191.live()?.job||mode==='roam'&&['reading','bed','seated','sofaBall'].includes(roam.phase))return 'rest';
+    return 'together';
+  },
   cinemaFrame(dt,full,input,sourceCamera){
     // Keep the hidden controller's own camera for its shot composition, with
     // the visible canvas projection and pose as the authoritative starting view.
@@ -27921,7 +27953,7 @@ if(pairDriver){
     labPair=createLabPairHost({main:pairAPI,rig,wardrobe,mainUI:{camera:button,note:$('pairActionNote'),destination:$('destination')},frame,driverFrameMs:labMobileQuality?30:0});
     window.__lab230Host=labPair;
     window.__lab230Ready=api=>{if(pairAborted||!labPair)return;labPair.onChild(api);duetAvailable();clearTimeout(pairTimeout);delete window.__lab230Ready;delete window.__lab230LeilaBind;};
-    frame.src=location.pathname+'?kemoko-driver=1&v=301';
+    frame.src=location.pathname+'?kemoko-driver=1&v=302';
     document.body.appendChild(frame);
   };
   startPairAfterDraw=()=>{
