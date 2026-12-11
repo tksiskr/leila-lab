@@ -298,7 +298,7 @@ export function createTwoActorFraming(camera,orbit){
   return {fit,reset,get shot(){return shot?.kind??null;}};
 }
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
-  const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
+  const control=createPairControl({aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
   const visitChance=.85, arrivalLimit=38, sharedTime=7;
   let joining=null, socialTime=0, nextCheck=0;
   const considered=new WeakSet(), arrivals=new WeakSet();
@@ -445,12 +445,13 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(!one||!two)mainUI.note.textContent='先にいまのお出かけを終えると、ふたりで入れます。';
     return !!(one&&two);
   }
-  function start(id,action,point,notify,priorityDogTap=false){
+  function start(id,action,_point,notify){
     if(!child&&id==='layla')return true;
     if(free.has(action))return true;
     if(action==='bath')action='bath-'+bathLane(id);
     const m=readStates[id];
-    // Each runtime has its own dog. Only locations and shared actions contend.
+    // Reserve named facility slots, not character bodies or nearby coordinates.
+    // Each actor owns a separate dog, including for autonomous play and chase.
     const facility=facilityClaim(action,id);
     const other=control.active(control.other(id))?.key??'';
     const terraceKey=k=>k.startsWith('terrace:');
@@ -459,11 +460,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       if(notify)mainUI.note.textContent='もうひとりがテラスの通路を使っています。';
       return false;
     }
-    const resources=facility?.slots??actionResources(action).filter(r=>r!=='dog');
-    const key=facility?.key??(priorityDogTap?'dog-tap:'+id:action);
-    const dockRef=states[id]?.[facility?.dock];
-    const dock=point??(typeof dockRef==='function'?dockRef():dockRef);
-    const a=control.start(id,key,{resources,destination:dock&&{x:dock.x,z:dock.z}});
+    const canonical=control.canonical(action);
+    const key=facility?.key??(/^dog-(?:play|pet|meal)$/.test(canonical)?canonical+':'+id:canonical);
+    const resources=facility?.slots??actionResources(canonical).filter(r=>r!=='dog');
+    const a=control.start(id,key,{resources});
     if(!a.ok){
       if(notify)mainUI.note.textContent=a.reason==='same_action'?'もうひとりが同じことをしています。':'もうひとりがそこにいます。';
       return false;
@@ -488,21 +488,6 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       m.mode='';
       if(old&&t-m.at>1800)finish(id);
     }
-  }
-  function separate(id,point,prev){
-    if(!child)return point;
-    const ret=control.separate(id,point,{from:prev,reservations:false})??point;
-    control.updatePosition(id,ret);return ret;
-  }
-  function clearSegment(id,a,b) {
-    if(!child)return true;
-    const other=control.snapshot()[control.other(id)];
-    const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
-    return [other.position,other.destination].every(p=>{
-      if(!p)return true;
-      const u=l>1e-9?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l)):0;
-      return Math.hypot(a.x+u*dx-p.x,a.z+u*dz-p.z)>=.46;
-    });
   }
   function setCamera(id){
     if(!child&&id==='kemoko')return;
@@ -530,7 +515,6 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     api.setOutfit?.(wardrobe.current());
     lastLight=main.light?.()??null;api.setLight?.(lastLight);
     api.camera.position.copy(main.camera.position);
-    control.updatePosition('layla',main.root.position);control.updatePosition('kemoko',api.root.position);
     rig.sync(api.root,api.groups,0);
     cameraBtn.disabled=false;cameraBtn.textContent='追尾：レイラ';
     if(pairBathButton)pairBathButton.hidden=false;
@@ -559,7 +543,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   function sameDestination(target){
     const which=control.cameraActor;
     const key=targetKey(target);
-    if(!start(which,key,which==='kemoko'&&facilityClaim(key,which)?.dock?null:target?.point,true))return true;
+    if(!start(which,key,null,true))return true;
     if(which==='kemoko'){
       if(!child?.destination({key,name:target.name,point:target.point&&[target.point.x,target.point.z]}))finish(which);
       return true;
@@ -573,10 +557,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(which==='kemoko'){
       // Start the local interruption before replacing any reservation. Each
       // actor has a dog, so Layla's dog-play reservation is not a blocker.
-      if(child.dogTap()&&!facilityClaim(child.activity(),which))start(which,'dog-play',null,true,true);
+      if(child.dogTap()&&!facilityClaim(child.activity(),which))start(which,'dog-play',null,true);
       return true;
     }
-    if(!facilityClaim(main.activity(),which)&&!start(which,'dog-play',null,true,true))return true;
+    if(!facilityClaim(main.activity(),which)&&!start(which,'dog-play',null,true))return true;
     return false;
   }
   const wrapped=new Map();
@@ -714,7 +698,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
     updateObservation();
   }
-  return {control,onChild,start,bathLane,batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  return {control,onChild,start,bathLane,batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get pairView(){return pairView;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
