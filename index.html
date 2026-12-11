@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 316｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 317｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -321,7 +321,7 @@ body.leilaFullView #lab122InviteHud,body.leilaFullView #labReminderBanner{
 #kemokoWardrobe{border-top:1px solid #46505e;margin-top:12px;padding-top:8px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 316</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 317</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><button id="labGridToggle316" type="button" aria-pressed="false" aria-controls="labGrid316" title="視点の中心と同じ奥行きで1マス0.01">格子 0.01</button>
@@ -689,11 +689,12 @@ body.leilaFullView #lab122InviteHud,body.leilaFullView #labReminderBanner{
 </script><script defer src="./lab-menu.js?v=223"></script><script type="module">
 import { takeReminderAction } from './lab-reminders.js';
 import {facilitySpecs,makeFacility} from './lab-facilities.js?v=221';
-import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=311';
+import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=317';
 import {poolStroke,poolLounge,lounge228} from './lab-pool-motion.js?v=228';
 import {makeModelLoader,texturePixels} from './lab-model-textures.js?v=227';
 import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,commandKey,actorAnnouncement,labArea,createLabPairHost} from './lab-pair-host.js?v=316';
 import {duets as regularDuets,duetFrame,duetPose,duetEffects} from './lab-duets.js?v=277';
+import {createViewClearance} from './lab-view-clearance.js?v=317';
 import {dogDuets,createKemokoDogPlay} from './lab-kemoko-dogplay.js?v=314';
 const duets=[...regularDuets,...dogDuets];
 let kemokoDogPlay=null;
@@ -2953,6 +2954,7 @@ const middayLightColor=new T.Color(0xfff3df);
 const moonlightColor=new T.Color(0x9ebaff);
 const sunDirection=new T.Vector3(), moonDirection=new T.Vector3();
 // LAB 99 | Seasonal exterior. Fixed layout, local calendar, no remote assets.
+const viewClearance317=createViewClearance(T);
 const seasonalOutdoors=(()=>{
   const land=new T.Group(); land.name='Seasonal exterior'; outside.add(land);
   const palettes={
@@ -2982,7 +2984,8 @@ const seasonalOutdoors=(()=>{
   const crowns={cherry:[],maple:[]};
   const q=new T.Quaternion(), pos=new T.Vector3(), scale=new T.Vector3(), matrix=new T.Matrix4();
   const eul=new T.Euler(), up=new T.Vector3(0,1,0), delta=new T.Vector3(), tone=new T.Color();
-  const row=(x,y,z,a,b,c,rx=0,ry=0,rz=0)=>({x,y,z,a,b,c,rx,ry,rz,k:rnd()});
+  let owner=-1;
+  const row=(x,y,z,a,b,c,rx=0,ry=0,rz=0)=>({x,y,z,a,b,c,rx,ry,rz,k:rnd(),owner});
   function segment(rows,a,b,base){
     const av=new T.Vector3(...a), bv=new T.Vector3(...b);
     delta.subVectors(bv,av);
@@ -2990,6 +2993,7 @@ const seasonalOutdoors=(()=>{
       q:new T.Quaternion().setFromUnitVectors(up,delta.normalize())});
   }
   for(const [species,x,z,s] of trees){
+    owner++;
     const cherry=species==='cherry';
     const angle0=spread(0,Math.PI*2);
     const root=(a,b,c)=>[x+a*s,earth+b*s,z+c*s];
@@ -3031,9 +3035,10 @@ const seasonalOutdoors=(()=>{
     for(let i=0;i<30;i++){
       const a=spread(0,Math.PI*2), dist=spread(.32,2.4)*s, sz=spread(.045,.13)*s;
       const dots=row(x+Math.cos(a)*dist,earth+.018,z+Math.sin(a)*dist,sz,sz,sz,-Math.PI/2,0,a);
-      if(cherry) petal.push(dots); else fallen.push(dots);
+      if(cherry) petal.push({...dots,owner:-1}); else fallen.push({...dots,owner:-1});
     }
   }
+  owner=-1;
   // Flat, irregular color islands suggest grass, dry leaf litter or drifts.
   for(let i=0;i<108;i++){
     const side=i%4,x=side<2?spread(-17,17):(side===2?-1:1)*spread(7.6,18);
@@ -3088,6 +3093,9 @@ const seasonalOutdoors=(()=>{
   colorize(leaves,fallen,[0xd95338,0xf09741,0xa93634,0xd86a2f,0xf2b551]);
   colorize(trunks,bark,[0x58443a,0x614b42,0x634b41,0x6e5145,0x795b4d]);
   colorize(frost,snow,[0xe4edf4,0xf4f8fc,0xd5e6ec]);
+  for(const [mesh,rows,opacity] of [[trunks,bark,.11],[cherryCanopy,crowns.cherry,.075],[mapleCanopy,crowns.maple,.075],
+    [bloom,petal,.036],[leaves,fallen,.036],[frost,snow,.075]])
+    viewClearance317.addTreeBatch(mesh,rows.map(row=>row.owner),opacity);
 
   // Just a few drifting flakes/petals; one batched draw call, no shadows.
   const flakes=new T.InstancedMesh(drift,new T.MeshBasicMaterial({color:0xffffff}),120);
@@ -3128,6 +3136,7 @@ const seasonalOutdoors=(()=>{
     if(p.maple)colorize(mapleCanopy,crowns.maple,p.maple);
     colorize(mottles,field,p.patch);
     colorDay.setHex(p.lawn[0]);colorNight.setHex(p.lawn[1]);
+    viewClearance317.refreshTrees();
   }
   function sync(date){
     const m=date.getMonth();
@@ -26754,7 +26763,7 @@ const lab221=(()=>{
     }
   }
   button.onclick=()=>route(options.value,true,true);
-  return {bounds,route,choose,decorate,pose,tick};
+  return {bounds,route,choose,decorate,pose,tick,occluders:stations.map(s=>s.object)};
 })();
 
 lab221Bounds.push(...lab221.bounds);
@@ -26763,6 +26772,7 @@ lab221Bounds.push(...lab221.bounds);
 // canine paddle/roughhouse rig. No hot-spring fixtures or poses are replaced.
 const gardenPool222=(()=>{
   const pool=makeGardenPool(T,facility), d=shepherd;
+  for(const item of pool.occluders)viewClearance317.addFurniture(item);
   const x0=poolBasin.x0,x1=poolBasin.x1,z0=poolBasin.z0,z1=poolBasin.z1,water=poolBasin.water;
   const h=Math.PI/2, home=terrace191.poolDock, max=101;
   const side=pairDriver?1:-1, zSwim=pairDriver?-1.27:-2.97, zDog=pairDriver?-1.70:-2.54;
@@ -27763,7 +27773,7 @@ function pauseLabPair(error) {
   const btn=$('pairCamera');btn.disabled=true;btn.hidden=true;
   for(const key of ['top','bottom','set','accessory','tail'])$('kemoko-'+key).disabled=true;
   showLabRecovery('ケモ子の表示を停止しました。レイラで続けられます。');
-  if(error)console.warn('LAB 316: ケモ子表示を停止',error);
+  if(error)console.warn('LAB 317: ケモ子表示を停止',error);
 }
 const fullActivityHud=$('labFullStatus');
 const fullActivityRows=[...fullActivityHud.querySelectorAll('.labFullStatusRow')].map(row=>[row,row.querySelector('span')]);
@@ -27820,12 +27830,27 @@ const grid316=(()=>{
   toggle.onclick=()=>set(!active);
   return {paint};
 })();
+for(const item of [sofa,sideTable,bed,dressingArea,roomRadio,artistEasel,labTerrarium,kitchenScene.group,
+  home121.g,tea132.group,memo131.group,...lab221.occluders])
+  viewClearance317.addFurniture(item);
+let kemokoMarks317=null,lastClearance317=null,clearanceClock317=-1;
+const sight317=(nodes)=>nodes.filter(Boolean).map(b=>b.getWorldPosition(V(0,0,0)));
+function paintClearance317(){
+  const active=labPair?.actor==='kemoko'?labPair.child?.clearance317??viewClearance317:viewClearance317;
+  if(lastClearance317!==active){lastClearance317?.reset();lastClearance317=active;}
+  const now=performance.now(), dt=clearanceClock317<0?.016:Math.min(.1,Math.max(0,(now-clearanceClock317)/1e3));
+  clearanceClock317=now;
+  const points=sight317([groups.head,groups.chest,groups.pelvis]);
+  if(labPair?.ready&&kemokoMarks317)points.push(...sight317(kemokoMarks317));
+  active.frame(camera,points,dt);
+}
 function renderLabFrame(){
   updateFullActivityHud();
   grid316.paint();
-  try{r.render(labPair?.scene??scene,camera);}
+  try{paintClearance317();r.render(labPair?.scene??scene,camera);}
   catch(error){
     if(!labPair)throw error;
+    if(lastClearance317)lastClearance317.reset();
     pauseLabPair(error);
     r.render(scene,camera);
   }
@@ -28407,7 +28432,7 @@ const pairAPI={
   },
   duetFreeze,duetStage,duetEndLocal,duetSetIntent,duetBodyState,duetCancel:()=>{cancelPairPrep313();duetCancelOffer(24);duetStop(true);},
   step:t=>r.step?.(t+(window.parent.performance.timeOrigin-performance.timeOrigin)),resetView:()=>resetCameraView(0),shouldFollow:()=>followLeila,
-  freeDuetCamera316,fullView:()=>document.body.classList.contains('leilaFullView'),
+  clearance317:viewClearance317,freeDuetCamera316,fullView:()=>document.body.classList.contains('leilaFullView'),
   cinemaStatus:()=>({full:document.body.classList.contains('leilaFullView'),...cinema.interaction()}),
   cameraPairSight:cinema.pairSight,
   cameraBeat(){
@@ -28507,6 +28532,7 @@ if(pairDriver){
     smoothKemokoSkin(asset.scene);
     const rig=createKemokoRig({T,asset,groups,sourceDefinitions:defs});
     kemokoDogPlay=createKemokoDogPlay(T,rig);
+    kemokoMarks317=[rig.bones.Head,rig.bones.Spine2,rig.bones.Hips];
     const wardrobe=installKemokoWardrobe({T,actor:rig.assetRoot??asset.scene,registry:wardrobe109.registry,
       laylaGroups:groups,kemokoRig:rig,accessories,customTail:mountKemokoShepherdTail(T,rig),selects:Object.fromEntries(['top','bottom','set','accessory','tail'].map(k=>[k,$('kemoko-'+k)]))});
     const frame=pairFrame=document.createElement('iframe');
@@ -28515,7 +28541,7 @@ if(pairDriver){
     labPair=createLabPairHost({main:pairAPI,rig,wardrobe,mainUI:{camera:button,note:$('pairActionNote'),destination:$('destination')},frame,driverFrameMs:labMobileQuality?30:0});
     window.__lab230Host=labPair;
     window.__lab230Ready=api=>{if(pairAborted||!labPair)return;labPair.onChild(api);duetAvailable();clearTimeout(pairTimeout);delete window.__lab230Ready;delete window.__lab230LeilaBind;};
-    frame.src=location.pathname+'?kemoko-driver=1&v=316';
+    frame.src=location.pathname+'?kemoko-driver=1&v=317';
     document.body.appendChild(frame);
   };
   startPairAfterDraw=()=>{

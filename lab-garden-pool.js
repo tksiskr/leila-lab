@@ -69,11 +69,16 @@ export function makeGardenPool(T,facility){
     for(const x2 of [-.243,.243])for(const z2 of [-.43,.57])
       box(wood,x+x2,.085,z+z2,.055,.17,.055);
   }
-  lounge(lounger.x,lounger.z,sky);lounge(13.40,lounger.z,coral);
+  const occluders=[];
+  function furnish(build){
+    const start=g.children.length;build();occluders.push(g.children.slice(start));
+  }
+  furnish(()=>lounge(lounger.x,lounger.z,sky));furnish(()=>lounge(13.40,lounger.z,coral));
   ground(ivory,12.95,13.27,-5.22,-4.91,.03);
-  box(wood,12.92,.22,-5.80,.28,.44,.28);box(ivory,12.92,.456,-5.80,.38,.049,.38);
-  const cup=mesh(new T.CylinderGeometry(.055,.041,.107,14),coral,12.98,.528,-5.79);
-  cup.name='水辺のサイドテーブルのカップ';
+  furnish(()=>{
+    box(wood,12.92,.22,-5.80,.28,.44,.28);box(ivory,12.92,.456,-5.80,.38,.049,.38);
+    mesh(new T.CylinderGeometry(.055,.041,.107,14),coral,12.98,.528,-5.79).name='水辺のサイドテーブルのカップ';
+  });
   function parasol(x,z,accent,white){
     mesh(new T.CylinderGeometry(.027,.027,1.46,12),wood,x,.73,z);
     const radial=10, r=.89, tip=1.51, eave=1.24, verts=[], idx=[];
@@ -88,7 +93,7 @@ export function makeGardenPool(T,facility){
     const shades=[accent.clone(),white.clone()];for(const m of shades)m.side=T.DoubleSide;
     mesh(geo,shades,x,0,z);
   }
-  parasol(11.81,-6.21,sky,ivory);parasol(14.16,-6.34,coral,ivory);
+  furnish(()=>parasol(11.81,-6.21,sky,ivory));furnish(()=>parasol(14.16,-6.34,coral,ivory));
   // A clear, flat piece of artificial beach, with the towel off its edge.
   box(sky,16.68,.008,-6.81,1.22,.014,.57);
   for(let i=0;i<7;i++)box(ivory,16.28+i*.132,.017,-6.81,.043,.002,.57);
@@ -168,5 +173,5 @@ export function makeGardenPool(T,facility){
       o.scale.setScalar(1-u*.68);
     }
   }
-  return {g,draw,surface,lamps};
+  return {g,draw,surface,lamps,occluders};
 }
