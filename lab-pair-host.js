@@ -32,7 +32,7 @@ const acts={
  easelPreview:'easel',terrariumPreview:'terrarium',approachPreview:'user',mirrorPreview:'mirror',
  dogView:'dog-view',threeFetchFallback:'dog-play',
 };
-const nonAction=/^(pool222Night|dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
+const nonAction=/^(bath211Together|pool222Night|dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
 const stationResources={dogrestmat:'quilt',sofa:'sofa',bed:'bed','bed-play':'bed',gardenpool222:'garden-pool',pool:'garden-pool',bath:'bath',terrace:'terrace', 'bath-wash':'bath','dog-sofa':'sofa','dog-bed':'bed'};
 export function targetKey(t) {
   if(!t)return '';
@@ -56,7 +56,7 @@ export function commandKey(btn,doc) {
   if(id==='dogPlayHold'&&hold==='sofaEdge')return 'sofa-edge';
   if((id==='dogPlayHold'&&hold.startsWith('sofa'))||(id==='partner226Try'&&venue==='sofa'))return 'sofa-full';
   if((id==='dogPlayHold'&&hold==='quiltCycle')||(id==='partner226Try'&&venue==='quilt'))return 'dogrestmat';
-  if((id==='partner226Try'&&venue==='bath')||(id==='dogPlayHold'&&hold==='bathCycle'))return 'bath-visit';
+  if((id==='partner226Try'&&venue==='bath')||(id==='dogPlayHold'&&hold==='bathCycle'))return hold==='bathCycle'&&id==='dogPlayHold'?'bath-rim':'bath';
   if(id==='bath212Try')return 'wash-play';
   if(id==='partner226Try'&&venue==='beach')return 'garden-visit';
   if(k==='gesture')return 'gesture:'+doc.getElementById('charm220Pick')?.value;
@@ -80,10 +80,13 @@ export function facilityClaim(action,id){
   // The bath and its wash station have separate approaches and action zones.
   // The garden promenade crosses both approaches, so for now it's exclusive.
   if(action==='bath-wash')return {key:'bath-wash',slots:['outside-wash'],dock:'washDock'};
-  if(action==='wash-play')return {key:'wash-play',slots:['outside-wash','outside-bath'],dock:'washDock'};
-  if(['bath','bath-visit'].includes(action))return {key:'bath-visit',slots:['outside-bath'],dock:'wetDock'};
+  const water=['outside-bath-north','outside-bath-south'];
+  if(action==='wash-play')return {key:'wash-play',slots:['outside-wash',...water],dock:'washDock'};
+  if(action==='bath-rim')return {key:action,slots:['outside-wash',...water],dock:'wetDock'};
+  if(action==='bath-north')return {key:action,slots:[water[0]],dock:'wetDock'};
+  if(action==='bath-south')return {key:action,slots:[water[1],'outside-wash'],dock:'washDock'};
   if(['pool','gardenpool222','garden-visit'].includes(action))
-    return {key:'deep-outdoors',slots:[...exterior,'outside-bath','outside-wash']};
+    return {key:'deep-outdoors',slots:[...exterior,...water,'outside-wash']};
   return null;
 }
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
@@ -91,7 +94,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
-  const cameraBtn=mainUI.camera;
+  const cameraBtn=mainUI.camera, pairBathButton=document.getElementById('bath211Together');
   const observationMenu=document.getElementById('lab223DogPlay');
   const observationActor=document.getElementById('dogObservationActor');
   const observationNames=[...observationMenu?.querySelectorAll('option')??[]]
@@ -172,15 +175,30 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   function mountDog(d,scene){
     for(const object of dogObjects(d))if(object.parent!==scene)scene.add(object);
   }
+  function bathLane(id){
+    const own=control.active(id)?.key;
+    if(own==='bath-north'||own==='bath-south')return own.slice(5);
+    const other=control.active(control.other(id));
+    return other?.resources.includes('outside-bath-north')?'south':'north';
+  }
+  function batheTogether(){
+    if(!child)return false;
+    const a=main.activity().startsWith('bath-')&&['bath-north','bath-south'].includes(main.activity());
+    const b=['bath-north','bath-south'].includes(child.activity());
+    const one=a||main.bathe?.(), two=b||child.bathe?.();
+    if(!one||!two)mainUI.note.textContent='先にいまのお出かけを終えると、ふたりで入れます。';
+    return !!(one&&two);
+  }
   function start(id,action,point,notify,priorityDogTap=false){
     if(!child&&id==='layla')return true;
     if(free.has(action))return true;
+    if(action==='bath')action='bath-'+bathLane(id);
     const m=readStates[id];
     // Each runtime has its own dog. Only locations and shared actions contend.
     const facility=facilityClaim(action,id);
     const other=control.active(control.other(id))?.key??'';
     const terraceKey=k=>k.startsWith('terrace:');
-    const bathKey=k=>['bath-visit','bath-wash','wash-play'].includes(k);
+    const bathKey=k=>k.startsWith('bath-')||k==='wash-play';
     if(facility&&(terraceKey(facility.key)&&bathKey(other)||bathKey(facility.key)&&terraceKey(other))){
       if(notify)mainUI.note.textContent='もうひとりがテラスの通路を使っています。';
       return false;
@@ -257,6 +275,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     control.updatePosition('layla',main.root.position);control.updatePosition('kemoko',api.root.position);
     rig.sync(api.root,api.groups,0);
     cameraBtn.disabled=false;cameraBtn.textContent='追尾：レイラ';
+    if(pairBathButton)pairBathButton.hidden=false;
     buildAnnouncementSlots();
     if(observationActor){
       observationActor.disabled=false;
@@ -410,11 +429,12 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     main.scene.add(main.root);mountDog(main.dog,main.scene);
     rig.root.removeFromParent();
     cameraBtn.onclick=null;
+    if(pairBathButton)pairBathButton.hidden=true;
     control.setCamera('layla');
     if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
     updateObservation();
   }
-  return {control,onChild,start,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  return {control,onChild,start,bathLane,batheTogether,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
