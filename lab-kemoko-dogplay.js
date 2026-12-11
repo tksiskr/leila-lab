@@ -158,5 +158,8 @@ export function createKemokoDogPlay(T,rig){
     root.updateMatrixWorld(true);
     return {errors,weight};
   }
-  return {apply};
+  return {apply,focus(out){
+    bones.Hips.getWorldPosition(out);
+    return out.lerp(bones.Spine2.getWorldPosition(current),.6);
+  }};
 }

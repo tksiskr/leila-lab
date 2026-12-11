@@ -335,17 +335,25 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     ...[...observationMenu?.querySelectorAll('button[id],details')??[]].filter(b=>b!==holdButton),
     ...['dogChaseLead','dogChaseResult','dogDreamLocation','dogDreamType'].map(id=>document.getElementById(id)?.closest('label')).filter(Boolean)
   ];
-  const directionOptions=[...holdDirection?.options??[]].filter(o=>o.value!=='floorCycle');
-  const observationState=()=>observeDuet?{ready:!!child,watch:false,hold:main.pairFloorActive313?.(),cycle:true}:
+  const duetDirections=new Set(['front','rear','winner','cozyRoll','floorCycle']);
+  const slots=[...holdDirection?.options??[]];
+  const directionOptions=slots.filter(o=>!duetDirections.has(o.value));
+  const cozyOption=slots.find(o=>o.value==='cozyRoll');
+  const observationState=()=>observeDuet?{ready:!!child,watch:false,hold:main.pairObservation314?.()===holdDirection?.value,
+    cycle:holdDirection?.value==='floorCycle'}:
     states[control.cameraActor]?.observeState?.();
   function updateObservation(){
     const id=control.cameraActor;
     const option=observeDuet?'duet':id;
     if(observationActor&&observationActor.value!==option)observationActor.value=option;
-    if(observeDuet&&holdDirection&&holdDirection.value!=='floorCycle')holdDirection.value='floorCycle';
+    if(observeDuet&&holdDirection&&!duetDirections.has(holdDirection.value))holdDirection.value='floorCycle';
     for(const o of directionOptions)if(o.disabled!==observeDuet)o.disabled=observeDuet;
+    if(cozyOption&&Boolean(cozyOption.disabled)===observeDuet){
+      cozyOption.disabled=!observeDuet;cozyOption.hidden=!observeDuet;
+    }
+    if(!observeDuet&&holdDirection?.value==='cozyRoll')holdDirection.value='floorCycle';
     for(const b of soloOnly)if(b.hidden!==observeDuet)b.hidden=observeDuet;
-    const kemoko=id==='kemoko';
+    const kemoko=id==='kemoko'&&!observeDuet;
     for(const [option,original] of observationNames){
       const text=kemoko?original.replaceAll('レイラ','ケモ子'):original;
       if(option.textContent!==text)option.textContent=text;
@@ -357,7 +365,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       [holdButton,state.hold,state.cycle?'その場所でずっと':'押さえ込んだまま']
     ]){
       if(!button)continue;
-      const text=(observeDuet?'床でずっと（4種）':label)+'：'+(on?'ON':'OFF');
+      const text=(observeDuet&&state.cycle?'床でずっと（4種）':label)+'：'+(on?'ON':'OFF');
       if(button.textContent!==text)button.textContent=text;
       if(button.getAttribute('aria-pressed')!==String(on))button.setAttribute('aria-pressed',String(on));
       if(button.disabled===state.ready)button.disabled=!state.ready;
@@ -517,9 +525,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       if(old&&t-m.at>1800)finish(id);
     }
   }
-  function setCamera(id){
+  function setCamera(id,keepObservation=false){
     if(!child&&id==='kemoko')return;
-    if(observeDuet){observeDuet=false;main.stopPairFloor313?.();}
+    if(observeDuet&&!keepObservation){observeDuet=false;main.stopPairObservation314?.();}
     if(control.cameraActor!==id){
       main.cinemaFrame?.(0,false);
       child?.cinemaFrame?.(0,false);
@@ -556,7 +564,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       observationActor.onchange=()=>{
         if(observationActor.value==='duet'){
           main.stopDogObserve313?.();child.stopDogObserve313?.();
-          observeDuet=true;showBoth();updateObservation();
+          observeDuet=true;holdDirection.value='floorCycle';setCamera('kemoko',true);
         }else setCamera(observationActor.value==='kemoko'?'kemoko':'layla');
       };
     }
@@ -607,7 +615,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const which=control.cameraActor;
     const stop=()=>{event?.preventDefault();event?.stopImmediatePropagation();};
     if(btn===holdButton&&observeDuet){
-      stop();main.startPairPlay313?.('floor');updateObservation();return true;
+      stop();main.startPairObservation314?.(holdDirection.value);updateObservation();return true;
     }
     const state=observationState();
     const stopping=btn===watchButton&&state?.watch||btn===holdButton&&state?.hold;
@@ -619,6 +627,11 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(observationMenu?.contains(btn)){updateObservation();displayAnnouncements(true);}
     return true;
   }
+  holdDirection?.addEventListener('change',()=>{
+    if(observeDuet&&main.pairObservation314?.()&&main.pairObservation314()!==holdDirection.value)
+      main.startPairObservation314?.(holdDirection.value);
+    updateObservation();
+  });
   function interceptButtons(){
     for(const btn of document.querySelectorAll('button[id]')){
       const original=btn.onclick;
