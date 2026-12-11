@@ -89,6 +89,69 @@ export function facilityClaim(action,id){
     return {key:'deep-outdoors',slots:[...exterior,...water,'outside-wash']};
   return null;
 }
+// Fit padded body landmarks in camera space. Each depth is accounted for:
+// the closer figure needs more screen margin when looking diagonally.
+export function createTwoActorFraming(camera,orbit){
+  const v=()=>camera.position.clone().set(0,0,0);
+  const low=v(), high=v(), aim=v(), from=v(), right=v(), up=v(), local=v(), shift=v(), base=v();
+  const samples=[];
+  const joints=[['head',.245],['neck',.145],['chest',.28],['pelvis',.29],
+    ...['N','P'].flatMap(side=>[['elbow'+side,.13],['hand'+side,.17],['knee'+side,.14],['foot'+side,.19],['toe'+side,.10]])];
+  const sample=()=>({p:v(),pad:0});
+  for(let i=0;i<2*(joints.length+1);i++)samples.push(sample());
+  let distance=null, initialized=false, trackingDistance=null, zoomBias=0;
+  function reset(){initialized=false;trackingDistance=null;distance=null;zoomBias=0;}
+  function fit(a,b,visibleB,dt,staged=false,full=false){
+    low.set(Infinity,Infinity,Infinity);high.set(-Infinity,-Infinity,-Infinity);
+    let used=0;
+    for(const actor of [a,b]){
+      const displaced=actor===b&&visibleB;
+      if(displaced)shift.subVectors(visibleB.position,actor.root.position);
+      else shift.set(0,0,0);
+      for(const [joint,pad] of joints){
+        const bone=actor.groups[joint];if(!bone)continue;
+        const p=samples[used++];p.pad=pad;
+        bone.getWorldPosition(p.p).add(shift);
+      }
+      const p=samples[used++];p.pad=.24;actor.root.getWorldPosition(p.p).add(shift);
+    }
+    for(let i=0;i<used;i++){
+      const {p,pad}=samples[i];
+      low.min(local.copy(p).addScalar(-pad));high.max(local.copy(p).addScalar(pad));
+    }
+    base.addVectors(low,high).multiplyScalar(.5);
+    if(!initialized||staged||aim.distanceToSquared(base)>25)aim.copy(base);
+    else aim.lerp(base,1-Math.exp(-dt*6.2));
+    from.subVectors(camera.position,orbit.target);
+    const rawDistance=from.length();
+    // Keep a user's orbit angle and zoom-out gesture. Auto-fit is the lower
+    // bound, so a zoom-in or resize never cuts the second person off.
+    if(trackingDistance!==null&&!staged&&!camera.position.equals(orbit.target))
+      zoomBias=Math.max(0,Math.min(11,zoomBias+rawDistance-trackingDistance));
+    if(Math.hypot(from.x,from.z)<.02)from.set(3,2,4);
+    const separation=Math.hypot(a.root.position.x-b.root.position.x,a.root.position.z-b.root.position.z);
+    const minTilt=staged?.15:.49+Math.min(.45,separation*.048);
+    const pitch=Math.min(1.52,Math.max(minTilt,Math.atan2(from.y,Math.hypot(from.x,from.z))));
+    const yaw=Math.atan2(from.x,from.z), horizontal=Math.cos(pitch);
+    from.set(Math.sin(yaw)*horizontal,Math.sin(pitch),Math.cos(yaw)*horizontal);
+    right.set(Math.cos(yaw),0,-Math.sin(yaw));up.crossVectors(from,right);
+    const tv=(full?.66:.83)*Math.tan(camera.fov*Math.PI/360)/Math.max(.01,camera.zoom??1);
+    const th=.82*Math.tan(camera.fov*Math.PI/360)*Math.max(.12,camera.aspect||1)/Math.max(.01,camera.zoom??1);
+    let required=2.9;
+    for(let i=0;i<used;i++){
+      const {p,pad}=samples[i];local.subVectors(p,aim);
+      required=Math.max(required,local.dot(from)+pad+
+        Math.max((Math.abs(local.dot(right))+pad)/th,(Math.abs(local.dot(up))+pad)/tv));
+    }
+    const desired=required+(staged?0:zoomBias);
+    distance=distance===null||staged?desired:Math.max(required,distance+(desired-distance)*(1-Math.exp(-dt*2.6)));
+    // OrbitControls clamps the radius itself, including on very narrow screens.
+    orbit.maxDistance=Math.max(40,distance+12);
+    orbit.target.copy(aim);camera.position.copy(aim).addScaledVector(from,distance);
+    trackingDistance=distance;initialized=true;
+  }
+  return {fit,reset};
+}
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
   const control=createPairControl({clearance:.46,aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
   const visitChance=.85, arrivalLimit=38, sharedTime=7;
@@ -97,6 +160,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
   const states={layla:main,kemoko:null};
+  let pairView=false;
+  const singleLimit=main.orbit.maxDistance;
+  let framing=null;
   const cameraBtn=mainUI.camera, pairBathButton=document.getElementById('bath211Together');
   const observationMenu=document.getElementById('lab223DogPlay');
   const observationActor=document.getElementById('dogObservationActor');
@@ -299,9 +365,11 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       main.cinemaFrame?.(0,false);
       child?.cinemaFrame?.(0,false);
     }
+    pairView=false;framing?.reset();main.orbit.maxDistance=singleLimit;
     control.setCamera(id);lastPosition=null;follow=true;
     cameraBtn.textContent='追尾：'+cameraLabel();
     cameraBtn.setAttribute('aria-pressed',String(id==='kemoko'));
+    cameraBtn.setAttribute('aria-label','追尾：'+cameraLabel()+'。押すと追尾先を切り替えます');
     main.resetView();
     mainUI.note.textContent='';
     displayAnnouncements(id==='kemoko');
@@ -329,7 +397,20 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     updateObservation();
     frame.dataset.ready='1';interceptButtons();
   }
-  cameraBtn.onclick=()=>setCamera(control.other(control.cameraActor));
+  function showBoth(){
+    if(!child||pairView)return;
+    main.cinemaFrame?.(0,false);child.cinemaFrame?.(0,false);
+    pairView=true;lastPosition=null;framing??=createTwoActorFraming(main.camera,main.orbit);framing.reset();
+    cameraBtn.textContent='追尾：ふたり';
+    cameraBtn.setAttribute('aria-pressed','true');
+    cameraBtn.setAttribute('aria-label','追尾：ふたり。押すとレイラ追尾に切り替えます');
+    mainUI.note.textContent='';
+    framing.fit(main,child,rig.root,0,false,main.fullView?.());
+    main.orbit.update();
+    main.cutaway?.(main.camera,[main.root.position,rig.root.position]);
+    child.cutaway?.(main.camera,[main.root.position,rig.root.position]);
+  }
+  cameraBtn.onclick=()=>pairView?setCamera('layla'):control.cameraActor==='layla'?setCamera('kemoko'):showBoth();
   function sameDestination(target){
     const which=control.cameraActor;
     const key=targetKey(target);
@@ -387,7 +468,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(!child)return;
     const secondarySelected=control.cameraActor==='kemoko';
     const snap=camBefore;
-    if(!duet&&secondarySelected&&snap){
+    if(!duet&&(secondarySelected||pairView)&&snap){
       main.camera.position.copy(snap.position);main.orbit.target.copy(snap.target);
       child.camera.position.copy(main.camera.position);
       child.orbit.target.copy(main.orbit.target);
@@ -431,7 +512,10 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(main.root.parent!==scene)scene.add(main.root);
     if(rig.root.parent!==scene)scene.add(rig.root);
     for(const [,d] of dogs())mountDog(d,scene);
-    if(duet){
+    if(pairView){
+      lastPosition=null;
+      framing.fit(main,child,rig.root,dt,duet,main.fullView?.());
+    }else if(duet){
       lastPosition=null;
       if(secondarySelected)child.cutaway(main.camera);
     }else if(secondarySelected){
@@ -456,9 +540,14 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     displayAnnouncements(secondarySelected);
     updateObservation();
     main.orbit.update();
+    if(pairView){
+      const points=[main.root.position,rig.root.position];
+      main.cutaway?.(main.camera,points);
+      child.cutaway?.(main.camera,points);
+    }
   }
   function shutdown(){
-    stopped=true;joining=null;
+    stopped=true;joining=null;pairView=false;main.orbit.maxDistance=singleLimit;
     document.removeEventListener('click',captureButton,true);
     for(const [btn,{handler,original}] of wrapped){
       if(btn.onclick===handler)btn.onclick=original;
@@ -481,9 +570,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     updateObservation();
   }
   return {control,onChild,start,bathLane,batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,separate,clearSegment,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
-    get actor(){return control.cameraActor;},get scene(){return scene;},get dog(){return dog();},dogs,
+    get actor(){return control.cameraActor;},get pairView(){return pairView;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
-    captureCamera(){return control.cameraActor==='kemoko'?{position:main.camera.position.clone(),target:main.orbit.target.clone()}:null;}
+    captureCamera(){return pairView||control.cameraActor==='kemoko'?{position:main.camera.position.clone(),target:main.orbit.target.clone()}:null;}
   };
 }
