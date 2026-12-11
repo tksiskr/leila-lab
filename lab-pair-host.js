@@ -3,7 +3,7 @@ export const pairDriver = new URLSearchParams(location.search).has('kemoko-drive
 export const pairActor = pairDriver ? 'kemoko' : 'layla';
 export function actorAnnouncement(value,id){
   const text=String(value??'');
-  if(id!=='kemoko'||text==='行き先　レイラのそば'||text.startsWith('ケモ子はレイラのそばで'))return text;
+  if(id!=='kemoko'||text==='行き先　レイラのそば'||text.startsWith('ケモ子はレイラのそばで')||text.startsWith('ケモ子がレイラを追って'))return text;
   return text.replaceAll('レイラ','ケモ子');
 }
 export function actorStorage(storage, separate) {
@@ -73,6 +73,15 @@ export function actionResources(key){
   if(stationResources[key])result.push(stationResources[key]);
   return result;
 }
+// Plan-view quadrants for the main LAB, plus the whole outdoor route.
+export function labArea(point,previous=null){
+  if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return null;
+  const {x,z}=point;
+  if(x>=(previous==='poolyard'?5.82:previous?6.16:6))return 'poolyard';
+  const north=Math.abs(z)<.24&&previous&&previous!=='poolyard'?previous.startsWith('north'):z<0;
+  const west=Math.abs(x)<.24&&previous&&previous!=='poolyard'?previous.endsWith('west'):x<0;
+  return (north?'north':'south')+'-'+(west?'west':'east');
+}
 export function facilityClaim(action,id){
   if(['bed','bed-play','dog-bed'].includes(action))return {key:'bed:'+id,slots:['bed:'+id],dock:'bedDock'};
   const slot='sofa:'+id;
@@ -90,6 +99,7 @@ export function facilityClaim(action,id){
   if(action==='bath-rim')return {key:action,slots:['outside-wash',...water],dock:'wetDock'};
   if(action==='bath-north')return {key:action,slots:[water[0]],dock:'wetDock'};
   if(action==='bath-south')return {key:action,slots:[water[1],'outside-wash'],dock:'washDock'};
+  if(action==='garden-company')return {key:'garden-company',slots:['outdoor-dry-companion']};
   if(['pool','gardenpool222','garden-visit'].includes(action))
     return {key:'deep-outdoors',slots:[...exterior,...water,'outside-wash']};
   return null;
@@ -305,7 +315,7 @@ export function createTwoActorFraming(camera,orbit){
 export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=0}){
   const control=createPairControl({aliases:{pool:['gardenpool222'], 'dog-play':['dogplay','dogtumble','dogchase'], 'dog-pet':['dogbond'], 'dog-meal':['dogmeal'], 'terrain':['wander']}});
   const visitChance=.85, arrivalLimit=38, sharedTime=7;
-  let joining=null, socialTime=0, nextCheck=0;
+  let joining=null, socialTime=0, nextCheck=0, laylaArea=null, nextAreaCheck=0;
   const considered=new WeakSet(), arrivals=new WeakSet();
   const free=new Set(['','wait','manual','idle','autonomy','linger','wander']);
   let child=null,scene=main.scene,follow=true,lastPosition=null,lastLook=null,lastLight=null,driverAt=-Infinity,stopped=false;
@@ -620,7 +630,15 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       const value=(one===lastLight||secondarySelected&&two!==lastLight)?two:one;
       main.setLight?.(value);child.setLight?.(value);lastLight=value;
     }else if(one!==undefined)lastLight=one;
-    if(!duet){read('layla',t);read('kemoko',t);facilitySocial(dt);}
+    if(!duet){
+      read('layla',t);read('kemoko',t);
+      laylaArea=labArea(main.root.position,laylaArea);
+      facilitySocial(dt);
+      if(!joining&&!document.hidden&&socialTime>=nextAreaCheck){
+        nextAreaCheck=socialTime+.65;
+        if(labArea(child.root.position)!==laylaArea)child.followLaylaArea?.();
+      }
+    }
     const active=states[control.cameraActor];
     rig.sync(child.root,child.groups,dt,child.rearFloorContact?.());
     const cozyPlacement=child.cozyPlacement?.();
@@ -713,7 +731,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const a=main.starState?.(),b=child?.starState?.();
     return {lights:!!(a?.lights||b?.lights),closed:!!(a?.closed||b?.closed)};
   }
-  return {control,onChild,start,bathLane,starRoom,fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  return {control,onChild,start,bathLane,starRoom,fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),laylaArea:()=>laylaArea??labArea(main.root.position),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get pairView(){return pairView;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
