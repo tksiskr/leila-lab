@@ -3,7 +3,8 @@ export const pairDriver = new URLSearchParams(location.search).has('kemoko-drive
 export const pairActor = pairDriver ? 'kemoko' : 'layla';
 export function actorAnnouncement(value,id){
   const text=String(value??'');
-  return id==='kemoko'?text.replaceAll('レイラ','ケモ子'):text;
+  if(id!=='kemoko'||text==='行き先　レイラのそば'||text.startsWith('ケモ子はレイラのそばで'))return text;
+  return text.replaceAll('レイラ','ケモ子');
 }
 export function actorStorage(storage, separate) {
   if(!separate)return storage;
@@ -606,7 +607,12 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       child.camera.position.copy(main.camera.position);
       child.orbit.target.copy(main.orbit.target);
     }
+    child.setSky?.(main.sky?.());
     if(duet||t-driverAt>=driverFrameMs){child.step(t);driverAt=t;}
+    // Both copies of the room must show the same temporary star-view changes,
+    // without overwriting their persistent switches or resending peer state.
+    const starMain=main.starState?.(), starChild=child.starState?.();
+    main.setPeerStar?.(starChild);child.setPeerStar?.(starMain);
     const door=Math.max(main.doorOpening?.()??0,child.doorOpening?.()??0);
     main.syncDoor?.(door);child.syncDoor?.(door);
     const one=main.light?.(),two=child.light?.();
@@ -681,6 +687,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   }
   function shutdown(){
     stopped=true;joining=null;pairView=false;main.orbit.maxDistance=singleLimit;
+    main.setPeerStar?.(null);child?.setPeerStar?.(null);
     document.removeEventListener('click',captureButton,true);
     for(const [btn,{handler,original}] of wrapped){
       if(btn.onclick===handler)btn.onclick=original;
@@ -702,7 +709,11 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
     updateObservation();
   }
-  return {control,onChild,start,bathLane,batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  function starRoom(){
+    const a=main.starState?.(),b=child?.starState?.();
+    return {lights:!!(a?.lights||b?.lights),closed:!!(a?.closed||b?.closed)};
+  }
+  return {control,onChild,start,bathLane,starRoom,fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get pairView(){return pairView;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
