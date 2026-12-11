@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 311｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEILA LAB 312｜夜更けの研究室</title><style>*{box-sizing:border-box}body{margin:0;background:#191e27;color:#eee;font:15px system-ui}header,section{padding:10px}#view{height:58dvh;touch-action:none}canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,select{background:#343e50;color:white;border:1px solid #667;border-radius:8px;padding:9px;margin:3px;font-size:15px}label{display:flex;align-items:center;gap:8px;margin:6px}input[type=range]{flex:1}#status{color:#ffd080}section{display:grid;gap:6px}section>label{margin:0;justify-content:space-between}.cameraButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cameraButtons button,.primary{margin:0;min-height:44px}.primary{background:#39485a;font-weight:600}details{border-top:1px solid #46505e;padding-top:6px}summary{cursor:pointer;padding:10px 2px;color:#bcc6d4}#meshInfo{color:#ffd080;margin:6px 0}.testButtons{display:flex;flex-wrap:wrap}#developer [data-dev-active]{outline:2px solid #ffd080}#devLoopStatus{color:#ffd080}#status:empty{display:none}#destination{min-height:1.3em}.actionButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paintOpen {justify-self:start;margin:0}
 #lab900Sky {align-self:center;margin:0 0 0 6px;font:inherit;font-size:13px;padding:3px 5px;color:#e2efff;background:#273345;border-color:#5c7090;max-width:34vw}
 #worldClock {font-variant-numeric:tabular-nums}
 .wardrobeButtons{display:flex;flex-wrap:wrap;gap:6px}.wardrobeButtons button{min-height:44px;margin:0}#shirtToggle[aria-pressed="true"],#skirtToggle[aria-pressed="true"]{background:#47596c;border-color:#a6b6c6}
@@ -314,7 +314,7 @@ body.leilaFullView #lab122InviteHud,body.leilaFullView #labReminderBanner{
 #kemokoWardrobe{border-top:1px solid #46505e;margin-top:12px;padding-top:8px}
 </style><header class="lab900Header">
   <div class="lab900Identity"><span class="lab900Mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17.5 15.1A7.2 7.2 0 0 1 8.9 6.5 7.4 7.4 0 1 0 17.5 15.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.4 3.6v5.2m-2.6-2.6H19m1.3 3.5v2.4m-1.2-1.2h2.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
-    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 311</div><h1 class="lab900Title">夜更けの研究室</h1></div>
+    <div class="lab900TitleGroup"><div class="lab900Tag">LEILA / LAB 312</div><h1 class="lab900Title">夜更けの研究室</h1></div>
   </div>
   <div class="lab219HeaderTools"><div class="lab900Telemetry"><span id="worldClock"></span><span id="fps"></span></div><button id="lab219Update" type="button" title="この表示を閉じずに読み直します。保存済み設定は残ります。">最新版を読み込む</button></div>
 </header><div id="view"><div id="labDuetCurtain" aria-hidden="true"></div><div id="labDuetCue" aria-live="polite" hidden></div><button id="labDuetExit" type="button" hidden>終了</button><button id="pairCamera" type="button" aria-label="カメラの追尾先を切り替える" aria-pressed="false" disabled>ケモ子を準備中…</button><div id="viewMood" role="status" aria-live="polite" aria-atomic="true" aria-label="レイラの気分"><span id="viewMoodIcon" aria-hidden="true">😐</span><span id="viewMoodLabel">普通</span></div><button id="viewModeToggle" type="button" aria-label="全画面表示" title="全画面表示" hidden>
@@ -680,7 +680,10 @@ import {basin as poolBasin,makeGardenPool} from './lab-garden-pool.js?v=311';
 import {poolStroke,poolLounge,lounge228} from './lab-pool-motion.js?v=228';
 import {makeModelLoader,texturePixels} from './lab-model-textures.js?v=227';
 import {pairDriver,pairActor,actorStorage,simulationRenderer,targetKey,commandKey,actorAnnouncement,labArea,createLabPairHost} from './lab-pair-host.js?v=311';
-import {duets,duetFrame,duetPose,duetEffects} from './lab-duets.js?v=277';
+import {duets as regularDuets,duetFrame,duetPose,duetEffects} from './lab-duets.js?v=277';
+import {dogDuets,createKemokoDogPlay} from './lab-kemoko-dogplay.js?v=312';
+const duets=[...regularDuets,...dogDuets];
+let kemokoDogPlay=null;
 let labPair=null;
 const labParams=new URLSearchParams(location.search);
 const pairSolo=labParams.get('solo')==='1';
@@ -24024,6 +24027,7 @@ const dogTumble=(()=>{
   function finish(){
     const a=active;
     if(!a)return;
+    if(a.pairSource){standing(a);a.done=true;return;}
     if(a.surface){
       endSurface(a);active=null;
       if(a.afterExit){a.afterExit();return;}
@@ -24869,7 +24873,37 @@ const dogTumble=(()=>{
     const a=active;
     const weight=cozyFloorWeight(a);
     return weight>0?V(-Math.sin(a.yaw)*.20*weight,0,-Math.cos(a.yaw)*.20*weight):null;
-  },maybe,leila,dog,defer,stop,reconcile,afterExit,request,fromBath,onBath,skirtRear,maybeEdge,surfacePending,sofaFullPending:()=>surfaceQueue?.target===sofaTarget,tapFloorPick,tapFloor,tapSurface,chaseFits,fromChase,fromQuilt,quiltSetup,quiltPose,followUp,isBedCozy:()=>active?.surface?.key==='cozyBed',surfaceBlending:()=>!!(active?.surface||active?.cozy)};
+  },
+  startPairSource(kind,origin,yaw){
+    if(active||!d.ready||!d.studioBones||!d.captureBellyEntry)return null;
+    const saved={mode,roam,dog:{...d},p:d.object.position.clone(),q:d.object.quaternion.clone(),
+      shown:d.object.visible,shadow:d.shadow.visible,tongue:d.lickTongue?.visible,bones:d.captureBellyEntry(),
+      next:nextRoughhouseAt,notice:$('destination').textContent,note:$('dogNote').textContent};
+    const stop=()=>{
+      active=null;mode=saved.mode;roam=saved.roam;nextRoughhouseAt=saved.next;
+      Object.assign(d,saved.dog);d.object.position.copy(saved.p);d.object.quaternion.copy(saved.q);
+      d.object.visible=saved.shown;d.shadow.visible=saved.shadow;if(d.lickTongue)d.lickTongue.visible=!!saved.tongue;
+      d.mixBellyEntry(saved.bones,1);
+      $('destination').textContent=saved.notice;$('dogNote').textContent=saved.note;
+    };
+    try{
+      root.position.copy(origin);root.rotation.set(0,yaw,0);
+      blendSofaPose(standingWaitPose,1);
+      mode='roam';roam={phase:'linger',elapsed:0,pause:Infinity};
+      begin(kind,false,false,yaw);
+      const a=active;
+      a.pairSource=true;a.t=0;
+      d.object.position.copy(a.start);d.object.rotation.y=a.dogYaw;
+      d.change('tumble');d.jump=null;d.bond=null;d.tumble=null;d.destination=null;d.path=[];
+      d.object.visible=false;d.shadow.visible=false;
+      return {stop,step(dt){
+        if(!a.done){d.time+=dt;d.t+=dt;leila(dt);if(!a.done)dog(dt);}
+        d.shadow.visible=false;
+        return a.done?null:d;
+      }};
+    }catch(error){stop();throw error;}
+  },
+  maybe,leila,dog,defer,stop,reconcile,afterExit,request,fromBath,onBath,skirtRear,maybeEdge,surfacePending,sofaFullPending:()=>surfaceQueue?.target===sofaTarget,tapFloorPick,tapFloor,tapSurface,chaseFits,fromChase,fromQuilt,quiltSetup,quiltPose,followUp,isBedCozy:()=>active?.surface?.key==='cozyBed',surfaceBlending:()=>!!(active?.surface||active?.cozy)};
 })();
 // The courses begin at the two actual positions. Only the rolling area is
 // picked in advance, so neither actor has to walk to a starting marker.
@@ -27608,7 +27642,7 @@ function pauseLabPair(error) {
   const btn=$('pairCamera');btn.disabled=true;btn.hidden=true;
   for(const key of ['top','bottom','set','accessory','tail'])$('kemoko-'+key).disabled=true;
   showLabRecovery('ケモ子の表示を停止しました。レイラで続けられます。');
-  if(error)console.warn('LAB 311: ケモ子表示を停止',error);
+  if(error)console.warn('LAB 312: ケモ子表示を停止',error);
 }
 const fullActivityHud=$('labFullStatus');
 const fullActivityRows=[...fullActivityHud.querySelectorAll('.labFullStatusRow')].map(row=>[row,row.querySelector('span')]);
@@ -27814,12 +27848,17 @@ function duetStart(_event,selected=null){
   if(!labPair?.ready||duetShow)return false;
   const entry=selected??duets.find(e=>e[0]===$('labDuetPick').value);
   if(!entry)return false;
+  const dogRole=entry[0].startsWith('kemodog-');
+  if(dogRole&&(!shepherd.ready||!kemokoDogPlay||duetBodyState()!=='ready'||labPair.child.duetBodyState()!=='ready')){
+    $('labDuetStatus').textContent='ふたりの手が空いて床で待機しているときに遊べます。';
+    return false;
+  }
   duetCancelOffer(0);
   duetNext=duetClock+65+Math.random()*27;
   duetFx??=duetEffects(T);
   clearContact();endHandLink(false);
   labPair.child.duetFreeze();duetFreeze();
-  duetShow={entry,clock:0,staged:false,ending:false,position:camera.position.clone(),target:orbit.target.clone(),
+  duetShow={entry,dogRole,clock:0,staged:false,ending:false,position:camera.position.clone(),target:orbit.target.clone(),
     exit:$('labDuetExit'),cue:$('labDuetCue')};
   $('labDuetPlay').disabled=true;
   $('pairCamera').disabled=true;
@@ -27831,6 +27870,7 @@ function duetStop(immediate=false){
   const show=duetShow;if(!show)return false;
   if(!immediate){show.ending=true;show.out=0;$('labDuetCurtain').setAttribute('data-down','');return true;}
   duetShow=null;
+  show.dogSource?.stop();
   duetFx?.root.removeFromParent();
   duetEndLocal();labPair?.child?.duetEndLocal();
   $('pairCamera').disabled=!labPair?.ready;
@@ -27859,6 +27899,25 @@ function duetTick(t,dt,pairCam){
     const distance=Math.max(2.58,halfWidth/(Math.tan(T.MathUtils.degToRad(camera.fov/2))*Math.max(.40,camera.aspect||1)*.89));
     camera.position.copy(pivot).add(V(.11,.45,distance));
     orbit.target.copy(pivot);orbit.update();
+  }
+  if(show.dogRole){
+    const kind=id.slice(8);
+    show.dogSource??=dogTumble.startPairSource(kind,capoeiraFloor.position,0);
+    if(!show.dogSource){duetStop(true);return;}
+    const source=show.dogSource.step(dt);
+    if(!source){if(!show.ending)duetStop();return;}
+    // Keep the original dog's pose out of the visible scene. Its skeleton
+    // drives Kemoko while Layla plays her usual half of the choreography.
+    const point=source.object.position;
+    host.child.duetDogStand(point,source.object.rotation.y);
+    $('destination').textContent=show.entry[1];
+    host.tick(t,dt,pairCam,true);
+    if(source)kemokoDogPlay.apply(source,kind,progress,groups);
+    const target=capoeiraFloor.position.clone().add(V(0,.34,0));
+    const wide=Math.max(2.56,1.04/(Math.tan(T.MathUtils.degToRad(camera.fov*.5))*Math.max(.44,camera.aspect||1)*.92));
+    camera.position.copy(target).add(V(wide*.73,wide*.43,wide*.69));
+    orbit.target.copy(target);orbit.update();
+    return;
   }
   duetStage(id,progress,0,dt);
   host.child.duetStage(id,progress,1,dt);
@@ -27972,6 +28031,10 @@ const pairAPI={
   doorOpening:terrace191.doorOpening,syncDoor:terrace191.syncDoor,
   rearFloorContact:()=>duetLocal?null:dogTumble.kemokoRearFloor(),
   cozyPlacement:()=>duetLocal?null:dogTumble.cozyPlacement(),
+  duetDogStand(point,yaw){
+    root.position.copy(point).setY(0);root.rotation.set(0,yaw,0);
+    blendSofaPose(standingWaitPose,1);root.updateMatrixWorld(true);
+  },
   duetFreeze,duetStage,duetEndLocal,duetSetIntent,duetBodyState,duetCancel:()=>{duetCancelOffer(24);duetStop(true);},
   step:t=>r.step?.(t+(window.parent.performance.timeOrigin-performance.timeOrigin)),resetView:()=>resetCameraView(0),shouldFollow:()=>followLeila,
   fullView:()=>document.body.classList.contains('leilaFullView'),
@@ -28073,6 +28136,7 @@ if(pairDriver){
     if(pairAborted||labContextLost)return;
     smoothKemokoSkin(asset.scene);
     const rig=createKemokoRig({T,asset,groups,sourceDefinitions:defs});
+    kemokoDogPlay=createKemokoDogPlay(T,rig);
     const wardrobe=installKemokoWardrobe({T,actor:rig.assetRoot??asset.scene,registry:wardrobe109.registry,
       laylaGroups:groups,kemokoRig:rig,accessories,customTail:mountKemokoShepherdTail(T,rig),selects:Object.fromEntries(['top','bottom','set','accessory','tail'].map(k=>[k,$('kemoko-'+k)]))});
     const frame=pairFrame=document.createElement('iframe');
@@ -28081,7 +28145,7 @@ if(pairDriver){
     labPair=createLabPairHost({main:pairAPI,rig,wardrobe,mainUI:{camera:button,note:$('pairActionNote'),destination:$('destination')},frame,driverFrameMs:labMobileQuality?30:0});
     window.__lab230Host=labPair;
     window.__lab230Ready=api=>{if(pairAborted||!labPair)return;labPair.onChild(api);duetAvailable();clearTimeout(pairTimeout);delete window.__lab230Ready;delete window.__lab230LeilaBind;};
-    frame.src=location.pathname+'?kemoko-driver=1&v=311';
+    frame.src=location.pathname+'?kemoko-driver=1&v=312';
     document.body.appendChild(frame);
   };
   startPairAfterDraw=()=>{
