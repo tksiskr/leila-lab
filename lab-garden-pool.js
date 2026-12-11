@@ -43,19 +43,20 @@ export function makeGardenPool(T,facility){
     box(tile,cx,.009,z+side*.048,w,.026,.17).receiveShadow=true;
   }
   box(teal,x1,-.40,cz,.115,.78,d);box(tile,x1+.06,.008,cz,.18,.025,d);
-  for(const [a,b] of [[z0,-2.82],[-1.54,z1]]){
+  const stepNorth=-3.39,stepSouth=-.87,stepMiddle=(stepNorth+stepSouth)/2,stepWidth=stepSouth-stepNorth;
+  for(const [a,b] of [[z0,stepNorth],[stepSouth,z1]]){
     box(teal,x0,-.40,(a+b)/2,.115,.78,b-a);box(tile,x0-.055,.009,(a+b)/2,.18,.027,b-a);
   }
   box(deep,cx,-.79,cz,w,.12,d).receiveShadow=true;
   for(let i=0;i<13;i++){
     const x=x0+.22+i*.465;box(teal,x,-.725,cz,.012,.007,d-.18);
   }
-  for(const z of [-2.82,-1.54])bar(steel,[11.17,.31,z],[12.30,-.21,z],.021);
+  for(const z of [stepNorth,stepSouth])bar(steel,[11.17,.31,z],[12.30,-.21,z],.021);
   // Wide non-slip steps. The avatar animation follows the same elevations.
   for(const [i,level] of [[0,-.035],[1,-.143],[2,-.280],[3,-.430],[4,-.570]]){
     const xx=11.26+i*.21;
-    box(i%2?tile:seam,xx+.105,(level-.74)/2,-2.18,.211,level+.74,1.26).receiveShadow=true;
-    box(ivory,xx+.201,level+.003,-2.18,.016,.006,1.23);
+    box(i%2?tile:seam,xx+.105,(level-.74)/2,stepMiddle,.211,level+.74,stepWidth).receiveShadow=true;
+    box(ivory,xx+.201,level+.003,stepMiddle,.016,.006,stepWidth-.03);
   }
   const rug=box(wood,13.04,.009,-5.68,2.55,.02,1.6);rug.receiveShadow=true;
   function lounge(x,z,m){
@@ -140,26 +141,27 @@ export function makeGardenPool(T,facility){
   const surface=mesh(new T.PlaneGeometry(w-.018,d-.018),waterMat,cx,y,cz);
   surface.rotation.x=-Math.PI/2;surface.renderOrder=4;
   const ring=new T.RingGeometry(.90,1,32);
-  const wakes=Array.from({length:10},()=>{const q=mesh(ring,new T.MeshBasicMaterial({color:0xc8ffff,side:T.DoubleSide,transparent:true,depthWrite:false,opacity:0}),0,y+.005,0);q.rotation.x=-Math.PI/2;q.renderOrder=5;q.visible=false;return q;});
+  const wakes=Array.from({length:16},()=>{const q=mesh(ring,new T.MeshBasicMaterial({color:0xc8ffff,side:T.DoubleSide,transparent:true,depthWrite:false,opacity:0}),0,y+.005,0);q.rotation.x=-Math.PI/2;q.renderOrder=5;q.visible=false;return q;});
   const balls=[],sprayMat=new T.MeshBasicMaterial({color:0xc5f3ff,transparent:true,opacity:.65,depthWrite:false});
   const drop=new T.SphereGeometry(.018,6,4);
-  for(let i=0;i<18;i++){const o=mesh(drop,sprayMat,0,0,0);o.renderOrder=6;o.visible=false;balls.push(o);}
+  for(let i=0;i<20;i++){const o=mesh(drop,sprayMat,0,0,0);o.renderOrder=6;o.visible=false;balls.push(o);}
   let time=0;
-  function draw(dt,night,visible,leila,dog){
+  function draw(dt,night,visible,leila,dog,peer,peerDog){
+    const sources=[leila,dog,peer,peerDog];
     time+=dt;g.visible=visible;const dusk=T.MathUtils.smoothstep(night,.24,.83);
     waterMat.uniforms.clock.value=time;waterMat.uniforms.night.value=dusk;
     lampM.opacity=dusk;violetM.opacity=dusk*.92;aquaM.opacity=dusk*.98;
     for(const o of fixtures)o.visible=dusk>.01;
     lamps[0].intensity=2.9*dusk;lamps[1].intensity=2.3*dusk;lamps[2].intensity=1.96*dusk;
     for(const [i,q] of wakes.entries()){
-      const a=i<5?leila:dog;const k=(time*.88+i*.203)%1,size=.09+.40*k;
+      const a=sources[i>>2];const k=(time*.88+i*.203)%1,size=.09+.40*k;
       q.visible=!!a&&a.x>x0+size&&a.x<x1-size&&a.z>z0+size&&a.z<z1-size;
       if(!q.visible)continue;
       q.material.opacity=(1-k)*.54;q.scale.set(size,size*.73,1);
       q.position.set(a.x-.18*k,y+.007,a.z+.045*Math.sin(i+time*4));
     }
     for(const [i,o] of balls.entries()){
-      const a=i<9?leila:dog,u=(time*2.5+i*.173)%1,side=i%2?-1:1;
+      const a=sources[Math.floor(i/5)],u=(time*2.5+i*.173)%1,side=i%2?-1:1;
       o.visible=!!a&&a.x>x0+.18&&a.x<x1-.18&&a.z>z0+.19&&a.z<z1-.19;
       if(!o.visible)continue;
       o.position.set(a.x+.11*Math.sin(i*2.4+u*4),y+.19*Math.sin(u*Math.PI),a.z+side*(.07+.13*u));

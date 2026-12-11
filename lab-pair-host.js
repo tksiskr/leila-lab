@@ -37,7 +37,7 @@ const acts={
  easelPreview:'easel',terrariumPreview:'terrarium',approachPreview:'user',mirrorPreview:'mirror',
  dogView:'dog-view',threeFetchFallback:'dog-play',
 };
-const nonAction=/^(bath211Together|pool222Night|dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
+const nonAction=/^(bath211Together|pool222Together|pool222Night|dogRetry|dogView|lab122Invite(?:Yes|No)|charm220Stop)$/;
 const stationResources={dogrestmat:'quilt',sofa:'sofa',bed:'bed','bed-play':'bed',gardenpool222:'garden-pool',pool:'garden-pool',bath:'bath',terrace:'terrace', 'bath-wash':'bath','dog-sofa':'sofa','dog-bed':'bed'};
 export function targetKey(t) {
   if(!t)return '';
@@ -101,7 +101,7 @@ export function facilityClaim(action,id){
   if(action==='bath-south')return {key:action,slots:[water[1],'outside-wash'],dock:'washDock'};
   if(action==='garden-company')return {key:'garden-company',slots:['outdoor-dry-companion']};
   if(['pool','gardenpool222','garden-visit'].includes(action))
-    return {key:'deep-outdoors',slots:[...exterior,...water,'outside-wash']};
+    return {key:'garden:'+id,slots:['garden:'+id]};
   return null;
 }
 // Fit padded body landmarks in camera space. Each depth is accounted for:
@@ -323,7 +323,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   let pairView=false;
   const singleLimit=main.orbit.maxDistance;
   let framing=null;
-  const cameraBtn=mainUI.camera, pairBathButton=document.getElementById('bath211Together');
+  const cameraBtn=mainUI.camera, pairBathButton=document.getElementById('bath211Together'), pairPoolButton=document.getElementById('pool222Together');
   const observationMenu=document.getElementById('lab223DogPlay');
   const observationActor=document.getElementById('dogObservationActor');
   const observationNames=[...observationMenu?.querySelectorAll('option')??[]]
@@ -414,7 +414,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const read=id=>states[id]?.socialVisit?.();
     if(joining){
       const owner=read(joining.owner), guest=read(joining.guest);
-      if(owner?.token!==joining.token||!owner.settled||guest?.key!==owner.key||
+      if(owner?.token!==joining.token||!(owner.settled||owner.inviting)||guest?.key!==owner.key||
          socialTime>=joining.until){joining=null;return;}
       if(guest.settled&&!joining.met){
         joining.met=true;
@@ -424,7 +424,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     }
     for(const owner of ['layla','kemoko']){
       const current=read(owner);
-      if(!current?.settled)continue;
+      if(!current?.settled&&!current?.inviting)continue;
       const guest=control.other(owner), actor=states[guest], incoming=read(guest);
       if(incoming?.key===current.key){
         considered.add(current.token);
@@ -433,7 +433,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
       }else{
         if(considered.has(current.token)||!actor?.socialReady?.())continue;
         considered.add(current.token);
-        if(Math.random()>=visitChance||!actor.joinFacility?.(current.key))continue;
+        if(Math.random()>=visitChance||!actor.joinFacility?.(current.key,current.plan))continue;
         const started=read(guest);
         if(started?.key!==current.key)continue;
         arrivals.add(started.token);
@@ -471,7 +471,9 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     const other=control.active(control.other(id))?.key??'';
     const terraceKey=k=>k.startsWith('terrace:');
     const bathKey=k=>k.startsWith('bath-')||k==='wash-play';
-    if(facility&&(terraceKey(facility.key)&&bathKey(other)||bathKey(facility.key)&&terraceKey(other))){
+    const garden=k=>k.startsWith('garden:');
+    if(facility&&(terraceKey(facility.key)&&bathKey(other)||bathKey(facility.key)&&terraceKey(other)||
+       garden(facility.key)&&(bathKey(other)||terraceKey(other))||garden(other)&&(bathKey(facility.key)||terraceKey(facility.key)))){
       if(notify)mainUI.note.textContent='もうひとりがテラスの通路を使っています。';
       return false;
     }
@@ -533,6 +535,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     rig.sync(api.root,api.groups,0);
     cameraBtn.disabled=false;cameraBtn.textContent='追尾：レイラ';
     if(pairBathButton)pairBathButton.hidden=false;
+    if(pairPoolButton)pairPoolButton.hidden=false;
     buildAnnouncementSlots();
     if(observationActor){
       observationActor.disabled=false;
@@ -623,6 +626,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     // without overwriting their persistent switches or resending peer state.
     const starMain=main.starState?.(), starChild=child.starState?.();
     main.setPeerStar?.(starChild);child.setPeerStar?.(starMain);
+    main.peerPool?.(child.poolWake?.());child.peerPool?.(main.poolWake?.());
     const door=Math.max(main.doorOpening?.()??0,child.doorOpening?.()??0);
     main.syncDoor?.(door);child.syncDoor?.(door);
     const one=main.light?.(),two=child.light?.();
@@ -723,15 +727,24 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     rig.root.removeFromParent();
     cameraBtn.onclick=null;
     if(pairBathButton)pairBathButton.hidden=true;
+    if(pairPoolButton)pairPoolButton.hidden=true;
     control.setCamera('layla');
     if(observationActor){observationActor.disabled=true;observationActor.onchange=null;}
     updateObservation();
+  }
+  function poolTogether(plan='swim'){
+    if(!child)return false;
+    const has=a=>a.socialVisit?.()?.key==='garden';
+    const one=has(main)||main.poolVisitByMenu?.(plan);
+    const two=has(child)||child.poolVisitByMenu?.(plan);
+    if(!one||!two)mainUI.note.textContent='今の動作を終えてから、もう一度ふたりでプールへ誘えます。';
+    return !!(one&&two);
   }
   function starRoom(){
     const a=main.starState?.(),b=child?.starState?.();
     return {lights:!!(a?.lights||b?.lights),closed:!!(a?.closed||b?.closed)};
   }
-  return {control,onChild,start,bathLane,starRoom,fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),laylaArea:()=>laylaArea??labArea(main.root.position),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
+  return {control,onChild,start,bathLane,poolTogether,starRoom,fullView:()=>main.fullView?.(),laylaCompanyAnchor:()=>main.companyAnchor?.(),laylaArea:()=>laylaArea??labArea(main.root.position),batheTogether,waitingAt,facilitySocialBusy:()=>!!joining,finish,setCamera,sameDestination,dogTap,tick,shutdown,kemokoFaceContact,kemokoRearShoulders,
     get actor(){return control.cameraActor;},get pairView(){return pairView;},get scene(){return scene;},get dog(){return dog();},dogs,
     get child(){return child;},get focus(){return states[control.cameraActor]?.root??main.root;},
     get ready(){return Boolean(child);},
