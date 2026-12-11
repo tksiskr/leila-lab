@@ -421,7 +421,11 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
   const dog=()=>states[control.cameraActor]?.dog??main.dog;
   const dogObjects=d=>[d.object,d.toy,d.shadow].filter(Boolean);
   function mountDog(d,scene){
-    for(const object of dogObjects(d))if(object.parent!==scene)scene.add(object);
+    if(!d)return;
+    const {object,toy,shadow}=d;
+    if(object&&object.parent!==scene)scene.add(object);
+    if(toy&&toy.parent!==scene)scene.add(toy);
+    if(shadow&&shadow.parent!==scene)scene.add(shadow);
   }
   // A visit is the unit of chance, not a frame or a repeatedly sampled idle.
   // Do not reserve or extend the first visit until the second actor can set off.
@@ -707,7 +711,8 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     scene=active.scene;
     if(main.root.parent!==scene)scene.add(main.root);
     if(rig.root.parent!==scene)scene.add(rig.root);
-    for(const [,d] of dogs())mountDog(d,scene);
+    mountDog(main.dog,scene);
+    mountDog(child.dog,scene);
     if(pairView){
       lastPosition=null;
       if(!duet||!main.freeDuetCamera316?.())

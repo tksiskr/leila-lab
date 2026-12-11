@@ -18,7 +18,7 @@ export const duets=[
  ['look','背中合わせの見張り',12.4,'二方向を見張って、合図で右と左の持ち場を交代。'],
  ['jump','せーので大ジャンプ',10.8,'一度目はフライング。二度目は息をそろえてジャンプ。']
 ];
-function actor(i,x,z,yaw){return {i,x,z,yaw,drop:.035,up:0,tilt:0,twist:0,roll:0,look:0,nod:0,width:.079,hands:{}};}
+function actor(i,x,z,yaw){return {i,x,z,yaw,drop:.005,up:0,tilt:0,twist:0,roll:0,look:0,nod:0,width:.079,hands:{}};}
 function hand(a,side,p,w=1){a.hands[side]={p,w:clamp(w)};}
 function local(a,x,y,z){return [a.x+x*cos(a.yaw)+z*sin(a.yaw),y+a.up,a.z+z*cos(a.yaw)-x*sin(a.yaw)];}
 function two(a,points,w){hand(a,'P',points[0],w);hand(a,'N',points[1],w);}
@@ -29,7 +29,7 @@ export function duetFrame(id,t){
  const a=actor(0,-.53,0,.88),b=actor(1,.53,0,-.88),people=[a,b], props={};
  if(id==='five'||id==='clap'){
    const near=pulse(t,.52,2.12,id==='five'?6.6:9.0,id==='five'?7.8:10.3);
-   for(const p of people){const s=p.i?1:-1;p.x=s*mix(.55,.325,near);p.yaw=-s*1.21;p.look=-s*.26;}
+   for(const p of people){const s=p.i?1:-1;p.x=s*mix(.55,.325,near);p.yaw=-s*(id==='clap'?1.48:1.21);p.look=-s*(id==='clap'?.075:.26);}
    if(id==='five'){
      for(const [k,hit] of [3.08,5.87].entries()){
        const rise=pulse(t,hit-.78,hit-.12,hit+.11,hit+.63);
@@ -37,12 +37,12 @@ export function duetFrame(id,t){
        const meet=pulse(t,hit-.34,hit-.07,hit+.16,hit+.39);
        for(const p of people){
          const s=p.i?1:-1,side=p.i?'N':'P';
-         p.x-=s*.039*meet;
-         hand(p,side,[s*mix(.122,.012,meet),.77+.10*rise,(k?-.048:.035)],rise);
+         p.x-=s*.065*meet;
+         hand(p,side,[s*mix(.122,.002,meet),.77+.10*rise,(k?-.080:-.045)],rise);
          p.drop+=.025*pulse(t,hit-.65,hit-.31,hit-.26,hit-.03);
          p.nod-=.14*rise;p.roll=s*.10*rise;
        }
-       if(Math.abs(t-hit)<.30)props.spark=[0,.88,k?-.06:.085,1-Math.abs(t-hit)/.30];
+       if(Math.abs(t-hit)<.30)props.spark=[0,.88,k?-.080:-.045,1-Math.abs(t-hit)/.30];
      }
    }else{
      for(let k=0;k<12;k++){
@@ -51,10 +51,11 @@ export function duetFrame(id,t){
        const touch=pulse(t,hit-.13,hit-.028,hit+.032,hit+.14);
        for(const p of people){
          const s=p.i?1:-1;
-         if(k%3===0){two(p,[local(p,.025+.095*(1-touch),.63,.19),local(p,-.025-.095*(1-touch),.63,.19)],w);}
+         if(k%3===0){two(p,[local(p,.004+.095*(1-touch),.65,.19),local(p,-.004-.095*(1-touch),.65,.19)],w);p.hands.P.self=p.hands.N.self=true;}
          else{
+           p.x-=s*.100*touch;
            const sides=k%3===1?[p.i?'N':'P']:['P','N'];
-           sides.forEach(side=>{const z=(side==='P'?1:-1)*(-s)*.09;hand(p,side,[s*mix(.20,.030,touch),.68,z],w);});
+           sides.forEach(side=>{const z=(side==='P'?1:-1)*s*.087;hand(p,side,[s*mix(.20,.003,touch),.725,z],w);});
          }
          p.drop+=.031*(1-touch)*w;p.nod=.13*touch;
        }
@@ -72,11 +73,11 @@ export function duetFrame(id,t){
    }
  }else if(id==='turn'){
    const phase=at(t,2.1,5.9)-at(t,7.0,11.8), spin=phase*pi;
-   const near=pulse(t,.47,2,11.85,13.2), radius=mix(.65,.318,near);
+   const near=pulse(t,.47,2,11.85,13.2), radius=mix(.65,.223,near);
    for(const p of people){const s=p.i?1:-1;p.x=s*radius*cos(spin);p.z=s*radius*sin(spin);p.yaw=angle(-s*.80,Math.atan2(-p.x,-p.z),near);p.drop+=.033*(sin(t*4.6)**2)*near;}
    for(const p of people){
-     const turnAt=sin(spin), h=.69+.21*turnAt**2;
-     hand(p,p.i?'P':'N',[p.x*.09,h,p.z*.09],near);
+     const turnAt=sin(spin), h=.69+.125*turnAt**2;
+     hand(p,p.i?'P':'N',[p.x*.013-.107*sin(spin),h,p.z*.013+.107*cos(spin)],near);
      hand(p,p.i?'N':'P',local(p,p.i?-.24:.24,.59+.10*turnAt**2,-.03),near);
      p.nod=-.11*turnAt;
    }
