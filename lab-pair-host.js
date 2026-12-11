@@ -1,6 +1,10 @@
 import {createPairControl} from './lab-pair-control.js?v=230';
 export const pairDriver = new URLSearchParams(location.search).has('kemoko-driver') && parent !== window;
 export const pairActor = pairDriver ? 'kemoko' : 'layla';
+export function actorAnnouncement(value,id){
+  const text=String(value??'');
+  return id==='kemoko'?text.replaceAll('レイラ','ケモ子'):text;
+}
 export function actorStorage(storage, separate) {
   if(!separate)return storage;
   const prefix='lab230.kemoko:';
@@ -374,7 +378,7 @@ export function createLabPairHost({main,rig,wardrobe,mainUI,frame,driverFrameMs=
     for(const {id,original,mirror} of announcementSlots){
       const source=peer?.getElementById(id);
       const text=kemoko&&(!source?.hidden)?(source?.textContent??(id==='destination'?child?.status():'')):'';
-      const message=String(text??'').replaceAll('レイラ','ケモ子');
+      const message=actorAnnouncement(text,'kemoko');
       if(mirror.textContent!==message)mirror.textContent=message;
       const hidden=!kemoko||!message.trim();
       if(mirror.hidden!==hidden)mirror.hidden=hidden;
